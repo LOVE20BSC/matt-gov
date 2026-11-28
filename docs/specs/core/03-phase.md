@@ -46,7 +46,7 @@ Phase 维护连续的、无业务语义的阶段、同步观测和动态校准�
 
 ## 校准
 
-1. 先从最近观测向前检查最多 `SYNC_OBSERVATION_LIMIT` 条；仍未找到合格观测时，通过 `OrderedHistoryIndex` 二分查找最近的合格观测。
+1. 先从最近观测向前检查最多 `SYNC_OBSERVATION_LIMIT` 条。仍未找到合格观测时，直接在按区块号递增保存的观测数组中二分查找最近的合格观测。
 2. 对满足条件的记录计算以下公式，除法向下取整。
 3. `deviation > ADJUST_THRESHOLD` 才调整，等于阈值时不调整。
 4. 新长度至少为 1，只写入 `phase + 1` 起的段，已生成阶段不回写。
@@ -61,6 +61,8 @@ newPhaseBlocks = max(1, observed)
 
 合格观测定义为：从最新观测向前，选择第一个满足 `block.number - observation.blockNumber > currentPhaseBlocks` 的观测；严格大于，等于时继续向前查找。二分查找也以该条件为判定，不存在合格观测时不调整。
 
+观测区块号与时间戳通过数组下标一一对应。移除独立观测索引后，阶段分段索引和记录映射的存储槽前移。该布局用于新部署。
+
 例如当前长度 100、阈值 20% 时，估算 110 保持 100，估算 130 调整为 130。
 
 ## 治理 Round
@@ -69,7 +71,6 @@ Submit 和 Vote 的 `currentRound()` 等于 `Phase.currentPhase()`。创建、�
 
 ## 校准边界
 
-- 默认从最近观测向前检查最多 `SYNC_OBSERVATION_LIMIT` 条；仍未找到合格观测时，通过 `OrderedHistoryIndex` 二分查找最近的合格观测。
 - 没有合格观测、`elapsedBlocks == 0` 或 `elapsedSeconds == 0` 时只记录观测，不调整参数。
 - 偏差阈值由部署参数 `ADJUST_THRESHOLD` 提供，按 `1e18` 精度；超过阈值才调整。
 - 新长度为 `max(1, floor(elapsedBlocks * TARGET_SECONDS / elapsedSeconds))`；已生成 Phase 不回写。
