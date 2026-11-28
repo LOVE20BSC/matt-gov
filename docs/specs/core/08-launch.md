@@ -18,7 +18,7 @@ Launch 负责首币部署、LOVE20Token 创建、基础发射与次数账本。T
 4. `MemberNFT` 以构造参数部署，首币地址取自 `Launch.FIRST_TOKEN_ADDRESS()`（真实地址，不使用 `tokens(0)` 查询）；`MemberNFT` 不保存 Launch 地址。
 5. `Stake`、`Submit`、`Vote`、`Mint` 依次构造。脚本在部署 `Vote` 前按部署者 nonce 预测它的地址，在部署后立即核对 `Stake.VOTE_ADDRESS()`。`MemberNFT` 和 `Mint` 的地址同样在部署前预测、部署后核对。
 
-`Launch` 构造函数不保存或校验部署者地址；成功部署即完成配置，无需后续初始化交易。部署是否成功由发布前检查脚本判定——逐项核对依赖地址、首币名称与符号、首币分发地址、发射参数、供应量配置和首币登记结果，任何不一致即重新部署。
+`Launch` 构造函数不保存或校验部署者地址；成功部署即完成配置，无需后续初始化交易。构造函数执行完毕后，`Launch` 的查询入口才可供外部调用。部署是否成功由发布前检查脚本判定——逐项核对依赖地址、首币名称与符号、首币分发地址、发射参数、供应量配置和首币登记结果，任何不一致即重新部署。
 
 首币不消耗成员发射次数，不带分发数据，固定采用 `NoCallback`。构造函数任一步失败即部署回滚；成功后不得替换依赖或改写首币；构造函数把首币地址记录为 `FIRST_TOKEN_ADDRESS` 并通过同名 getter 公开，首币身份只由该地址判定，不再由「父币是根父币」推断。**Launch 拥有 Pair 生命周期**：每创建一个代币（首币与子币相同），都在同一笔交易内查询 `PAIR_FACTORY_ADDRESS.getPair(tokenAddress, parentTokenAddress)`；不存在时调用 `createPair`，已存在时复用该 Pair，因此预先存在的正确 Pair 不会阻断发射；`Stake` 只在首次质押时读取并保存该地址，不创建 Pair。Launch 不重复铸造首批供应。部署参数的含义见 [参数表](00-protocol-model.md#部署参数)。
 
@@ -112,6 +112,8 @@ Launch 只保存“成员可用整数次数”和“代币累计已产生次数�
 
 当前成员 NFT 持有人可发射社区子币，消耗其一次 `remainingLaunchCount`。发射流程按「检查 → 更新 → 交互」执行：先按鉴权 → 参数 → 存在性 → 账本的顺序完成检查，扣减一次次数，再创建子币、登记、分发首批供应并调用 distributor；以“先更新账本、再外部调用”满足防重入，不引入额外重入锁。外部调用失败时子币创建、登记和次数消耗全部回滚。
 
+`Launch` 扣减发射次数并写完五个登记账本后，才向 Pair 工厂查询或创建 Pair。若 Pair 工厂在此期间调用 `Launch` 的查询入口，读到的是已更新的代币登记和剩余发射次数。
+
 发射、次数和代币查询接口均见 [`ILaunch.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/ILaunch.sol)。
 
 `memberId` 必须由调用者当前持有；不用地址默认 NFT 映射。发射只检查账本余量和 NFT 当前所有权，不要求推举资格：旧 `remainingLaunchCount` 中的 `Submit.canSubmit` 门槛已取消，`SUBMIT_ADDRESS` 依赖同步删除。名称沿用旧 Launch 的 `tokenSymbol + "@" + parentTokenSymbol` 生成方式。
@@ -159,7 +161,7 @@ distributor 自行实现空投铸造与查询逻辑；`ILaunchDistributor` 只�
 
 | 事件 | 触发入口 | 字段取值 |
 | --- | --- | --- |
-| `GenesisTokenCreated(tokenAddress, parentTokenAddress, distributor, name, symbol)` | 构造函数创建首币 | `tokenAddress` 为首币地址；`parentTokenAddress` 为 `ROOT_PARENT_TOKEN_ADDRESS`；`distributor` 为首批供应接收者；`name` 和 `symbol` 为构造参数原值。无 launcher 字段。构造函数内固定三步：登记（`FIRST_TOKEN_ADDRESS` 与五个登记账本）→ 建池/复用 Pair（`_ensurePair`）→ 发射本事件；建池后移使工厂回调重入时读到的账本已经一致，本事件是构造期的最后一条日志。`MemberNFT` 的首币绑定已移到它自己的构造函数，不产生日志也不回调 |
+| `GenesisTokenCreated(tokenAddress, parentTokenAddress, distributor, name, symbol)` | 构造函数创建首币 | `tokenAddress` 为首币地址；`parentTokenAddress` 为 `ROOT_PARENT_TOKEN_ADDRESS`；`distributor` 为首批供应接收者；`name` 和 `symbol` 为构造参数原值。无 launcher 字段。构造函数先登记 `FIRST_TOKEN_ADDRESS` 与五个登记账本，再通过 `_ensurePair` 创建或复用 Pair。本事件随后发出，是构造期的最后一条日志。`MemberNFT` 的首币绑定已移到它自己的构造函数，不产生日志也不回调 |
 | `TokenLaunched(tokenAddress, parentTokenAddress, launcherMemberId, distributor, distributorMode, name, symbol)` | `launchToken` 每次成功发射 | `tokenAddress` 为新创建的代币地址；`parentTokenAddress` 为本次已登记的父币；`launcherMemberId` 为本次 `memberId`；`distributor` 为首批供应接收者；`distributorMode` 为本次分发模式；`name` 和 `symbol` 与最终部署的 LOVE20Token 完全一致（子币为加 `Test` 前缀后的最终值）。发出时机在代币创建、首批供应到账、代币登记与次数扣减之后，先于 distributor 回调 |
 | `LaunchCountAdded(tokenAddress, memberId, count, issuedCount, memberRemaining)` | `addLaunchCount` | `tokenAddress` 为本次写入的已登记代币账本；`count` 为本次新增次数；`issuedCount` 为该代币累计已产生次数（后置值）；`memberRemaining` 为该成员在该代币账本的可用余额（后置值）。一次成功写入恰好一条 |
 | `LaunchCountMerged(tokenAddress, sourceMemberId, targetMemberId, count, sourceRemaining, targetRemaining)` | `mergeLaunchCount` | `count` 为本次融合转移的次数；`sourceRemaining` / `targetRemaining` 为融合后源、目标成员的可用余额 |
