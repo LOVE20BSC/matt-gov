@@ -322,7 +322,7 @@ def check(files):
                     if "Count" in name and not name.endswith("Count"):
                         add("N06", name, f, line, "Count 必须是最后一个词")
                     if re.search(r"Of(?=[A-Z]|$)", name) and name not in STD_EXEMPT:
-                        add("N20", name, f, line, "自有读取函数用 By<Key>，不用 Of（中缀也算）")
+                        add("N20", name, f, line, "自有公开函数名不用 Of（含中缀和后缀），见命名标准 §7.7")
                     if name.startswith("g") and name[1:2].isupper():
                         add("N22", name, f, line, "禁用单字母语义前缀 g，按语义命名")
                     for p in fn["params"]:

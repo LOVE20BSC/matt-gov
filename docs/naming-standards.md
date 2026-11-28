@@ -18,7 +18,7 @@
 | P2 | 键在名里：`By<Key>` 的 Key 与入参或结构体入参字段同名 | `voteBySenderId(groupId, targetSenderId, …)` |
 | P3 | 量纲入名：`Amount`/`Shares`/`GovPower`/`VoteAmount`/`Ratio`/`Blocks`/`Round` | `value`、`num`、`amt` |
 | P4 | 冻结可见：全大写 = 部署后不变 | `LpExecutor.actionTarget`（init 后冻结）与 `GroupChat.scopeSource`（可 set）同形 |
-| P5 | 一词一义：同一概念全仓一个词根 | `Num`/`Count`、`Of`/`By`、`Account`/`MemberId` 并存 |
+| P5 | 一词一义：同一概念全仓一个词根 | `Num`/`Count`、`Account`/`MemberId` 混用，或在公开查询中混用 `Of` 和 `By` |
 
 ## 三、词形
 
@@ -61,6 +61,8 @@
 判断  is|has|can|should<State>
 回调  on<Event> | before<Event> | after<Event>
 ```
+
+表中的读函数文法适用于公开接口。内部读函数见 §4.2 和 §7.7。
 
 ### 4.1 写函数
 
@@ -137,7 +139,7 @@
 
 ### 7.1 文法
 
-`<noun><Kind?><By<Key>>*<Count?>`
+公开读取函数用 `<noun><Kind?><By<Key>>*<Count?>`。
 
 ### 7.2 Kind
 
@@ -178,14 +180,18 @@
 
 ### 7.7 不用 Of
 
-自有读取函数不用 `Of` 后缀（含中缀：`tokenOfGroup`、`groupIdOfAction` 一律不合格；`N20` 匹配「`Of` 后接大写字母或字符串结尾」，中缀由检查器覆盖）。两种合格写法：
+自有 `external` / `public` 函数名不用 `Of` 词段。`N20` 检查后接大写字母或位于末尾的 `Of`，例如 `tokenOfGroup` 和 `groupIdOf`。检查器豁免 `STD_EXEMPT` 中登记的标准接口名，例如 ERC-721 的 `ownerOf`。
+
+公开读取函数按用途命名。
 
 - **单实体属性读**：`<属性名>(<key>)`，键由入参名给出——`memberName(tokenId)`、`scopeSource(groupId)`、`voteWeight(groupId, voterId)`。
 - **集合筛选**：`<noun>By<Key>`——`proposalIdsByAuthor`、`messagesBySenderId`。
 
 单实体属性读与同合约的入参同名时（`groupId(tokenAddress)` 会撞 `voteWeight(uint256 groupId, …)` 的入参），退回 `<noun>By<Key>`（`groupIdByTokenAddress(tokenAddress)`）——键仍由入参名给出，理由同 §3 硬约束 4 的例外。
 
-`Of` 不指名键；`Of` 与 `By` 并存时（core 旧名 `stakedAmountOfVotersByMemberId`，已改为 `voterBoost`）连作者都要读实现才能确认键是哪一个。ERC 标准覆写（`ownerOf`）保留。
+公开接口应让调用方从函数名和入参看出查询键。旧名 `stakedAmountOfVotersByMemberId` 同时用了 `Of` 和 `By`，已改为 `voterBoost`。
+
+`internal` / `private` 读函数按 §4.2 写清返回值。若调用处能直接看出 `Of` 指向的对象，可以用它表达归属，例如 `_govPowerOf(member)` 和 `_kLastOf(pairContract)`。直接转调标准接口时可以沿用其名字，例如 `_ownerOf(memberId)`。
 
 ## 八、状态变量
 
@@ -304,7 +310,7 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 | --- | --- | --- | --- |
 | 1 | §5.2「init 固定的配置常量用大写」 | 扩展为「部署后冻结的值一律大写」，新增「带参数不得大写」 | §3.1 |
 | 2 | §4.3 命名表 | 由 §七 取代：`Count` 末尾、`By<Key>` 同名、`By<Key>Ids`、数值数组 `Amounts`、裸集合名限定 | 键与名必须能机械对账 |
-| 3 | `Of` 后缀 | 禁止（ERC 覆写除外） | 不指名键，多键歧义 |
+| 3 | `Of` 词段 | 自有公开函数禁用，标准接口名保留（§7.7） | 公开接口需要明确查询键 |
 | 4 | `get*` 前缀 | 禁止 | 读函数的名词本身就是载荷 |
 | 5 | 接口参数 `_` 后缀 | 禁止 | ABI 参数名是集成方 API |
 | 6 | `Data` 后缀 | 禁止 | 不表达任何语义 |
@@ -356,7 +362,7 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 
 ## 十五、审查清单
 
-- [ ] 新函数名能在 §四 的文法里解析（写/读/判断/回调）。
+- [ ] 新函数名符合 §四 的文法。内部读函数按 §4.2 和 §7.7 核对。
 - [ ] 聚合量的 `total` 前缀准确表达求和结果，且可与 `By<Key>` 筛选维度并用。
 - [ ] `By<Key>` 的 Key 与入参同名。
 - [ ] 单 bool 返回是谓词；tuple 内的 bool 不受限。
@@ -365,7 +371,8 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 - [ ] 参数名与事件字段、getter、结构体字段一致。
 - [ ] 构造参数与局部变量为 lowerCamelCase，且不带 `_`。
 - [ ] `address` 实体参数/字段带 `Address` 后缀；角色地址用角色名。
-- [ ] 没有 `get`/`num`/`amt`/`addr`/`Data`/`Of` 等禁用词。
+- [ ] 没有 `get`/`num`/`amt`/`addr`/`Data` 等禁用词。
+- [ ] 自有公开函数名没有 `Of` 词段（§7.7）。
 - [ ] 守卫是 `_check<宾语>`（`view`/`pure`、不满足即 revert、存在意义是拦截），不是 `_require<名词>`，也不是 `_validate<名词>`（`test/`、`script/deploy/` 除外，见 §一 与 `dev-standards` §6）。
 - [ ] 取不到值时主动回滚的读辅助用 `_xxxOrRevert`。只通过返回值表达业务结果的读辅助按结果命名。函数名里不嵌错误名。
 - [ ] `check_naming.py --check` 无新增。
@@ -403,7 +410,7 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 | `N17` | 结构体字段 lowerCamelCase（Layout 的冻结字段可 UPPER_SNAKE，冻结判定人工） | 结构体 |
 | `N18` | modifier `only<Role>` / `non<State>` | modifier |
 | `N19` | internal/private 函数带 `_`，public/external 不带 | 函数 |
-| `N20` | 禁 `Of`（含中缀，ERC 覆写除外） | external/public |
+| `N20` | 自有函数名禁用 `Of` 词段（§7.7） | external/public |
 | `N21` | `total*` 表示求和汇总，可与 `By<Key>` 组合，是否使用按返回值语义判断 | external/public（人工核对） |
 | `N22` | 禁单字母语义前缀 `g` | 全部函数 |
 | `N23` | 禁止外部函数重载 | external/public |
