@@ -94,6 +94,8 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 
 `submitInfos` 是推举集合的分页入口，返回完整的 `SubmitInfo`。`proposalIdBySubmitterId` 和 `submitterIdByProposalId` 分别使用按推举者和按提案查找的索引，每条索引只存另一侧的 ID。两条索引与分页列表在同一次推举中写入。
 
+单值索引布局用于新部署。按推举者查询时，新布局在索引值的第一槽读取提案 ID。旧 `SubmitInfo` 的第一槽存推举者 ID，第二槽才存提案 ID。
+
 `proposalTarget(tokenAddress, proposalId)` 返回该 Proposal 的 `target` 与 `targetMode`，未分配过的 ID 回滚 `ProposalNotFound(tokenAddress, proposalId)`。Vote 只需这两个字段即可判断是否回调，读取成本与正文大小无关。
 
 ## 推举
