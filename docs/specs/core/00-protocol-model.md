@@ -36,7 +36,7 @@ Core 不解释具体 Proposal 的业务字段，扩展通过 Target 接入。
 | Stake | `feeSettlementRatio` | 单笔手续费结算占 Pair 的 LP 总供应的比例，`1e18` 表示 100%（如 `25e14` 为 0.25%）；同时是结算阈值与单笔处理量；须不大于部署期上界（0.25%），见 [Stake](04-stake.md#手续费结算与销毁) |
 | Submit | `PHASE_ADDRESS`、`STAKE_ADDRESS`、`MEMBER_NFT_ADDRESS` | 时间、质押和身份依赖 |
 | Submit | `submitMinRatio` | 推举门槛，`1e18` 表示 100%，如 `1e16 = 1%` |
-| Vote | `PHASE_ADDRESS`、`STAKE_ADDRESS`、`SUBMIT_ADDRESS`、`MEMBER_NFT_ADDRESS`、`MINT_ADDRESS` | 时间、票权、提案、身份和激励预留依赖。部署脚本在构造 Vote 时传入预测的 Mint 地址 |
+| Vote | `PHASE_ADDRESS`、`STAKE_ADDRESS`、`SUBMIT_ADDRESS`、`MEMBER_NFT_ADDRESS`、`MINT_ADDRESS` | 时间、治理权、提案、身份和激励预留依赖。部署脚本在构造 Vote 时传入预测的 Mint 地址 |
 | Mint | `PHASE_ADDRESS`、`VOTE_ADDRESS`、`SUBMIT_ADDRESS`、`LAUNCH_ADDRESS`、`MEMBER_NFT_ADDRESS` | 时间、投票、提案、发射和身份依赖；BSC 版本已移除原 `STAKE_ADDRESS`（加速数据源改为 Vote 快照）；`PHASE_ADDRESS` 由部署脚本直接传入，不再从 Vote 派生 |
 | Mint | `proposalRewardMinVoteRatio` | 提案激励门槛；状态变量和公开 getter 为 `PROPOSAL_REWARD_MIN_VOTE_RATIO`，`1e18` 表示 100%，如 `5e16 = 5%` |
 | Mint | `roundRewardGovRatio`、`roundRewardProposalRatio` | 治理池、提案池占可用供应的比例；状态变量和公开 getter 为 `ROUND_REWARD_GOV_RATIO`、`ROUND_REWARD_PROPOSAL_RATIO`，`1e18` 表示 100%，如 `1e17 = 10%` |
@@ -58,10 +58,10 @@ Core 不解释具体 Proposal 的业务字段，扩展通过 Target 接入。
 
 - 全部 Core 合约都通过构造函数创建；部署顺序固定为 `Phase → AirdropDistributor → Launch → MemberNFT → Stake → Submit → Vote → Mint`。依赖后部署合约的地址由脚本按部署者 nonce 预测（`AirdropDistributor`、`MemberNFT`、`Vote`、`Mint` 四处前向引用），并在对应合约部署后立即核对。
 - 构造函数不设调用者限制、不保存部署者地址；只保存传入地址和配置，不调用同批部署合约的任何 getter（`Launch` 的第三方 `factory.getPair`/`createPair` 是唯一例外）；不做静态零值校验，相关参数由 `DeployCore`/`21_check.sh` 校验；部署成功与否由发布前检查脚本核对实际绑定结果判定，见 [通用规则](01-common-rules.md#部署与安全)。
-- Vote 首票触发两池预留。Mint 用冻结后的轮次总票权计算提案门槛与份额。轮末有票但未达标的提案通过 `burnProposalReward` 逐项释放预留额度。
+- Vote 首票触发两池预留。Mint 用轮末冻结的实投总票数计算提案门槛与份额。轮末有票但未达标的提案通过 `burnProposalReward` 逐项释放预留额度。
 - 参数有效范围和组合限制以各模块规格为准；表中示例值不是默认部署配置。
 - **以 Round 为键的历史查询按载荷分两种口径**，分界是「取该轮的时点值」还是「取该轮的记录集合」，不按模块划分：
-  - 取时点值（单值历史，如 Stake 的 `govVotes`、`validBoostShares` 及其社区口径 `totalGovVotes`、`totalValidBoostShares`）：传入尚未开始的未来 Round 回滚 `RoundNotStarted(requestedRound, currentRound)`，不得把最近一条记录当作未来轮的值返回。
+  - 取时点值（单值历史，如 Stake 的 `govPower`、`validBoostShares` 及其社区口径 `totalGovPower`、`totalValidBoostShares`）：传入尚未开始的未来 Round 回滚 `RoundNotStarted(requestedRound, currentRound)`，不得把最近一条记录当作未来轮的值返回。
   - 取该轮记录集合（如 Submit 的 `submitInfos`）：未来 Round 与无记录的已开始 Round 一致，返回空集合与 `0`，不回滚。
   - 两种口径都只针对历史查询；写入口校验未来轮不属于本节，按各模块条件表执行。
   - **消费方一律读当前 Round**：协议内部的写路径与结算路径按 `IPhase.currentPhase()` 读这些时点账本——Submit 的推举门槛、Vote 的票上限与加速快照、LpExecutor 与 GroupServiceExecutor 的治理上限、GroupActionManager 的激活门槛、GroupActionVerify 的申请资格，以及 group-chat 四个 Manager 的 `voteWeight` / `totalVoteWeight`，都是「读当前」。参数里的 `round` 服务历史查询、事件对账与索引器重建，不改变结算口径；需要冻结结果的（如 LP 的 `_govRatioAtMint`）在写入时存下当前值，事后查询返回该记录。

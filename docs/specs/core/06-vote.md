@@ -4,10 +4,10 @@ Vote 管理当前治理 Round 的 Proposal 投票和加速快照。Proposal 的�
 
 ## 投票和加速快照
 
-- 票数累加到 `_voteAmountByMemberId[tokenAddress][round][memberId]`。同轮可多次投票，累计值不得超过本次从 `Stake.govVotes` 读取的 `maxVoteAmount`。
+- 票数累加到 `_voteAmountByMemberId[tokenAddress][round][memberId]`。每次调用 `vote` 时读取一次成员当前治理权，作为该批票的数量上限。检查本轮已投的票数加上本批票数。治理权随后变化时，已经投出的票数按原数结算。下一轮从零累计，按届时的治理权重新计算上限。
 - Vote 按 `tokenAddress + round + memberId` 保存已计入的加速快照，同时维护其总和 `_totalVoterBoostByRound[tokenAddress][round]`。首次投票计入成员快照，再次投票仅补记当前质押高于已记值的正增量，不重复计入整份快照；未增加时不更新。
 - 质押增加但没有后续投票，不更新 Vote 快照。Round 结束后成员快照与总量冻结；Mint 的 `voterBoost` 和 `totalVoterBoost` 都从 Vote 读取，不能用 Stake 的最新余额替换其中一项。
-- Vote 记录每个 Proposal 的票权、本轮总票权和有票 Proposal 列表。Mint 以本轮总票权计算门槛与份额，首笔投票在同一交易内触发本轮激励池预留。
+- Vote 记录每个 Proposal 收到的票数、全社区本轮实投总票数和有票 Proposal 列表。Mint 按实投总票数计算门槛与份额，首笔投票在同一交易内触发本轮激励池预留。
 - 批量投票或 Target 回调失败时，对应外层交易整体回滚。
 
 ## 读取来源
@@ -16,7 +16,7 @@ Vote 管理当前治理 Round 的 Proposal 投票和加速快照。Proposal 的�
 | --- | --- |
 | 当前 Round | `IPhase(PHASE_ADDRESS).currentPhase()` |
 | 成员身份 | `IMemberNFT(MEMBER_NFT_ADDRESS).ownerOf(memberId)` |
-| 本轮票上限 | `IStake(STAKE_ADDRESS).govVotes(tokenAddress, currentRound, memberId)` |
+| 本轮票上限 | `IStake(STAKE_ADDRESS).govPower(tokenAddress, currentRound, memberId)` |
 | 加速快照 | `IStake(STAKE_ADDRESS).validBoostShares(tokenAddress, round, memberId)` |
 | 推举状态 | `ISubmit(SUBMIT_ADDRESS).isSubmitted(tokenAddress, round, proposalId)` |
 | 回调目标与模式 | `ISubmit(SUBMIT_ADDRESS).proposalTarget(tokenAddress, proposalId)` |
@@ -29,7 +29,7 @@ Vote 管理当前治理 Round 的 Proposal 投票和加速快照。Proposal 的�
 
 1. **持有权**：`IMemberNFT.ownerOf(memberId) == msg.sender`（`NotMemberOwner(memberId)`）；`memberId` 不存在时由 `ownerOf` 抛出 `ERC721NonexistentToken(memberId)`
 2. **形状**：`proposalIds` 非空（`ProposalIdsEmpty()`），`voteAmounts` 与 `proposalIds` 等长（`ProposalVoteAmountsLengthMismatch`），`voteData` 为空数组或与 `proposalIds` 等长（`VoteDataLengthMismatch`）
-3. **资格**：取当前 Round 与票上限，即 `maxVoteAmount(tokenAddress, memberId)`（`canVote` 同源）；票上限为零回 `NoVotingPower(tokenAddress, memberId)`。该读数供整批复用，不重复读取
+3. **资格**。取当前 Round 和成员治理权，治理权为零回滚 `ZeroGovPower`。这一读数作为整批投票的上限，与 `maxVoteAmount(tokenAddress, memberId)` 使用相同来源。
 4. 逐 Proposal 处理（复用第 3 步的 Round 与票上限）：
    1. **票数**：本次增量为正（`ZeroVoteAmount(tokenAddress, round, proposalId)`）
    2. **存在性与回调目标**：读 `Submit.proposalTarget(tokenAddress, proposalId)`；未分配 ID 由 Submit 透传 `ProposalNotFound(tokenAddress, proposalId)`。返回的 `target` / `targetMode` 复用到本笔回调，不再二次读取
@@ -68,7 +68,7 @@ Vote 管理当前治理 Round 的 Proposal 投票和加速快照。Proposal 的�
 | 错误 | 触发条件 |
 | --- | --- |
 | `NotMemberOwner(uint256 memberId)` | `ownerOf(memberId) != msg.sender`；`memberId` 不存在时由 MemberNFT 回滚 `ERC721NonexistentToken` |
-| `NoVotingPower(address tokenAddress, uint256 memberId)` | 本轮票上限为零 |
+| `ZeroGovPower` | 成员当前治理权为零 |
 | `ProposalIdsEmpty()` | `proposalIds` 为空 |
 | `ProposalVoteAmountsLengthMismatch(uint256 proposalIdsLength, uint256 voteAmountsLength)` | `voteAmounts` 与 `proposalIds` 不等长 |
 | `VoteDataLengthMismatch` | `voteData` 非空且与 `proposalIds` 不等长 |
@@ -85,7 +85,7 @@ Vote 管理当前治理 Round 的 Proposal 投票和加速快照。Proposal 的�
 | `ISubmit.proposalTarget` | `ProposalNotFound(address,uint256)` | 每笔投票的存在性读取；Vote 不重复声明 |
 | `IMemberNFT.ownerOf` | `ERC721NonexistentToken(uint256)` | `onlyMemberOwner`；`memberId` 不存在时先于 `NotMemberOwner` |
 | `IProposalTarget.onProposalVoted` | 任意 revert data | 第三方回调；失败整笔回滚 |
-| `IStake.govVotes`、`validBoostShares` | 依赖自身错误 | 传当前轮，正常路径不触发；异常读取按 [`error-standards.md`](../../error-standards.md) 的「七、外部调用」冒泡 |
+| `IStake.govPower`、`validBoostShares` | 依赖自身错误 | 传当前轮，正常路径不触发；异常读取按 [`error-standards.md`](../../error-standards.md) 的「七、外部调用」冒泡 |
 
 ## Target 回调
 
@@ -93,6 +93,6 @@ Vote 管理当前治理 Round 的 Proposal 投票和加速快照。Proposal 的�
 
 `voteAmount` 是本次增量。回调收到该提案对应的一段 `bytes`，由 Target 解释。`Callback` 模式即使数据为 `0x` 也调用。Vote 先写入投票状态，再调用 Target，失败则一并回滚。
 
-回调可重入 `vote`：重入时重新读取 `Stake.govVotes` 作为票上限，成员累计票数仍受该上限约束，因此回调不能突破本轮票权；若回调期间成员自己在 Stake 增加了质押，重入可按新上限继续投，等价于同一交易内先加杠杆再投票。
+每次调用 `vote` 都按该调用开始时读取的治理权限制本轮累计票数。回调期间再调用 `vote` 时也会重新读取，已记录的票数会计入累计值。
 
 Mint 的 `voterBoost` / `totalVoterBoost` 直接取 Vote 的同名冻结快照。验收见 [Core 验收](09-testing.md)。

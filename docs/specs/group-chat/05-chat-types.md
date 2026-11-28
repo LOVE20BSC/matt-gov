@@ -4,16 +4,16 @@
 
 | 类型 | 资格 | 单个黑名单投票者权重 |
 | --- | --- | --- |
-| 代币社区 | 余额 > 0（任一最小单位），或有效治理票 > 0，或当前参与该社区行动 | 社区当前有效治理票 |
-| 代币治理 | 社区当前有效治理票 > 0 | 同左 |
-| 代币行动 | 最近 RECENT_ROUNDS 轮给该行动投票，或当前参与该行动 | 当前 Vote Round 给该 Proposal 的累计票数 |
-| 代币行动治理 | 最近 RECENT_ROUNDS 轮给该行动投票 | 当前 Vote Round 给该 Proposal 的累计票数 |
+| 代币社区 | 余额 > 0（任一最小单位），或治理权 > 0，或当前参与该社区行动 | 投票者在该社区的当前治理权 |
+| 代币治理 | 在该社区的当前治理权 > 0 | 投票者在该社区的当前治理权 |
+| 代币行动 | 最近 RECENT_ROUNDS 轮给该行动投票，或当前参与该行动 | 投票者在当前治理轮实际投给该提案的累计票数 |
+| 代币行动治理 | 最近 RECENT_ROUNDS 轮给该行动投票 | 投票者在当前治理轮实际投给该提案的累计票数 |
 | 链群 | 成员名单命中，或当前归属该链群的 GroupAction | 人工黑名单，无治理加权 |
 
 ## 资格数据
 
 - 持币判断为 `token.balanceOf(MemberNFT.ownerOf(senderId)) > 0`，任一最小单位即满足；身份解析改为 memberId，“删除地址主体”不删除 ERC20 余额读取。资格均按查询时刻的实时状态判断，不使用快照。
-- 治理票和 Proposal 投票直接按 memberId 查询；普通/扩展行动的参与来源统一适配为 ActionTarget，不保留旧 Join/ExtensionCenter 地址主体查询。
+- 成员治理权用 `Stake.govPower` 查询。成员投给提案的票数用 `Vote.voteAmountByMemberIdByProposalId` 查询。两者都使用 `memberId`，行动参与状态从 ActionTarget 读取。
 - `RECENT_ROUNDS > 0`；当前部署值 3。检查当前治理 Round 并逐轮向前，遇 BSC 最小有效 Round 1 停止；有一轮给该行动投票即满足资格。它是发言资格窗口，不是黑名单权重窗口。
 - GroupMemberScope 只查名单；组合资格源先查名单，再查 `IGroupActionIndexes.isGroupMember(groupId, senderId)`。标准 GroupAction Executor 覆盖其所有社区和行动。
 - 行动参与分支只取 `limit = 1` 的第一页并以 `total` 判断「存在参与」，不枚举全部参与记录；`RECENT_ROUNDS = 0` 时 `ag` 的近期投票资格恒 false，`am` 的参与分支不受影响。
@@ -22,7 +22,7 @@
 
 `targetSenderId` 只要求非零，不要求 MemberNFT 存在（允许预黑名单）；`0` 回 `ZeroTargetSenderId()`。批量入口按入参顺序返回第一个零值；`ZeroTargetSenderId()` 无载荷，定位靠调用方按入参顺序回放。人工黑名单的 operator state 记录最后一次实际变更的操作者，重复封禁同一目标不改写，不表示「最后请求者」；名单与 operator state 不随链群 NFT 转移清空，转移后旧 operator 仅作历史字段。批量封禁/解封的顺序为「鉴权 → 链群存在性 → 逐元素零值 → 逐元素重复 → 写入」，首个失败元素决定错误；空批次为 no-op，不写状态、不发事件。
 
-`voteWeight(groupId, voterId)` 使用上表权重；两类 token Manager 和两类 action Manager 的 `totalVoteWeight(groupId)` 都取所属社区的当前总有效治理票，不取行动总票数或创建 Round。
+`voteWeight(groupId, voterId)` 使用上表的成员权重。四类 Manager 的 `totalVoteWeight(groupId)` 都使用 `Stake.totalGovPower`，取所属社区当前轮的总治理权作为封禁门槛的分母。
 
 权重源不是独立配置项，而是链群 NFT 的当前持有者：`GovVotedBanSource` 以 `MemberNFT.ownerOf(groupId)` 解析权重合约，再调用其 `voteWeight` / `totalVoteWeight`。四类 Manager 在托管链群 NFT 的同时实现 `IBanVoteWeightSource`，因此只有 Manager 托管的 Chat 具备治理加权封禁。链群不存在回 `GroupNotExist(groupId)`；链群存在但持有者是 EOA，或未实现该接口的合约钱包时，写票回 `BanVoteWeightSourceUnavailable(groupId, source)`（`source` 为解析出的失败权重源地址），只能用人工黑名单；该错误同时覆盖「无代码」与「权重调用失败」两类，属同一「权重源不可用」语义，登记为已知边界，不拆 ABI。`setBanSource` 只校验地址有代码，误配不会在配置期报错。
 
@@ -50,7 +50,7 @@ supportWeight * 1e18 >= totalVoteWeight * 3e15
 
 采用组合资格源的链群，满足以下任一条件即可通过成员资格检查：在该链群的成员名单中，或仍在该链群下参加至少一个 GroupAction。仅名单型资格源只看成员名单。
 
-- ActionTarget.forceClearJoinState 不修改 GroupAction 的链群归属与 Executor 仓位，所以不会取消上述链群资格；但会取消代币社区/行动 Chat 中由该行动加入状态提供的资格。参与分支实现上只查 `isJoined`，`forceClearJoinState` 后返回 false 即不再满足。持币、治理票、近期投票等其他条件仍独立判断。
+- ActionTarget.forceClearJoinState 不修改 GroupAction 的链群归属与 Executor 仓位，所以不会取消上述链群资格；但会取消代币社区/行动 Chat 中由该行动加入状态提供的资格。参与分支实现上只查 `isJoined`，`forceClearJoinState` 后返回 false 即不再满足。持币、治理权、近期投票等其他条件仍独立判断。
 - GroupAction 实际退出（包括 Provider 额度撤回至总参与量为零）后，若成员已不在该链群下参加任何行动，便不再满足行动归属条件；名单仍有效时，仍能通过成员资格检查。
 
 例：成员同时在链群成员名单中、也在该链群下参加一个行动。退出该行动后，因为仍在名单中，成员资格仍成立。实际发言还须通过发言开关、黑名单等检查。

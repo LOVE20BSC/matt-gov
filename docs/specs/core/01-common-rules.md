@@ -9,7 +9,7 @@
 - ERC721 的 `approve`/`setApprovalForAll` 只授予转移权，不授予业务权：所有**减少 / 处分**类成员入口一律校验 `ownerOf(memberId) == msg.sender`，被授权方不能代为解锁、提取、投票、推举或铸造激励。多签或托管合约须以自身地址作为调用者。单向增加类入口按上一条处理，被授权方同样不能借 `approve` 获得处分权——它本来就只能增加。
 - `memberId` 不存在时，`ownerOf` 直接回滚 `ERC721NonexistentToken(memberId)`，不会落到各合约的 `NotMemberOwner`。该错误对任意调用者可见，但 `memberId` 由 ERC721Enumerable 公开可枚举，不构成信息泄漏；链下按「不存在 → OZ 错误，非持有人 → `NotMemberOwner`」分类。**只验存在的入口（`stakeLiquidity` / `stakeBoost` / `mergeStake` 目标侧）不会产生 `NotMemberOwner`，其不存在分支只有 `ERC721NonexistentToken`。**
 - 跨合约读取会把上游错误原样穿透：`Mint.mintProposalReward` 对不存在的提案回滚 `Submit.ProposalNotFound(tokenAddress, proposalId)`，`Stake` 对无代码或返回空数据的依赖得到空 revert。链下分类须同时识别本合约错误与上游来源。
-- 未由 Launch 登记的代币没有质押入口（`Stake` 的写入口统一 `_checkToken`），因此其治理权与加速份额恒为 `0`；`Submit`、`Vote` 不对 `tokenAddress` 做登记校验，由这条不变量兜底成 `NoGovVotes` / `NoVotingPower`。
+- 未由 Launch 登记的代币没有质押入口（`Stake` 的写入口统一 `_checkToken`），因此其治理权与加速份额恒为 `0`；`Submit`、`Vote` 不对 `tokenAddress` 做登记校验，由这条不变量兜底成 `ZeroTotalGovPower` / `ZeroGovPower`。
 
 例：Phase 10 申请解锁，等待 5 个 Phase；Phase 12 转移 NFT，Phase 16 起由新持有人提取（第 15 个 Phase 仍然太早，口径见 [Stake 解锁与提取](04-stake.md#解锁与提取)）。
 
@@ -34,7 +34,7 @@
 
 | 入口 | 谁都能调 | 为什么无害 |
 | --- | --- | --- |
-| [`Stake.stakeLiquidity`](04-stake.md#stakeliquidity) | 任何人可为任意已存在的 `memberId` 增加流动性质押 | 只增加目标的份额与票权；`_pull` 从 `msg.sender` 拉币，花的是调用者的钱；目标已有仓位时不得改写其 `promisedWaitingPhases`（见下条约束） |
+| [`Stake.stakeLiquidity`](04-stake.md#stakeliquidity) | 任何人可为任意已存在的 `memberId` 增加流动性质押 | 只增加目标的份额与治理权；`_pull` 从 `msg.sender` 拉币，花的是调用者的钱；目标已有仓位时不得改写其 `promisedWaitingPhases`（见下条约束） |
 | [`Stake.stakeBoost`](04-stake.md#stakeboost) | 同上，为任意已存在的 `memberId` 增加加速质押 | 同上；额外受单人上限 `m_i` 约束，超出即整笔回滚 |
 | [`Stake.mergeStake`](04-stake.md#mergestake) 目标侧 | 调用者只需持有**源** NFT，可为任意已存在的目标 `memberId` 接收融合 | 目标侧只增不减（源的份额迁入目标，源被清空）；目标已有仓位时源等待期不得短于目标 |
 
@@ -43,7 +43,7 @@
 - **只调 `ownerOf(memberId)` 校验存在，不比较 `msg.sender`**。写法沿用 `mergeStake`：`// forge-lint: disable-next-item(unused-return)` + `IMemberNFT(MEMBER_NFT_ADDRESS).ownerOf(memberId);`。不存在时由 `MemberNFT` 回滚 `ERC721NonexistentToken`，不落 `NotMemberOwner`。
 - **减少 / 处分仍收紧**：`unstake`、`withdraw`、`mergeStake` 的源侧、投票、推举、铸造激励一律要求 `ownerOf(memberId) == msg.sender`。开放面只在「加」这一侧。
 - **已有仓位时不得改写等待期**：只有 `stakeLiquidity` / `stakeBoost` 会改变 `promisedWaitingPhases`，判据是目标已有质押（`liquidityShares != 0 || boostShares != 0`，与 `mergeStake` 的 `targetHadPosition` 同判据）。非 owner 调用必须沿用现有值；空仓位允许自由指定（含 `MAX`）。实际交互中首次质押仍由 owner 经 Hub 完成，强制降为 `MIN` 会逼出「质押 + 调整等待期」两步，拿真实用户成本去防一个已有补救的骚扰。
-- **不引入新的 griefing 类别**：第三方用 dust 抢先给某个 `memberId` 开仓、把等待期钉成 `MAX` 这一攻击，在开放前就能经 `mergeStake` 完成（用自己的 `MAX` 仓位融合到任意空目标，空目标继承源等待期，且目标侧不要求持有 NFT）。该仓位同样可通过 `mergeStake` 移走、`withdraw` 清理，`firstGovVoteRound` 随之归零（社区级标记除外，它不参与任何资格判定）。放开 `stakeLiquidity` 只是把一条已经开放的能力从「融合」推广到「直接质押」。
+- **不引入新的 griefing 类别**：第三方用 dust 抢先给某个 `memberId` 开仓、把等待期钉成 `MAX` 这一攻击，在开放前就能经 `mergeStake` 完成（用自己的 `MAX` 仓位融合到任意空目标，空目标继承源等待期，且目标侧不要求持有 NFT）。该仓位同样可通过 `mergeStake` 移走、`withdraw` 清理，`firstGovPowerRound` 随之归零（社区级标记除外，它不参与任何资格判定）。放开 `stakeLiquidity` 只是把一条已经开放的能力从「融合」推广到「直接质押」。
 - **可观测性由字段补齐**：`LiquidityStaked` / `BoostStaked` 带 `caller`（`msg.sender`）与 `memberOwner`（写入时点的 `ownerOf` 快照），与 `tx.from` 三者比对即可判「本人直接质押 / 本人经 Hub / 第三方代付」。
 - **新增单向增加入口必须先登记**：判据是「参数含他人 `memberId`、只增不减、调用者自带资金」。落入本类的入口须在此表登记，并在模块规格写明「谁都能调、为什么无害」以及「已有仓位时的等待期 / 参数约束」。不满足「只增不减」的入口归「主体与权限」，按处分规则校验 `ownerOf == msg.sender`。
 

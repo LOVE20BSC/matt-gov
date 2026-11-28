@@ -47,24 +47,22 @@ class NamingTest(unittest.TestCase):
             {("N05", "entriesByRound"), ("N05", "filteredEntriesByRound"), ("N05", "entriesBySenderId")},
         )
 
-    def test_generated_action_reward_total_exception_is_scoped(self):
+    def test_total_prefix_is_not_rejected_by_scope_keys(self):
         source = """
             interface IGroupActionExecutor {
                 function totalGeneratedActionRewardByVerifierId(uint256 verifierId) external view returns (uint256);
+                function totalGeneratedActionRewardAttributionByProviderId(uint256 providerId) external view returns (uint256);
+                function totalGeneratedActionRewardByActionId(uint256 actionId, uint256 verifierId) external view returns (uint256);
+                function totalProposalRewardByVerifierId(uint256 proposalId, uint256 verifierId) external view returns (uint256);
             }
             contract GroupActionExecutor {
                 function totalGeneratedActionRewardByVerifierId(uint256 verifierId) external view returns (uint256) {}
                 function totalWeightByVerifierId(uint256 verifierId) external view returns (uint256) {}
+                function totalGeneratedActionRewardByActionId(uint256 actionId, uint256 verifierId) external view returns (uint256) {}
+                function totalProposalRewardByVerifierId(uint256 proposalId, uint256 verifierId) external view returns (uint256) {}
             }
         """
-        self.assertEqual(
-            [(v["rule"], v["symbol"]) for v in self.violations(source, repo="action")],
-            [("N21", "totalWeightByVerifierId")],
-        )
-        self.assertEqual(
-            {(v["rule"], v["symbol"]) for v in self.violations(source)},
-            {("N21", "totalGeneratedActionRewardByVerifierId"), ("N21", "totalWeightByVerifierId")},
-        )
+        self.assertEqual(self.violations(source, repo="action"), [])
 
 
 if __name__ == "__main__":

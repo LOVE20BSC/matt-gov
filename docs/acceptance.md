@@ -27,7 +27,7 @@
 **覆盖要求**：
 - 每社区每轮首笔有效投票预留治理池和 Proposal 池。重复预留保持原始池值，零票轮次不预留
 - 首票预留、单项查询和结算均无需读取 Vote 的 Proposal 列表
-- 达标提案按全轮总票权计算份额，未达标提案可逐项释放预留。全轮未达标时最后一笔释放尾差
+- 达标提案按全轮实投总票数计算份额，未达标提案可逐项释放预留。全轮未达标时最后一笔释放尾差
 - 轮末未用加速池由 `burnUnusedBoostReward` 显式释放，治理和 Proposal 结算可独立执行。1,000 个 Proposal 时，显式释放在本地 160,000 gas 预算内完成
 - 非 Target 铸造拒绝
 - 单个 Proposal 的铸造与销毁互斥，重复销毁幂等，结算查询保留实际铸造额或销毁额
@@ -60,11 +60,11 @@
 - 激励结算精度无损失
 
 ### 行动公式零值边界
-**覆盖要求**：覆盖 LP 时间扣减封顶、`totalEffectiveAmount` 为零，以及治理上限启用时 `totalValidGovVotes` 为零；覆盖链群 `voteAmountTotal`/`totalFinalScore` 为零时不除零且行动激励为零，并验证底层 Proposal 激励仍可独立处理。`govRatioMultiplier == 0` 时不得因治理票为零错误地清零 LP 或服务激励。
+**覆盖要求**：覆盖 LP 时间扣减封顶、`totalEffectiveAmount` 为零，以及治理上限启用时 `totalGovPower` 为零；覆盖链群 `voteAmountTotal`/`totalFinalScore` 为零时不除零且行动激励为零，并验证底层 Proposal 激励仍可独立处理。`govRatioMultiplier == 0` 时不得因治理权为零错误地清零 LP 或服务激励。
 
 **测试方式**：
 - 单元测试：边界值参数化测试
-- Fuzzing：`action/test/LpExecutorFuzz.t.sol::test_ZeroBoundaries(uint256 effectiveAmount, uint256 totalVotes, uint256 multiplier)`（零 `totalEffectiveAmount`、零 `totalValidGovVotes`、零 `govRatioMultiplier`）；LP 时间扣减封顶由同文件 `testFuzzJoinDeductionCapsAtAmount` 覆盖
+- Fuzzing：`action/test/LpExecutorFuzz.t.sol::test_ZeroBoundaries`（零 `totalEffectiveAmount`、零 `totalGovPower`、零 `govRatioMultiplier`）；LP 时间扣减封顶由同文件 `testFuzzJoinDeductionCapsAtAmount` 覆盖
 - Fuzzing：`action/test/GroupActionExecutor.t.sol::testZeroTotalScoreBlocksSettle`、`action/test/GroupActionFuzz.t.sol::testFuzzSettleSplitsMatchFinalScore`（链群零 `totalFinalScore` 不除零且行动激励为零）
 - 验收证据：Fuzzing 运行报告显示无 panic
 
@@ -74,7 +74,7 @@
 - Proposal 激励与行动激励正确隔离
 
 ### 质押融合与激励铸造
-**覆盖要求**：覆盖调用者只控制来源 MemberNFT 时，可以把指定社区的治理质押单向融合进他人持有的有效目标 MemberNFT；目标既有资产不能减少。覆盖从流动质押或加速质押入口提高等待期时，按现有 LP Shares 原子重算成员和社区治理票。覆盖同一成员单轮铸造、调用者自行决定长度的 Round 数组批量铸造、逐轮三类结果和任一 Round 失败时整笔回滚；批量接口不设协议长度上限，超出交易承载能力由调用者承担。
+**覆盖要求**：覆盖调用者只控制来源 MemberNFT 时，可以把指定社区的治理质押单向融合进他人持有的有效目标 MemberNFT；目标既有资产不能减少。覆盖从流动质押或加速质押入口提高等待期时，按现有 LP Shares 原子重算成员和社区治理权。覆盖同一成员单轮铸造、调用者自行决定长度的 Round 数组批量铸造、逐轮三类结果和任一 Round 失败时整笔回滚；批量接口不设协议长度上限，超出交易承载能力由调用者承担。
 
 **测试方式**：
 - 单元测试：`core/test/Stake.t.sol` 的融合场景、等待期提升场景
@@ -83,13 +83,13 @@
 
 **判定标准**：
 - 融合后目标资产只增不减
-- 等待期提升后治理票立即重算
+- 等待期提升后治理权立即重算
 - 批量铸造任一 Round 失败则全部回滚
 
 ### 单向增加开放与代质押
 **覆盖要求**：覆盖「减少 / 处分收敛，单向增加开放」这条鉴权分界在两个方向上都成立。
 
-*增项开放*：非持有人可为任意已存在的 `memberId` 调用 `stakeLiquidity` / `stakeBoost`，只调 `ownerOf` 校验存在、不比较 `msg.sender`；`_pull` 从调用者拉币；目标份额与票权只增不减。`LiquidityStaked` / `BoostStaked` 的 `caller`（`msg.sender`）与 `memberOwner`（写入时点 `ownerOf` 快照）在「本人直接质押 / 本人经中间合约质押 / 第三方代付」三种形态下取值可区分。不存在（含 `0`）的 `memberId` 回滚 `ERC721NonexistentToken`，不落 `NotMemberOwner`。
+*增项开放*：非持有人可为任意已存在的 `memberId` 调用 `stakeLiquidity` / `stakeBoost`，只调 `ownerOf` 校验存在、不比较 `msg.sender`；`_pull` 从调用者拉币；目标份额与治理权只增不减。`LiquidityStaked` / `BoostStaked` 的 `caller`（`msg.sender`）与 `memberOwner`（写入时点 `ownerOf` 快照）在「本人直接质押 / 本人经中间合约质押 / 第三方代付」三种形态下取值可区分。不存在（含 `0`）的 `memberId` 回滚 `ERC721NonexistentToken`，不落 `NotMemberOwner`。
 
 *减项仍收紧*：`unstake`、`withdraw`、`mergeStake` 源侧、投票、推举、铸造激励由非持有人调用时全部回滚 `NotMemberOwner`。
 
@@ -97,7 +97,7 @@
 
 *不设滑点容忍度*：折算后剩余留在调用者钱包、不回滚、不进 Stake 余额；`slippage` 参数、`SLIPPAGE_PRECISION`、`_checkSlippage` 与 `SlippageExceeded` 均已删除，任何容差场景都不应产生该错误。滑点容忍度（最多可接受的价格变化）由调用方指定的最小量承担，`periphery` 的 `LOVE20Hub` 在调用 core 之前以 `prepared − remaining >= Min` 做全链路终点口径的事后校验。
 
-*融合可撤销抢跑*：第三方给空目标开仓后，该 `memberId` 的持有人仍可 `mergeStake` 移走仓位或 `withdraw` 清理，`firstGovVoteRound` 随之归零（社区级标记除外）；放宽 `stakeLiquidity` 不引入 `mergeStake` 之外的新 griefing 类别。
+*融合可撤销抢跑*：第三方给空目标开仓后，该 `memberId` 的持有人仍可 `mergeStake` 移走仓位或 `withdraw` 清理，`firstGovPowerRound` 随之归零（社区级标记除外）；放宽 `stakeLiquidity` 不引入 `mergeStake` 之外的新 griefing 类别。
 
 **测试方式**：
 - 单元测试：`core/test/Stake.t.sol` 的代质押、等待期沿用、不存在 `memberId`、折算剩余留在调用者、融合可撤销五组场景
@@ -203,7 +203,7 @@
 - 自转账不破坏持有人统计
 
 ### GroupAction 参与索引与 Group Chat 主体
-**覆盖要求**：覆盖 `isGroupMember` 的归属计数与五条 `joined*` 索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`）的标准分页语义（`offset` 越界返回空数组与真实总数、`limit` 超剩余按剩余返回、`reverse` 逆序、`limit = 0` 只取总数）与 `totalCount` 一致性，以及 `isGroupMember` 与 `joinedTokenAddressesByGroupIdByMemberId` 的同源一致性；覆盖按轮历史两读（`groupIdsByRound`、`memberIdsByGroupId`）返回目标轮快照且加入阶段结束后稳定；覆盖同一成员跨社区、跨行动参与，退出一个行动但仍有其他关系时归属不变，最后一个关系退出后 `isGroupMember` 才返回假，以及 `forceClearJoinState` 不修改这些业务索引。覆盖四类 typed Manager、普通 owner 管理型 Chat、规则槽位、插件、消息与分页行为；覆盖成员、管理员、发言、提及、黑名单目标和黑名单投票者均按 `memberId` 运行，并确认不存在默认 MemberNFT 映射、默认身份发言入口、地址黑名单/投票/查询或其他地址主体接口，也不存在链群内 NFT 委托。治理黑名单覆盖代币治理票与行动 Proposal 投票两类票权、全社区治理票分母、支持票严格超过反对票 `10` 倍且达到 `0.3%` 的双阈值、撤票和任何人刷新。Group Chat 的链群资格以成员名单或 `isGroupMember` 为任一满足；最后一个 GroupAction 归属正常退出后，才失去归属分支；ActionTarget 的 `forceClearJoinState` 不单独改变资格。owner 快照及消息/事件调用地址只用于 NFT 转移有效性和审计，不得成为业务主体。
+**覆盖要求**：覆盖 `isGroupMember` 的归属计数与五条 `joined*` 索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`）的标准分页语义（`offset` 越界返回空数组与真实总数、`limit` 超剩余按剩余返回、`reverse` 逆序、`limit = 0` 只取总数）与 `totalCount` 一致性，以及 `isGroupMember` 与 `joinedTokenAddressesByGroupIdByMemberId` 的同源一致性；覆盖按轮历史两读（`groupIdsByRound`、`memberIdsByGroupId`）返回目标轮快照且加入阶段结束后稳定；覆盖同一成员跨社区、跨行动参与，退出一个行动但仍有其他关系时归属不变，最后一个关系退出后 `isGroupMember` 才返回假，以及 `forceClearJoinState` 不修改这些业务索引。覆盖四类 typed Manager、普通 owner 管理型 Chat、规则槽位、插件、消息与分页行为；覆盖成员、管理员、发言、提及、黑名单目标和黑名单投票者均按 `memberId` 运行，并确认不存在默认 MemberNFT 映射、默认身份发言入口、地址黑名单/投票/查询或其他地址主体接口，也不存在链群内 NFT 委托。治理黑名单覆盖社区群的成员治理权、行动群的成员实投票数、两者共用的全社区治理权分母、支持票严格超过反对票 `10` 倍且达到 `0.3%` 的双阈值、撤票和任何人刷新。Group Chat 的链群资格以成员名单或 `isGroupMember` 为任一满足；最后一个 GroupAction 归属正常退出后，才失去归属分支；ActionTarget 的 `forceClearJoinState` 不单独改变资格。owner 快照及消息/事件调用地址只用于 NFT 转移有效性和审计，不得成为业务主体。
 
 **测试方式**：
 - 单元测试：`action/test/GroupActionExecutor.t.sol` 的参与索引分页与归属计数场景
@@ -317,7 +317,7 @@
 - 失败场景正确回滚
 
 ### GroupService 结算
-**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、两个加入资格分支、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。Owner 权重按各链群切片向下取整，治理上限使用结算时的治理票。未加入角色和舍入剩余份额留在服务合约。覆盖 100% 二次分配及转账与销毁事件对账。
+**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、两个加入资格分支、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段的成员与社区治理权。未加入角色和舍入剩余份额留在服务合约。覆盖 100% 二次分配及转账与销毁事件对账。
 
 `totalGroupActionReward == 0` 时，已加入者回滚 `MemberRewardPoolEmpty`，未加入者先回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
 

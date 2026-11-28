@@ -22,7 +22,7 @@ proposalVoteAmount > 0
 proposalVoteAmount * 1e18 >= totalVoteAmount * proposalRewardMinVoteRatio
 ```
 
-`isProposalIdWithReward` 读取 Vote 的单项票权和当轮总票权判定。已铸造的达标 Proposal 仍返回 `true`。未知 `proposalId` 的票权为零，查询返回 `false`。
+`isProposalIdWithReward` 读取 Vote 的单项实投票数和当轮实投总票数判定。已铸造的达标 Proposal 仍返回 `true`。未知 `proposalId` 的票数为零，查询返回 `false`。
 
 三个激励比例参数统一 `1e18` 精度，例如门槛 `5e16` 表示 5%。`proposalRewardMinVoteRatio` 允许 `0..1e18`，上界由 DeployCore 广播前校验、21_check 复核；零门槛仍要求 Proposal 有正数票。账本始终满足：
 
@@ -100,7 +100,7 @@ totalRewardReserved += govReward + proposalReward
 
 轮末任何人可调用 `burnProposalReward` 处理一个有票但未过线的 Proposal。已铸造项回滚 `ProposalRewardAlreadyMinted`，已销毁项幂等返回。未结算的零票或达标 Proposal 保持原状态。
 
-每笔增加 `totalRewardBurned` 的额度按同一个原始池值和分母计算，即 `floor(proposalReward * proposalVoteAmount / totalVoteAmount)`。协议同时记录已处理票权，份额取整为零也计入票权。累计处理票权等于当轮总票权时，最后一笔释放原始池值扣除已释放份额后的尾差。若有达标 Proposal，逐项释放未达标份额，取整尾差仍计入预留。释放额度立即回到可用供应，代币供应量保持原值。
+每笔增加 `totalRewardBurned` 的额度按同一个原始池值和分母计算，即 `floor(proposalReward * proposalVoteAmount / totalVoteAmount)`。协议同时记录已处理票数，份额取整为零也计入已处理票数。累计处理票数等于当轮实投总票数时，最后一笔释放原始池值扣除已释放份额后的尾差。若有达标 Proposal，逐项释放未达标份额，取整尾差仍计入预留。释放额度立即回到可用供应，代币供应量保持原值。
 
 达标行动的激励仍由 Executor 按各自验证和分配规则结算。达标后无法分配的额度继续保留。
 
@@ -173,9 +173,9 @@ B_i / V_i ≤ min(C × M / B, 1 / s_i)
 
 取消聚合上限后的边界必须写清：
 
-1. **社区加速本金不再有 `C` 的硬上限。** 理论上限是 `Σ m_i = C × M`，但这是各人 allowance 之和，不是预分配额度；实际总量取决于多少人存入、存入多少。早期成员占满自己的额度不会挡住后来者，后来者始终按自己的票占比重算额度，不存在排队。
-2. **反资本约束靠「本金与票权成正比」而不是「总量封顶」。** 单人最多锁定 `C × s_i × M`，其中 `C` 只由真实流动性本金与已铸造比例决定，`s_i` 只能由质押份额 × 承诺期获得。纯资本要提高绝对本金，必须先提高 `C`（更多真实流动性本金）或提高 `s_i`（更多票权），两者都不能靠瞬时买入绕过承诺期。
-3. **规模与回报比不可兼得。** 回报比上限 `min(C × M / B, 1 / s_i)` 随 `s_i` 增大而下降：票占比越高，能拿到的相对倍数越低；`s_i = 100%` 时上界为 `1`。要高倍数，只能做小票占比下的少数加速者，此时绝对本金 `C × s_i × M` 也很小。这是取消聚合上限后仍然成立的唯一硬性质。
+1. **社区加速本金不再有 `C` 的硬上限。** 理论上限是 `Σ m_i = C × M`，但这是各人 allowance 之和，不是预分配额度；实际总量取决于多少人存入、存入多少。早期成员占满自己的额度不会挡住后来者，后来者始终按自己的治理权占比重算额度，不存在排队。
+2. **反资本约束靠「本金上限与治理权占比成正比」而不是「总量封顶」。** 单人最多锁定 `C × s_i × M`，其中 `C` 只由真实流动性本金与已铸造比例决定，`s_i` 只能由质押份额 × 承诺期获得。纯资本要提高绝对本金，必须先提高 `C`（更多真实流动性本金）或提高 `s_i`（更高的治理权占比），两者都不能靠瞬时买入绕过承诺期。
+3. **规模与回报比不可兼得。** 回报比上限 `min(C × M / B, 1 / s_i)` 随 `s_i` 增大而下降：治理权占比越高，能拿到的相对倍数越低；`s_i = 100%` 时上界为 `1`。要高倍数，只能做低治理权占比下的少数加速者，此时绝对本金 `C × s_i × M` 也很小。这是取消聚合上限后仍然成立的唯一硬性质。
 4. **参与填满程度决定实际回报。** `B` 越接近 `C × M`，`C × M / B` 越接近 `1`，全员参与的加速收益与投票收益趋同；`B` 越接近单个成员的本金，该成员的回报比越高。协议不承诺某个回报比，只保证本金上限与上述恒等上界。
 
 协议保证的是：
@@ -194,7 +194,7 @@ B_i / V_i ≤ min(C × M / B, 1 / s_i)
 
 单轮、批量、查询和激励参数接口均见 [`IMint.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IMint.sol)。
 
-`proposalRewardSettlement` 和 `govRewardByMemberId` 都使用首票冻结的池值。轮内票权与加速份额可继续变化，轮末冻结。零票轮的激励为零。两个查询均先检查对象存在性，分别读取 `Submit.proposalTarget` 和 `MemberNFT.ownerOf`。
+`proposalRewardSettlement` 和 `govRewardByMemberId` 都使用首票冻结的池值。轮内实投票数与投票记录里的加速份额可继续增加，轮末冻结。零票轮的激励为零。两个查询均先检查对象存在性，分别读取 `Submit.proposalTarget` 和 `MemberNFT.ownerOf`。
 
 `proposalRewardSettlement` 返回单个 Proposal 的 `amount` 及结算状态：
 
@@ -257,7 +257,7 @@ launchCredit -= count * threshold
 
 - 两项激励比例之和 `<= 1e18`、`proposalRewardMinVoteRatio <= 1e18` 由 DeployCore 广播前校验；四个依赖有代码与 `PHASE_ADDRESS` 非零由 DeployCore 部署后校验；两者均由 21_check 独立复核；构造函数只保存入参。`MAX_GOV_BOOST_REWARD_MULTIPLIER` 已删除。
 - `PHASE_ADDRESS` 是构造参数，由部署脚本从 `Phase` 地址直接传入，经同名 getter 暴露，供发布前检查脚本核对与 Vote 的 `PHASE_ADDRESS()` 一致；轮次结束判定直读 `PHASE_ADDRESS`（`round != 0 && IPhase(PHASE_ADDRESS).currentPhase() > round`），语义与 `Vote.isRoundEnded` 一致，不再经 Vote 二跳。
-- 预留、加速池释放、单项查询、单项铸造和逐项销毁的开销与本轮 Proposal 数量无关。单个 Proposal 的份额计算读取 Vote 的轮次总票权和该 Proposal 的票权。
+- 预留、加速池释放、单项查询、单项铸造和逐项销毁的开销与本轮 Proposal 数量无关。单个 Proposal 的份额计算读取 Vote 的轮次实投总票数和该 Proposal 的得票数。
 - 历史来源 `LOVE20TKM/core/src/LOVE20Mint.sol` 只作为行为参考，不替代本文件的账本规则。
 
 验收见 [Core 验收](09-testing.md)。

@@ -37,7 +37,7 @@ Owner 结算和预览从 GroupAction 的 `totalGeneratedActionRewardByGroupId` �
 
 游标与权重在同一笔交易提交。每次推进后，GroupAction 发出 `GroupRewardPreparationAdvanced`，记录本页首项、下一页起点、总项数、本页新增权重和累计权重。切片为零的行动仍占一个游标位置。零长度页和完成后的重复调用不推进。
 
-父币服务使用父币 Proposal 预算，并以子币的总额和权重计算分配比例。来源权重在验证窗口结束后固定。结算时的治理上限仍可因当前治理票变化而调整。
+父币服务使用父币 Proposal 预算，并以子币的总额和权重计算分配比例。来源权重与用于计算治理上限的治理权都取该轮验证阶段。
 
 完整 ABI 见 [`IGroupServiceExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupServiceExecutor.sol)（继承 [`IGroupRecipients.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupRecipients.sol) 的二次分配配置面）。
 
@@ -65,7 +65,9 @@ Owner 结算和预览从 GroupAction 的 `totalGeneratedActionRewardByGroupId` �
 
 ```text
 W(m)   = (1e18 - r) * ownerWeightNumerator(m)                            // 不提前取整
-govRatio(m) = totalGovVotes == 0 ? 0 : mulDiv(govVotes(actionTokenAddress, currentPhase, m), 1e18, totalGovVotes)
+govPhase    = round + 2
+communityGovPower = totalGovPower(actionTokenAddress, govPhase)
+govRatio(m) = communityGovPower == 0 ? 0 : mulDiv(govPower(actionTokenAddress, govPhase, m), 1e18, communityGovPower)
 cap(m)      = multiplier == 0 ? 上限关闭 : mulDiv(govRatio(m), multiplier, 1e18)
 
 actualOwnerReward(m) = (multiplier == 0 || cap(m) >= ceilDiv(W(m), D))
@@ -76,7 +78,7 @@ ownerOverflow(m) = theoreticalOwnerReward(m) - actualOwnerReward(m)
 
 上限判定等价于交叉相乘 `cap(m) * D >= W(m)`，即 `cap(m) >= ceilDiv(W(m), D)`；实现对 ratio 不先取整，但按后一形式比较：除法形式不会溢出，任意 `govRatioMultiplier`（含极大值）都不会让结算回滚并锁死该行动。上限未触发时 `actualOwnerReward == theoreticalOwnerReward`，不产生取整粉尘销毁；触发时按 `cap(m)` 全额向下取整。
 
-其中 `theoreticalOwnerReward(m)` 使用上节权重公式；治理权按**铸造时的当前 Round** 读取 `Stake.govVotes(actionTokenAddress, currentPhase, m)` 和 `Stake.totalGovVotes(actionTokenAddress, currentPhase)`，`currentPhase = IPhase.currentPhase()`，不是被结算的 `round`。上限启用且社区总治理权为零时只销毁 owner 理论激励；乘数为零直接关闭上限。已结算的查询返回记录结果，不重新套用后续票权。
+其中 `theoreticalOwnerReward(m)` 使用上节权重公式。治理上限按来源社区的验证阶段（`round + 2`）读取成员治理权与社区总治理权。上限启用且社区总治理权为零时，销毁 owner 理论激励。乘数为零时关闭上限。已结算的查询返回记录结果。
 
 `govRatioMultiplier` 与 `publicVerifierRatio` 来自服务 Proposal 的创建配置。Owner 超额按人记入 `ownerBurned`，由 Executor 调用服务代币的 `burn(amount)`。这是已铸代币的余额销毁。未达标服务 Proposal 的预留额度可通过 Core 的 `burnProposalReward` 释放。
 

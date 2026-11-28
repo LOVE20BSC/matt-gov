@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | P1 | 词性即读写：动词开头是写，名词是读，`is/has/can/should` 是判断 | core 旧名 `sync()` 写、`syncObservations()` 读，同词根不同词性（已改为 `observations()`） |
 | P2 | 键在名里：`By<Key>` 的 Key 与入参或结构体入参字段同名 | `voteBySenderId(groupId, targetSenderId, …)` |
-| P3 | 量纲入名：`Amount`/`Shares`/`Votes`/`Ratio`/`Blocks`/`Round` | `value`、`num`、`amt` |
+| P3 | 量纲入名：`Amount`/`Shares`/`GovPower`/`VoteAmount`/`Ratio`/`Blocks`/`Round` | `value`、`num`、`amt` |
 | P4 | 冻结可见：全大写 = 部署后不变 | `LpExecutor.actionTarget`（init 后冻结）与 `GroupChat.scopeSource`（可 set）同形 |
 | P5 | 一词一义：同一概念全仓一个词根 | `Num`/`Count`、`Of`/`By`、`Account`/`MemberId` 并存 |
 
@@ -165,8 +165,7 @@
 ### 7.4 聚合
 
 - 基数用 `Count`，且必须在末尾：`RoundSpan.messageCount`、`MessagePosted.mentionedSenderCount`。**函数级不设独立计数入口**：集合总数由分页返回的 `totalCount` 承担（§7.5），`limit = 0` 即取基数；同一集合的「分页 + Count」是两条读取路径。
-- 可加量总和用 `total` 前缀，且只用于**社区级**：`totalStaked`、`totalValidGovVotes`。成员级聚合用 `ByMemberId`：`stakedByMemberId`，不得写 `totalStakedByMemberId`。
-- GroupAction 的 `totalGeneratedActionRewardByVerifierId` 沿用 `totalGeneratedActionRewardByGroupId` 的命名。前者以验证者为键，汇总其完成验证的整笔行动激励。N21 的例外仅覆盖该查询的接口声明和实现。
+- 求和汇总用 `total` 前缀，不限于社区级，也可带行动、成员、链群等筛选维度：`totalActionFinalScore`、`totalStake`、`totalGeneratedActionRewardByGroupId`、`totalGeneratedActionRewardByVerifierId`、`totalGeneratedActionRewardAttributionByProviderId`。是否使用 `total` 取决于返回值是否为多项数值之和，不取决于是否按行动、成员或链群筛选。
 
 ### 7.5 分页
 
@@ -249,9 +248,9 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 | --- | --- | --- |
 | `Amount` | 代币数量（最小单位） | `value`、`qty`、`amt` |
 | `Shares` | LP / boost 份额 | `balance`（余额另有其义） |
-| `VoteAmount` / `VoteAmounts` | 投出的票数；单值 / 数组 | 裸 `votes`（分不清标量与数组） |
-| `Votes` | 票权（投票资格的量） | `power`、`num` |
-| `Weight` | 权重（非票数） | — |
+| `GovPower` | 治理权。未申请解锁的流动性质押份额乘以承诺解锁期的阶段数 | `GovVotes` |
+| `VoteAmount` / `VoteAmounts` | 治理票数量。字段按语义表示实投票数或票数上限（`maxVoteAmount`） | 裸 `votes`（分不清标量与数组） |
+| `Weight` | 用于加权比较的数值，来源由业务定义 | — |
 | `Ratio` | 1e18 定点比例 | `rate`、`percent`、`bps`、`perThousand` |
 | `Blocks` | 区块数 | — |
 | `Phase` | 阶段 | `round` |
@@ -310,8 +309,8 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 | 5 | 接口参数 `_` 后缀 | 禁止 | ABI 参数名是集成方 API |
 | 6 | `Data` 后缀 | 禁止 | 不表达任何语义 |
 | 7 | `g*` 全局索引前缀 | 禁止，改 `joined*` | 单字母无语义 |
-| 8 | `total*` | 限定社区级 | 成员级聚合与社区级聚合混名 |
-| 9 | `Num` | 按语义改 `Votes` 或 `Count` | 同一缩写承载两种量纲 |
+| 8 | `total*` | 用于表达求和汇总，不限于社区级，也可带 Action ID、成员或链群筛选维度 | 是否聚合由被加总对象决定，不由筛选维度决定 |
+| 9 | `Num` | 按语义改 `VoteAmount` 或 `Count` | 同一缩写承载两种量纲 |
 | 10 | 单 bool 返回 | 带参数必须是谓词；零参 getter 用形容词 | 判断别的主体才需要谓词 |
 
 ## 十四、门禁与迁移
@@ -358,6 +357,7 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 ## 十五、审查清单
 
 - [ ] 新函数名能在 §四 的文法里解析（写/读/判断/回调）。
+- [ ] 聚合量的 `total` 前缀准确表达求和结果，且可与 `By<Key>` 筛选维度并用。
 - [ ] `By<Key>` 的 Key 与入参同名。
 - [ ] 单 bool 返回是谓词；tuple 内的 bool 不受限。
 - [ ] 冻结值全大写、零参、只有一个写入口。
@@ -404,6 +404,6 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 | `N18` | modifier `only<Role>` / `non<State>` | modifier |
 | `N19` | internal/private 函数带 `_`，public/external 不带 | 函数 |
 | `N20` | 禁 `Of`（含中缀，ERC 覆写除外） | external/public |
-| `N21` | `total*` 只用于社区级聚合 | external/public |
+| `N21` | `total*` 表示求和汇总，可与 `By<Key>` 组合，是否使用按返回值语义判断 | external/public（人工核对） |
 | `N22` | 禁单字母语义前缀 `g` | 全部函数 |
 | `N23` | 禁止外部函数重载 | external/public |

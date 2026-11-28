@@ -44,8 +44,9 @@
 - 必须使用事实增量模型：只携带该事实产生的字段，不重复未变化字段。
 - 快照型事件携带对象在该时点的整组取值，不适用上一条：`AdminChanged` 携带整组新快照（哪怕只改一项），`PhaseSynchronized` 同时给出 `phase` 与 `phase + 1` 的段长（未调整时两者相等）。「哪些字段变了」由消费方与前一快照逐字段比较得出，不靠字段缺席表达。
 - 涉及累计值时可以携带发射时点的累计值（总量、余额、累计激励等）；该值必须等于按日志顺序折叠出的结果，且不得替代增量字段。
-- 一个聚合量被多个事件改变时（例如 `Stake` 的治理票总量、加速份额总量），**每个改变点都应当携带后置总量**；只在一部分改变点携带属于族内漂移，消费方无法判断字段缺失是「没变」还是「没记」。只在单个事件上变化的聚合量（如 `Stake.totalBurnedToken`）同样在改变它的事件上携带总量，使该维度有可直接对账的锚点。
-- **族内漂移按槽位语义判定，不按「同族字段集合必须完全相同」判定**。同一族的事实若需要不同的角色或旧值，允许在族表给定的槽位序列内增减字段：`core.stake` 的 `LiquidityStaked` / `BoostStaked` 带 `caller` / `memberOwner` / `prevPromisedWaitingPhases`，而 `Unstaked` / `StakeWithdrawn` / `StakesMerged` 不带，是因为只有前两者会改变等待期、也只有它们需要回答「谁发起的这一笔、写的是谁的仓位」；后者的持仓归属已由鉴权与 `memberId` 唯一确定。判断标准是「该字段承载的事实是否属于本事件」，而不是「同族其它事件有没有这个字段」。
+- 一个聚合量被多个事件改变时（例如 `Stake` 的治理权总量、加速份额总量），**每个改变点都应当携带后置总量**；只在一部分改变点携带属于族内漂移，消费方无法判断字段缺失是「没变」还是「没记」。只在单个事件上变化的聚合量（如 `Stake.totalBurnedToken`）同样在改变它的事件上携带总量，使该维度有可直接对账的锚点。
+- `PromisedWaitingPhasesIncreased` 沿用增量载荷。按日志顺序将 `govPowerAdded` 加到上一个社区总治理权即可对账。 [Stake 事件](specs/core/04-stake.md#事件)
+- **族内漂移按槽位语义判定**。同一族的事实若需要不同的角色或旧值，允许在族表给定的槽位序列内增减字段。`LiquidityStaked` 和 `BoostStaked` 支持代付，用 `caller` 与 `memberOwner` 记录发起者和仓位持有人，用 `prevPromisedWaitingPhases` 记录旧等待期。独立提高等待期的操作要求持有人发起，`PromisedWaitingPhasesIncreased` 用 `previous` 记录旧等待期。
 - 同一金额出现在两条事件中不构成重复表达，前提是两条事件描述的是不同事实、且各自需要该金额：`GovRewardMinted.burnReward` 与同笔 `RewardBurned(BoostOverflow).amount` 同值，前者给出成员归属（`RewardBurned` 不带 `memberId`），后者记全局销毁账本。此类跨事件冗余必须在模块规格中登记理由。
 - 父事件可以携带其子事实的**条数锚点**（`MessagePosted.mentionedSenderCount` = 紧随其后、同 `messageId` 的 `SenderMentioned` 条数）：消费者无须依赖「下一条同类父事件之前」的区间约定即可确定子事实清单长度。该值必须等于按日志顺序折叠出的条数，属有意冗余，须在模块规格与 §8.1 恒等对清单登记。
 - 同一事实不得由多条事件重复表达；同一状态维度的不同迁移可以拆成不同事件类（例如 `Activated` 与 `Deactivated`）。
@@ -212,7 +213,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 
 - `MentionAll` 合并进 `MessagePosted.mentionAll`。
 - `SetAdminSnapshot` 合并进 `AdminChanged`（快照旧/新值 + membership 状态）。
-- `GovernanceRewardMinted` 简化为 `GovRewardMinted`，与 `govReward` / `govVotes` / `govRatio` 同词根。
+- `GovernanceRewardMinted` 简化为 `GovRewardMinted`，与 `govReward` / `govPower` / `govRatio` 同词根。
 
 ---
 
@@ -236,7 +237,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | core.member | 对象 id → 角色 → 数值 → 文本 | `MemberMinted` |
 | core.round | 根键 → round → 对象 id → 角色 → 数值 → 枚举 | `RoundRewardReserved`、`GovRewardMinted`、`ProposalRewardMinted`、`ProposalRewardBurned`、`RewardBurned` |
 | core.phase | 对象 id → 数值（当前段长 → 下一段长） | `PhaseSynchronized` |
-| core.stake | 根键 → round → memberId 链（0–2 个）→ 角色地址（`caller` → `memberOwner`）→ 数值（单字段维度的 `prev*` 紧邻其新值；整条源记录迁移的旧值组排在数值之后） | `LiquidityStaked`、`BoostStaked`、`Unstaked`、`StakeWithdrawn`、`FeesSettled`、`FeeReclassified`、`StakesMerged` |
+| core.stake | 根键 → round → memberId 链（0–2 个）→ 角色地址（`caller` → `memberOwner`）→ 数值（单字段维度的 `prev*` 紧邻其新值；整条源记录迁移的旧值组排在数值之后） | `LiquidityStaked`、`BoostStaked`、`PromisedWaitingPhasesIncreased`、`Unstaked`、`StakeWithdrawn`、`FeesSettled`、`FeeReclassified`、`StakesMerged` |
 | core.proposal | 根键 → round → 对象/actor id 链（1–2 个）→ 地址 → 枚举 → bytes → 文本 | `ProposalCreated`、`ProposalSubmitted`、`VoteCast` |
 | core.distributor | 根键 → 对象/角色地址或配置值 → 数值 | `AirdropConfigured`、`AirdropClaimed`、`AirdropSnapshotUriUpdated` |
 | action.registry | 根键 → actionId → round → executor | `ActionRegistered` |
@@ -261,7 +262,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 
 族内漂移的判定按**槽位语义**而不是按字段是否出现：`core.stake` 的「角色地址」槽在 `LiquidityStaked` / `BoostStaked` 上是 `caller` → `memberOwner` 两个字段，在 `Unstaked` / `StakeWithdrawn` / `StakesMerged` / `FeesSettled` / `FeeReclassified` 上没有该槽——两者的差别是「该事实是否需要记录直接调用者与归属快照」，不是同一族内字段顺序不一致。
 
-`prev*` 旧值在该槽内有两种合规形状，按「旧值属于哪个维度」择一：**单字段维度**紧邻其新值之后（`LiquidityStaked` / `BoostStaked` 的 `promisedWaitingPhases` → `prevPromisedWaitingPhases`，与 `AirdropSnapshotUriUpdated` 的 `snapshotUri` → `prevSnapshotUri` 同形）；**整条源记录迁移**把旧值收成一组放在后置状态之后（`StakesMerged` 的 `prevSourceGovVotes` → `prevSourcePromisedWaitingPhases`）。`StakesMerged` 的目标前置等待期**不单列字段**：空仓时恒为 `0`、非空仓时恒等于 `targetPromisedWaitingPhases`，属 §6.7「旧值由新值恒等可推时可以省略」。只有 `LiquidityStaked` / `BoostStaked` 会改变 `promisedWaitingPhases`，所以只有这两条带 `prevPromisedWaitingPhases`——`unstake` / `withdraw` 只读或随记录删除。
+`prev*` 旧值在该槽内有两种合规形状，按「旧值属于哪个维度」择一：**单字段维度**紧邻其新值之后（`LiquidityStaked` / `BoostStaked` 的 `promisedWaitingPhases` → `prevPromisedWaitingPhases`，与 `AirdropSnapshotUriUpdated` 的 `snapshotUri` → `prevSnapshotUri` 同形）；**整条源记录迁移**把旧值收成一组放在后置状态之后（`StakesMerged` 的 `prevSourceGovPower` → `prevSourcePromisedWaitingPhases`）。`StakesMerged` 的目标前置等待期**不单列字段**：空仓时恒为 `0`、非空仓时恒等于 `targetPromisedWaitingPhases`，属 §6.7「旧值由新值恒等可推时可以省略」。`PromisedWaitingPhasesIncreased` 沿用既有 ABI 顺序，`round` 在 `memberId` 后，旧值 `previous` 在 `promisedWaitingPhases` 前。
 
 配置地址型事件把**新地址**放在「对象标识（对象地址）」槽，actor 排在其后（`ScopeSourceChanged` / `BanSourceChanged` 的 `sourceAddress`、`BeforePostPluginChanged` / `AfterPostPluginChanged` 的 `pluginAddress`）；布尔型配置事件仍是 actor 地址 → 新值（`PostingAllowedChanged`）。两种形状都在族表允许的槽内，不是族内漂移。
 
@@ -272,7 +273,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - **`periphery.hub`（质押事实）**：根键 `tokenAddress`，三个 indexed 槽固定为 `tokenAddress` → `memberId` → `caller`，与 `core.stake` 的优先级一致（§6.3）。
 - **`periphery.pair`（组 LP 事实）**：根键 `pairAddress`（该事实真正的主体），三个 indexed 槽为 `pairAddress` → `to` → `caller`。组 LP 不产生质押记账、也不限定社区币，事件里既没有「社区币」也没有「parent」角色，故字段用 `preparedAmountA` / `preparedAmountB` / `remainingAmountA` / `remainingAmountB`。
 - 拆两族的判据是**机器可守**：检查器按族校验首字段，质押事件必须以 `tokenAddress` 开头、组 LP 事件必须以 `pairAddress` 开头。若合并成一族（根键「`tokenAddress` 或 `pairAddress`」），检查器只能校验「是这两个之一」，一条质押事件写错成 `pairAddress` 也能通过，约束就降级成人眼约定。
-- 两族都只记录 Hub 这一层的**编排事实**：质押用 `preparedTokenAmount` / `preparedParentTokenAmount` / `remainingTokenAmount` / `remainingParentTokenAmount`，组 LP 用 `preparedAmountA` / `preparedAmountB` / `remainingAmountA` / `remainingAmountB`。**不复制 core 的份额、票权、等待期与各种 `total*`**——那些由 `LiquidityStaked` / `BoostStaked` 提供，两处各记一遍即构成 §3.1 的族内漂移与双份对账源。
+- 两族都只记录 Hub 这一层的**编排事实**：质押用 `preparedTokenAmount` / `preparedParentTokenAmount` / `remainingTokenAmount` / `remainingParentTokenAmount`，组 LP 用 `preparedAmountA` / `preparedAmountB` / `remainingAmountA` / `remainingAmountB`。**不复制 core 的份额、治理权、等待期与各种 `total*`**——那些由 `LiquidityStaked` / `BoostStaked` 提供，两处各记一遍即构成 §3.1 的族内漂移与双份对账源。
 - 派生量不补字段：质押的 `prepared − remaining` 恒等于 core 的实际入池量，组 LP 的 `prepared − remaining` 恒等于 Router 的实际入池量，都写成验收断言而不是加派生字段（§6.9）。
 - 不加 `inputTokenSymbol`（§6.6：机器可读的值不得用 `string`，资产标识一律用 address）、不加路由 / Router 地址（不可变部署参数不进事件，§3.2；单币场景 path 可推导，多跳路由单发子事件，不预留空字段）。
 - **事件名保留 `Hub` 前缀**（`periphery/src/interfaces/ILOVE20Hub.sol`）：`Hub` 是**可读性约定**（一眼看出层级），不承担唯一性职责（§5.1.1）。`LiquidityStaked` / `LiquidityAdded` 为完成时态的事实句，`WithToken` / `WithNative` 限定资金形态，与入口函数一一对应。`caller` 占第三个 indexed 槽；`memberOwner` **不进 Hub 事件**——Hub 层不复制归属快照，core `LiquidityStaked.memberOwner` 已提供，同 tx hash 可联立。
@@ -381,7 +382,7 @@ v1 基线：
 
 以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`JoinStateRegistered` 的持有人集合顺序（只保证集合相等）、`OriginScoresSubmitted.scores[]` 与 `memberId` 的逐项绑定（只保证同批同轮）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按来源行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减、`GroupActionVerify` 的 `hasPreviousApplication` 身份对（由申请事件全集推导）。
 
-**同 payload 内的恒等冗余优先删除，不登记为派生缓存**：若某字段恒等于同一事件 payload 中另外两个字段的乘积或比值，它不构成独立事实，携带即冗余，删除后折叠能力不下降。`LiquidityStaked` 的成员后置票权即属此类——它恒等于同事件的 `liquidityShares × promisedWaitingPhases`（`Stake._govVotesOf` 的实现），因此不设 `govVotes` 字段；`BoostStaked` 的 payload 里没有 `liquidityShares`，同名字段不可由本事件推导，故保留。这与 §6.7「旧值由新值恒等可推时可以省略」同源，区别只在省略的是同 payload 内的派生量而非旧值。
+**同 payload 内的恒等冗余优先删除，不登记为派生缓存**：若某字段恒等于同一事件 payload 中另外两个字段的乘积或比值，它不构成独立事实，携带即冗余，删除后折叠能力不下降。`LiquidityStaked` 的成员后置治理权即属此类——它恒等于同事件的 `liquidityShares × promisedWaitingPhases`（`Stake._govPowerOf` 的实现），因此不设 `govPower` 字段；`BoostStaked` 的 payload 里没有 `liquidityShares`，同名字段不可由本事件推导，故保留。这与 §6.7「旧值由新值恒等可推时可以省略」同源，区别只在省略的是同 payload 内的派生量而非旧值。
 
 **参数个数上限（可执行约束）**：非 `via_ir` 的标准编译模式下（见 [开发规范 §3.1](dev-standards.md#31-工具链)），**3 个 indexed + 12 个 payload = 15 个参数是可 emit 的上限**；16 个（3 + 13）在 solc 0.8.37 + `optimizer_runs = 200` 下必然 `Stack too deep`，且用 memory struct 作唯一载荷再经私有 `_emit` 分离**同样无法绕过**（已实测）。新增 payload 字段时须先核对本上限；超限时按本节上一条删除同 payload 内的恒等冗余字段，不得改用 `via_ir`。当前最接近上限的是 `LiquidityStaked` 与 `BoostStaked`（均为 15 个），下一张加字段的票必须先腾出槽位。
 
@@ -413,7 +414,7 @@ v1 基线：
 | TokenRegistry | 创世、发起子币、发射次数增加/融合/消耗 | `GenesisTokenCreated`、`TokenLaunched`、`LaunchCountAdded`、`LaunchCountMerged`、`LaunchCountConsumed` |
 | MemberNFT | 铸造、转移、持有人集合 | `MemberMinted`；标准 `Transfer` / `Approval` / `ApprovalForAll` |
 | Phase | 同步观测、段长快照 | `PhaseSynchronized` |
-| StakePosition | 加流动性、加 boost、解锁、提取、手续费结算、手续费重分类、合并 | `LiquidityStaked`、`BoostStaked`、`Unstaked`、`StakeWithdrawn`、`FeesSettled`、`FeeReclassified`、`StakesMerged` |
+| StakePosition | 加流动性、加速质押、提高承诺解锁期、解锁、提取、手续费结算、手续费重分类、融合 | `LiquidityStaked`、`BoostStaked`、`PromisedWaitingPhasesIncreased`、`Unstaked`、`StakeWithdrawn`、`FeesSettled`、`FeeReclassified`、`StakesMerged` |
 | Proposal | 创建、提交 | `ProposalCreated`、`ProposalSubmitted` |
 | Vote | 投票 | `VoteCast` |
 | RewardRound | 首票预留激励池、治理和提案激励结算、逐项释放未过线提案份额、取消加速池和释放全轮未过线的取整尾差 | `RoundRewardReserved`、`GovRewardMinted`、`ProposalRewardMinted`、`ProposalRewardBurned`、`RewardBurned` |
@@ -467,7 +468,7 @@ v1 基线：
 - **群对象**：`MemberMinted`（`memberId` 即 `groupId`，携带名称/所有者）+ 两条链路事件 + `GroupActivated`（组配置）+ `GroupChatActivated`（聊天配置）+ 后续 `*Changed`，折叠结果必须等于三仓 view 的并集。
 - **管理员有效性**：`AdminChanged`（快照旧/新 + membership）+ core ERC-721 `Transfer`（owner 变化）。
 - **兜底清理**：`JoinStateCleared(forced=true)` 只代表 ActionTarget 注册表清理；不回调 executor、不要求 executor 事件；executor 仓位由自身退出路径处理。
-- **质押的两层折叠**：`periphery.hub` 的质押事实（本次备齐量、退回量、`caller`）与同一 tx hash 的 core `LiquidityStaked` / `BoostStaked`（份额、票权、等待期、各种 `total*`）叠加后才还原完整业务投影。任一层单独都不完整：Hub 不知道份额，core 不知道双边入参形态。判定标准是 §3.3 的折叠完整性，按「同一 `tokenAddress` + `memberId` 的 Hub 事实 + core 事实」联合折叠，不要求任一层自足。
+- **质押的两层折叠**：`periphery.hub` 的质押事实（本次备齐量、退回量、`caller`）与同一 tx hash 的 core `LiquidityStaked` / `BoostStaked`（份额、治理权、等待期、各种 `total*`）叠加后才还原完整业务投影。任一层单独都不完整：Hub 不知道份额，core 不知道双边入参形态。判定标准是 §3.3 的折叠完整性，按「同一 `tokenAddress` + `memberId` 的 Hub 事实 + core 事实」联合折叠，不要求任一层自足。
 - **组 LP 无第二层**：`periphery.pair` 的组 LP 事实不写任何 core 账本，`prepared − remaining` 恒等于 Router 实际入池量（同 tx 内 Router / Pair 的 `Transfer` 与 `Mint` 日志可对账）。它因此是**单层完整**的：拿到这一条日志即可还原该次组 LP 的备齐量与退回量。
 - 其余对象的折叠不变量见 `.scratch/events-spec/02-coverage-matrix.md` §4。
 
@@ -480,13 +481,13 @@ v1 基线：
 | HubStake | 单币 / 原生币输入经 swap 备齐双币后调用 core `stakeLiquidity`，退回剩余 | `HubLiquidityStakedWithToken`、`HubLiquidityStakedWithNative` |
 | HubLp | 单币 / 原生币输入经 swap 备齐双币后直接组 LP 发给 `to`，不产生质押记账 | `HubLiquidityAddedWithToken`、`HubLiquidityAddedWithNative` |
 
-Hub 不自建份额 / 票权 / 等待期账本，也**不折叠** core 的质押状态：它是编排层，状态全部留在 core，自身无存储、无 `view` 账本（报价入口为纯 `view` 试算，不构成账本）。因此 `periphery.hub` 与 `periphery.pair` 两族都没有需要折叠的独立聚合量，只有 §3.1 的编排事实。
+Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质押状态：它是编排层，状态全部留在 core，自身无存储、无 `view` 账本（报价入口为纯 `view` 试算，不构成账本）。因此 `periphery.hub` 与 `periphery.pair` 两族都没有需要折叠的独立聚合量，只有 §3.1 的编排事实。
 
 ---
 
 ## 8. 可执行化
 
-1. 每个事件至少一个测试断言：发射条件、发射次数、字段顺序、indexed 布局、**字段取值**。同一事件内两个同类型字段必须由**取值可区分**的夹具断言——把两个实参互换后测试仍通过，等于没有断言。协议上恒等的成对字段免于此条，但必须满足其一并在 `.scratch/events-spec/03-migration-status.md` 的「恒等对」清单登记理由（迁移冻结后该清单并入本文 §7 的对象表，随对象表一起维护）：(a) §6.4 的 `<role>Id` / `<role>` 成对槽位，且该 id 必然等于另一字段（`GroupChatActivated.ownerId` ≡ `groupId`，因为 group-chat 域内 owner 的 actor id 恒为 `groupId`；同理，群 owner 作为操作者时 `AdminChanged.operatorId` / `MemberStatusChanged.operatorId` / `AdminSenderBanChanged.operatorId` ≡ `groupId`，admin 操作时 `operatorId` 为其 memberId）；(b) 1:1 记账使两个字段恒等，或同事件内两个字段的乘积恒等于第三个字段（`StakesMerged.targetGovVotes` ≡ `targetLiquidityShares × targetPromisedWaitingPhases`、`prevSourceGovVotes` ≡ `liquiditySharesMerged × prevSourcePromisedWaitingPhases`）——后者保留派生值是为了让消费方免于复算，属有意冗余。两个字段只是「本次夹具恰好同值」不构成恒等，必须改夹具让它们分开。
+1. 每个事件至少一个测试断言：发射条件、发射次数、字段顺序、indexed 布局、**字段取值**。同一事件内两个同类型字段必须由**取值可区分**的夹具断言——把两个实参互换后测试仍通过，等于没有断言。协议上恒等的成对字段免于此条，但必须满足其一并在 `.scratch/events-spec/03-migration-status.md` 的「恒等对」清单登记理由（迁移冻结后该清单并入本文 §7 的对象表，随对象表一起维护）：(a) §6.4 的 `<role>Id` / `<role>` 成对槽位，且该 id 必然等于另一字段（`GroupChatActivated.ownerId` ≡ `groupId`，因为 group-chat 域内 owner 的 actor id 恒为 `groupId`；同理，群 owner 作为操作者时 `AdminChanged.operatorId` / `MemberStatusChanged.operatorId` / `AdminSenderBanChanged.operatorId` ≡ `groupId`，admin 操作时 `operatorId` 为其 memberId）；(b) 1:1 记账使两个字段恒等，或同事件内两个字段的乘积恒等于第三个字段（`StakesMerged.targetGovPower` ≡ `targetLiquidityShares × targetPromisedWaitingPhases`、`prevSourceGovPower` ≡ `liquiditySharesMerged × prevSourcePromisedWaitingPhases`）——后者保留派生值是为了让消费方免于复算，属有意冗余。两个字段只是「本次夹具恰好同值」不构成恒等，必须改夹具让它们分开。
 
    **`core.stake` 的三个 `caller` 相关字段不构成恒等**，必须有取值可区分的夹具：`caller` 是 `msg.sender`，`memberOwner` 是写入时点 `ownerOf(memberId)` 的快照，两者在「本人直接质押」时同值、在「本人经 Hub 质押」与「第三方代付」时分叉——三种形态都要有夹具，且断言 `caller != memberOwner` 的两组各占其一。`prevPromisedWaitingPhases` 与 `promisedWaitingPhases` 同理：空仓位首次质押时前者为 `0`、后者非零（可区分），追加质押提高等待期时两者都非零且不相等（也要断言）；只用「夹具恰好同值」的用例不算覆盖。
 
@@ -498,7 +499,7 @@ Hub 不自建份额 / 票权 / 等待期账本，也**不折叠** core 的质押
 5. 事件签名以各仓 `src/interfaces/` 为准；本文不复制签名。
 6. 共享事件类的全部发射者必须在本文 §4.2 与 ABI 基线中列明。
 7. 顺序测试必须覆盖依赖序（§3.4 第 5 条），包括 `FeeReclassified → FeesSettled`、`FeeReclassified → StakeWithdrawn`/`LiquidityStaked`、`FeesSettled → StakeWithdrawn`、`TokenMinted`/`LaunchCountAdded` → 依赖它们的 `GovRewardMinted`。
-8. 累计值测试必须断言 `cumulative == fold`，至少覆盖 `RoundRewardReserved.totalRewardReserved`、`OriginScoresSubmitted.totalFinalScore`、`LaunchCountAdded.issuedCount`、`ApplicationVoteRecorded.voteAmountTotal`、`FeesSettled.totalBurnedToken`/`totalParentTokenBurned`、`MemberMinted.totalBurnedForMint`、`VoteCast.voteAmountTotal`/`totalVoteAmount`、`RewardBurned`/`ProposalRewardBurned` 共享的 `totalRewardBurned`、`GovRewardMinted`/`ProposalRewardMinted` 的 `totalRewardMinted`，以及按事件逐个枚举的聚合量：`totalValidGovVotes` 在 `LiquidityStaked`/`BoostStaked`/`Unstaked`/`StakesMerged`；`totalValidBoostShares` 在 `BoostStaked`/`Unstaked`；`totalBoostShares` 在 `BoostStaked`/`StakeWithdrawn`；`totalLiquidityShares` 在 `LiquidityStaked`/`StakeWithdrawn`；`totalWithdrawableLp` 在 `FeeReclassified`/`LiquidityStaked`/`StakeWithdrawn`；`totalFeeLp` 在 `FeeReclassified`/`FeesSettled`。两个 `valid*` 总量必须等于同轮 `Added - Removed`，两个余额/份额总量必须等于 `totalStake` 的同名字段——只断言其中一个锚点不算覆盖。
+8. 累计值测试必须断言 `cumulative == fold`，至少覆盖 `RoundRewardReserved.totalRewardReserved`、`OriginScoresSubmitted.totalFinalScore`、`LaunchCountAdded.issuedCount`、`ApplicationVoteRecorded.voteAmountTotal`、`FeesSettled.totalBurnedToken`/`totalParentTokenBurned`、`MemberMinted.totalBurnedForMint`、`VoteCast.voteAmountTotal`/`totalVoteAmount`、`RewardBurned`/`ProposalRewardBurned` 共享的 `totalRewardBurned`、`GovRewardMinted`/`ProposalRewardMinted` 的 `totalRewardMinted`，以及按事件逐个枚举的聚合量：`totalGovPower` 在 `LiquidityStaked`/`BoostStaked`/`Unstaked`/`StakesMerged`；`totalValidBoostShares` 在 `BoostStaked`/`Unstaked`；`totalBoostShares` 在 `BoostStaked`/`StakeWithdrawn`；`totalLiquidityShares` 在 `LiquidityStaked`/`StakeWithdrawn`；`totalWithdrawableLp` 在 `FeeReclassified`/`LiquidityStaked`/`StakeWithdrawn`；`totalFeeLp` 在 `FeeReclassified`/`FeesSettled`。两个 `valid*` 总量必须等于同轮 `Added - Removed`，两个余额/份额总量必须等于 `totalStake` 的同名字段——只断言其中一个锚点不算覆盖。
 9. 例外路径测试必须逐条覆盖 E1–E4：
    - E1：`TokenMinted → GenesisTokenCreated`/`TokenLaunched`，事件中的地址与部署地址一致；
    - E2：mock 返回值与预计算不同，事件报告实际返回值；
