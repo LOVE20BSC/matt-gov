@@ -22,9 +22,9 @@
 | [Stake](04-stake.md) | 两类资产统一解锁；向非自有目标融合 | 只增目标状态；同一等待期后提取两类资产 |
 | Stake | LP 份额、手续费销毁统计、Uniswap V2 兼容 DEX、加速历史继承 | 份额/资产/历史与模块公式一致，不因无记录而错误复活 |
 | Stake | 入池最优量折算与剩余留在调用者：储备任一侧为零、比例一致、比例失衡、LP 铸出为零 | 储备为零时按期望量入池；比例一致时不折算；比例失衡时只转入折算量并计入相应份额，**折算剩余不转账、留在调用者钱包**（不回滚、不进 Stake 余额），且 `LiquidityStaked.tokenAmount`/`parentTokenAmount` 只报实际入池量；LP 为零回滚 `ZeroLiquidityMinted()`；`slippage` 参数与 `SlippageExceeded` 已不存在，构造任何容差场景都不应产生该错误 |
-| Stake | 非持有人代质押的鉴权放宽：`stakeLiquidity` / `stakeBoost` 由第三方为他人 `memberId` 调用 | 只调 `ownerOf` 校验存在，第三方调用成功并只增加目标份额与治理权；花的是调用者的币；判断依据是 `LiquidityStaked`/`BoostStaked` 的 `caller` = 调用者、`memberOwner` = 目标持有人，两者不等；对应 `StakeTest.testThirdPartyCanStakeLiquidityForMember`、`testThirdPartyCanStakeBoostForMember` |
-| Stake | 处分类入口仍收紧：`unstake` / `withdraw` / `mergeStake` 源侧由非持有人调用 | 全部回滚 `NotMemberOwner(memberId)`（源侧为 `NotMemberOwner(sourceMemberId)`），不落任何状态；证明「增项开放」没有连带放开减项 |
-| Stake | 已有仓位的等待期不可被非持有人改写：空仓位自由指定、已有仓位沿用、已有仓位被试图上调/下调、owner 自己上调 | 空仓位：第三方可把 `promisedWaitingPhases` 指定到任意合法值（含 `MAX`）；已有仓位的非 owner 调用传入任何不等于现值（含更大值）都回滚 `PromisedWaitingPhasesDecreased`；传入现值成功且事件 `promisedWaitingPhases == prevPromisedWaitingPhases`；owner 自己仍可上调（`prevPromisedWaitingPhases` 与 `promisedWaitingPhases` 取值可区分）；`stakeBoost` 因 `NoStakedLiquidity` 前提，「非持有人 + 空仓位」不可达 |
+| Stake | 第三方为已存在的成员调用 `stakeLiquidity` 或 `stakeBoost` | 资金由调用者支付。`stakeLiquidity` 增加目标的流动性质押份额和治理权。第三方 `stakeBoost` 只增加加速份额。两个入口的事件分别记录 `caller` 为调用者、`memberOwner` 为目标持有人。对应 `StakeTest.testThirdPartyCanStakeLiquidityForMember`、`testThirdPartyCanStakeBoostForMember` |
+| Stake | 非持有人调用 `unstake`、未过期的 `withdraw` 或 `mergeStake` 源侧 | 回滚 `NotMemberOwner(memberId)`，融合时载荷为 `sourceMemberId`。交易整笔回滚 |
+| Stake | 第三方增押沿用已记录的等待期，持有人可自行上调 | `promisedWaitingPhases` 尚未记录时，第三方可用 `stakeLiquidity` 指定允许范围内的值。已有记录时，第三方传入其他值回滚 `PromisedWaitingPhasesRewritten`，沿用原值时事件中 `promisedWaitingPhases == prevPromisedWaitingPhases`。持有人上调时，事件记录前后两个不同的值。`stakeBoost` 要求已有流动性质押 |
 | Stake | 不存在的 `memberId` 回滚 | `stakeLiquidity` / `stakeBoost` 传 `0` 或未铸造的 `memberId` 时回滚 `ERC721NonexistentToken(memberId)`，**不是** `NotMemberOwner`；合并目标不存在时同一条（已有覆盖，新入口补同断言） |
 | Stake | 融合可撤销抢跑：第三方用 dust 抢先给空目标开仓后，owner 仍能通过融合清理 | 第三方给任意 `memberId` 开仓后，该 `memberId` 的持有人可 `mergeStake` 把仓位移走或 `withdraw` 清理，`firstGovPowerRound` 随之归零（社区级标记除外）；`stakeLiquidity` 放宽不引入 `mergeStake` 之外的新 griefing 类别；对应 `StakeTest.testGriefingDepositIsRevertibleByMergeAndWithdraw` |
 | Stake | Pair 与代币登记：首次质押读取并登记、再次质押不再访问 Factory、未登记代币或未登记 Pair 的社区调用各入口 | 首次质押只接受 `Launch.isLOVE20Token(tokenAddress)` 为真的代币，读取 Factory 的 `getPair` 并保存；已登记后不再访问 Factory；未登记代币回滚 `TokenNotRegistered(tokenAddress)`，无 Pair 回滚 `PairMissing(tokenAddress)`，`Stake` 从不创建 Pair |
@@ -83,11 +83,11 @@
 | AirdropDistributor | 回调数据长度和调用者 | 非 `LAUNCH_ADDRESS` 调用回滚 `NotLaunchContract`。分发数据须恰为 64 字节，长度错误先于解码 |
 | AirdropDistributor | 配置拒绝：根为零、延迟超上限、同一 token 二次配置 | 回滚 `ZeroMerkleRoot()` / `ClaimDelayRoundsExceeded(claimDelayRounds, 1000)` / `TokenAlreadyConfigured(tokenAddress)`；`claimDelayRounds == 0` 与 `== 1000` 合法，超上限不截断 |
 | AirdropDistributor | 空投铸造失败契约与优先级：未配置、未到轮、重复空投铸造、零份额、份额超剩余、证明错误 | 依次回滚 `TokenNotConfigured` → `ClaimRoundNotReached` → `AirdropAlreadyClaimed` → `InvalidProof()`（`share == 0`）→ `ShareExceedsRemaining` → `InvalidProof()`（证明不匹配）；零份额是**显式拒绝**、排在 `ShareExceedsRemaining` 与证明校验之前，由链上独立保证而不依赖链下生成器；同一入口内不重排 |
-| AirdropDistributor | `claim` 的完整执行顺序与非校验步骤 | 12 步顺序固定：5 个自有错误在第 1–7 步按序回滚，第 8 步算 `amount` 不做零值检查，第 9 步写状态（CEI）先于第 10 步转账，第 11 步 `totalRemainingShare` 为空投铸造后值，第 12 步返回 `amount`；转账失败透传 OZ `SafeERC20FailedOperation`，不属于本合约自有错误 |
-| AirdropDistributor | `claim` 无调用者限制 | 任意地址可调，`claimer` 取 `msg.sender`，只能给自己空投铸造。错误集合为 5 个自有错误与 OZ 转账错误 |
+| AirdropDistributor | `claim` 的完整执行顺序与非校验步骤 | 第 1–7 步按顺序检查，第 8 步直接计算 `amount`，第 9 步写状态，第 10 步转账。第 11 步事件的 `remainingShare` 为扣除本次份额后的值，第 12 步返回 `amount`。转账失败时整笔回滚，`SafeERC20` 原样透传代币回滚数据，或在代币调用返回后未通过成功判定时抛出 `SafeERC20FailedOperation`。见[透传来源](10-airdrop-distributor.md#透传来源) |
+| AirdropDistributor | `claim` 无调用者限制 | 任意地址可调，`claimer` 取 `msg.sender`，只能给自己空投铸造 |
 | AirdropDistributor | 延迟轮次语义：`delay = 0` 当轮可空投铸造、`delay = 1` 下一轮可空投铸造、创世前夹取 | 当前轮次等于 `claimableFromRound` 即可空投铸造，不等下一轮；`delay = 1` 时配置当轮回滚、下一个 Phase 起允许；创世前配置不得让空投铸造发生在轮次 `0` |
 | AirdropDistributor | 按剩余份额的比例分配与最后一人清空余额 | `amount = floor(balanceOf(this) × share ÷ remainingShare)`；同一份额在不同空投铸造顺序下得到的数量不同但各自不超过份额比例；全部份额空投铸造完后合约余额为零；`AirdropClaimed.remainingShare` 是扣除本次后的值，逐条折叠等于 `airdropInfo` |
-| AirdropDistributor | `claimableAmount` 只读预检与 `claim` 的一致性 | 它是 `claim` 前 8 步的只读镜像：判定条件、顺序、短路方向相同；未配置、未到轮、已空投铸造、`share == 0`、份额超剩余、证明错误都返回 `0`；全部通过时返回值等于随后 `claim` 的 `amount`；返回 `0` 不能当作「无资格」的判据；查询结果不承诺下一笔交易的数额 |
+| AirdropDistributor | `claimableAmount` 只读预检与 `claim` 的一致性 | 两个入口共用资格检查和金额计算。未配置、未到轮、已空投铸造、`share == 0`、份额超剩余、证明错误都让查询返回 `0`。开放前同时核对查询的 `0` 和 `claim` 的完整 `ClaimRoundNotReached` 载荷。到达开放轮次时，在同一链上状态下核对查询金额与 `claim` 返回的 `amount` 相等。符合金额下界的发行中，通过校验的查询结果为正 |
 | AirdropDistributor | 零份额的双层拒绝：链下不产出、链上独立拒绝 | 生成器 `_build()` 对 `normalized[i] == 0` 直接拒绝，不产出含零份额叶子的快照；链上 `claim` 对 `share == 0` 显式回滚 `InvalidProof()`，位置在 `ShareExceedsRemaining` 与证明校验之前，不依赖链下保证；自行构造零份额叶子时该地址不得「空投铸造成功但拿到 0 代币」 |
 | AirdropDistributor | 「配满 100%」的三段论证：补尾差、断言、编译期常量 | `normalizeShares()` 把尾差补给最大份额地址后 `Σ == 1e18`；`_build()` 断言 `Σ == 1e18` 且每个 `normalized[i] > 0`；`TOTAL_SHARE` 是 `public constant`、不进构造函数，`TOTAL_SHARE() == 1e18` 无法被部署配置改写 |
 | AirdropDistributor | `airdropInfos` 不设独立计数入口 | `airdropInfos(0, 0, false)` 返回空数组与真实 `totalCount`；不另设 `airdropCount()`；`limit` 超剩余按剩余返回、`offset` 越界不回滚、`reverse` 按插入逆序返回 |

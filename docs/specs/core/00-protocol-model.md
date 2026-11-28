@@ -57,7 +57,7 @@ Core 不解释具体 Proposal 的业务字段，扩展通过 Target 接入。
 ## 实现约束
 
 - 全部 Core 合约都通过构造函数创建；部署顺序固定为 `Phase → AirdropDistributor → Launch → MemberNFT → Stake → Submit → Vote → Mint`。依赖后部署合约的地址由脚本按部署者 nonce 预测（`AirdropDistributor`、`MemberNFT`、`Vote`、`Mint` 四处前向引用），并在对应合约部署后立即核对。
-- 构造函数不设调用者限制、不保存部署者地址；只保存传入地址和配置，不调用同批部署合约的任何 getter（`Launch` 的第三方 `factory.getPair`/`createPair` 是唯一例外）；不做静态零值校验，相关参数由 `DeployCore`/`21_check.sh` 校验；部署成功与否由发布前检查脚本核对实际绑定结果判定，见 [通用规则](01-common-rules.md#部署与安全)。
+- 构造函数不设调用者限制、不保存部署者地址，不访问尚未部署的预测地址。对已部署依赖的必要调用由各模块规格登记。部署脚本校验静态参数和实际绑定，详见[通用规则](01-common-rules.md#部署与安全)。
 - Vote 首票触发两池预留。Mint 用轮末冻结的实投总票数计算提案门槛与份额。轮末有票但未达标的提案通过 `burnProposalReward` 逐项释放预留额度。
 - 参数有效范围和组合限制以各模块规格为准；表中示例值不是默认部署配置。
 - **以 Round 为键的历史查询按载荷分两种口径**，分界是「取该轮的时点值」还是「取该轮的记录集合」，不按模块划分：

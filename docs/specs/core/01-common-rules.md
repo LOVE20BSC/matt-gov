@@ -34,15 +34,15 @@
 
 | 入口 | 谁都能调 | 为什么无害 |
 | --- | --- | --- |
-| [`Stake.stakeLiquidity`](04-stake.md#stakeliquidity) | 任何人可为任意已存在的 `memberId` 增加流动性质押 | 只增加目标的份额与治理权；`_pull` 从 `msg.sender` 拉币，花的是调用者的钱；目标已有仓位时不得改写其 `promisedWaitingPhases`（见下条约束） |
-| [`Stake.stakeBoost`](04-stake.md#stakeboost) | 同上，为任意已存在的 `memberId` 增加加速质押 | 同上；额外受单人上限 `m_i` 约束，超出即整笔回滚 |
-| [`Stake.mergeStake`](04-stake.md#mergestake) 目标侧 | 调用者只需持有**源** NFT，可为任意已存在的目标 `memberId` 接收融合 | 目标侧只增不减（源的份额迁入目标，源被清空）；目标已有仓位时源等待期不得短于目标 |
+| [`Stake.stakeLiquidity`](04-stake.md#stakeliquidity) | 任何人可为任意已存在的 `memberId` 增加流动性质押 | 增加目标的份额与治理权，资金由调用者支付。第三方必须沿用目标已经记录的等待期 |
+| [`Stake.stakeBoost`](04-stake.md#stakeboost) | 任何人可为任意已存在的 `memberId` 增加加速质押 | 资金由调用者支付。第三方沿用目标已记录的等待期，只增加加速份额。超过单人上限 `m_i` 时整笔回滚 |
+| [`Stake.mergeStake`](04-stake.md#mergestake) 目标侧 | 调用者须持有**源** NFT，可将份额融合至任意已存在的目标 `memberId` | 源的份额迁入目标，源被清空。非空目标的等待期必须至少与源等待期相同 |
 
 这三处的共同约束与判据：
 
-- **只调 `ownerOf(memberId)` 校验存在，不比较 `msg.sender`**。写法沿用 `mergeStake`：`// forge-lint: disable-next-item(unused-return)` + `IMemberNFT(MEMBER_NFT_ADDRESS).ownerOf(memberId);`。不存在时由 `MemberNFT` 回滚 `ERC721NonexistentToken`，不落 `NotMemberOwner`。
+- **用 `ownerOf` 确认目标成员存在**。成员不存在时由 `MemberNFT` 回滚 `ERC721NonexistentToken`。两个增押入口还用持有人地址判断调用者能否改写等待期，并将该地址记入事件。融合只校验目标成员存在，忽略目标持有人地址。
 - **减少 / 处分仍收紧**：`unstake`、`withdraw`、`mergeStake` 的源侧、投票、推举、铸造激励一律要求 `ownerOf(memberId) == msg.sender`。开放面只在「加」这一侧。
-- **已有仓位时不得改写等待期**：只有 `stakeLiquidity` / `stakeBoost` 会改变 `promisedWaitingPhases`，判据是目标已有质押（`liquidityShares != 0 || boostShares != 0`，与 `mergeStake` 的 `targetHadPosition` 同判据）。非 owner 调用必须沿用现有值；空仓位允许自由指定（含 `MAX`）。实际交互中首次质押仍由 owner 经 Hub 完成，强制降为 `MIN` 会逼出「质押 + 调整等待期」两步，拿真实用户成本去防一个已有补救的骚扰。
+- **第三方增押沿用已记录的等待期**。由非持有人调用 `stakeLiquidity` 或 `stakeBoost` 时，若成员的 `promisedWaitingPhases` 非零，必须沿用原值。尚未记录等待期时，调用者可在允许范围内指定。`mergeStake` 按目标的流动性质押份额和加速份额判断是否空仓。
 - **不引入新的 griefing 类别**：第三方用 dust 抢先给某个 `memberId` 开仓、把等待期钉成 `MAX` 这一攻击，在开放前就能经 `mergeStake` 完成（用自己的 `MAX` 仓位融合到任意空目标，空目标继承源等待期，且目标侧不要求持有 NFT）。该仓位同样可通过 `mergeStake` 移走、`withdraw` 清理，`firstGovPowerRound` 随之归零（社区级标记除外，它不参与任何资格判定）。放开 `stakeLiquidity` 只是把一条已经开放的能力从「融合」推广到「直接质押」。
 - **可观测性由字段补齐**：`LiquidityStaked` / `BoostStaked` 带 `caller`（`msg.sender`）与 `memberOwner`（写入时点的 `ownerOf` 快照），与 `tx.from` 三者比对即可判「本人直接质押 / 本人经 Hub / 第三方代付」。
 - **新增单向增加入口必须先登记**：判据是「参数含他人 `memberId`、只增不减、调用者自带资金」。落入本类的入口须在此表登记，并在模块规格写明「谁都能调、为什么无害」以及「已有仓位时的等待期 / 参数约束」。不满足「只增不减」的入口归「主体与权限」，按处分规则校验 `ownerOf == msg.sender`。
@@ -66,8 +66,8 @@ core 不校验是有意分工：core 无法预知实现集合，且回调是通�
 ## 部署与安全
 
 - 依赖注入统一走构造函数，不再保留一次性 `init` 入口；构造函数不设调用者限制，合约不保存部署者地址，也不授予部署者特权。部署成功后依赖地址和配置参数不可替换，无升级管理员或协议级后门。
-- 构造函数是硬约定：只保存传入地址与配置，**不得调用同代码仓库、同批部署合约的任何 getter 或函数**。因此地址必须来自部署脚本的预测或既有部署；`Launch` 的 `factory.getPair`/`createPair` 是唯一例外——它调用的是已部署的第三方 UniswapV2 工厂。
-- 构造函数不做静态零值校验；部署期静态参数由 `DeployCore` 广播前校验；依赖代码与派生值由 `DeployCore` 部署后校验、`21_check.sh` 独立复核，不匹配即重新部署，见 dev-standards §5.7。
+- 构造函数不得调用尚未部署的预测地址。依赖已部署时，模块规格可以登记初始化所需的读取及部署顺序。`AirdropDistributor` 读取先部署的 `Phase.currentPhase()` 来确定首币开放轮次。`Launch` 按[模块规格](08-launch.md#部署与首个代币)调用已部署的第三方 Factory 查询或创建 Pair。
+- 固定依赖地址的零值及代码校验由 `DeployCore` 负责。构造参数和已部署依赖在广播前检查，实际绑定和派生值在部署后核对，`21_check.sh` 独立复核。构造函数初始化内部状态所需的数值校验由模块规格登记。校验分工见[开发规范 §5.7](../../dev-standards.md#57-校验分层)。
 - 部署顺序固定为 `Phase → AirdropDistributor → Launch → MemberNFT → Stake → Submit → Vote → Mint`。前向引用只在四处：`AirdropDistributor` 构造期需要 `Launch` 及其首币地址（首币地址本身是 `Launch` 的第一笔 CREATE，按 `computeCreateAddress(launchAddress, 1)` 预测）、`MemberNFT`、`Vote`、`Mint`，由脚本按部署者 nonce 预测地址，并在对应合约部署后立即核对；`Stake` 的 `VOTE_ADDRESS()` 也在此一并核对。
 - 部署是否成功由发布前检查脚本核对实际绑定结果判定，逐项核对依赖地址和全部配置常量，任何不一致即重新部署。
 - 构造函数不发**配置**事件，也不发任何以自身名义宣告初始化完成的事件；三项已登记例外都是「构造期即成立的业务事实」，不是初始化完成宣告：`Launch` 构造期创建首币的日志序列（首币构造发 `TokenMinted`、工厂建池发 `PairCreated`、最后 `Launch` 发 `GenesisTokenCreated`，其中 `GenesisTokenCreated` 必须是构造期的最后一条日志），以及 `AirdropDistributor` 构造期为首币写入分发配置后发出的 `AirdropConfigured`——首币固定 `NoCallback`，`Launch` 不会回调它，首币的配置只能在它自己的构造函数内完成，若此时不发事件则该配置没有其它事件覆盖。第三项是 `AirdropDistributor` 构造期在分发配置之后写入创世快照 URI 并发出 `AirdropSnapshotUriUpdated`（旧值为空），记录此后不可修改的 URI。新增例外必须先在此登记。

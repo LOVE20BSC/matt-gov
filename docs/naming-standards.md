@@ -201,7 +201,7 @@
 
 - 冻结值可以 `public`，自动 getter 即接口。
 - 零参可变状态可以 `public`（getter 没有入参，不存在 ABI 字段名问题）。
-- **带键的状态一律 `internal` + 显式 getter**。沿用 §5.2：自动 getter 的 ABI 入参没有字段名，与冻结接口的 `tokenAddress`/`memberId` 对不上。
+- **带键状态优先使用 `internal` 和显式 getter**，使账本布局可以独立演进。若使用 `public` 映射，为每一层键命名，值名按接口的返回字段决定。生成的 ABI 必须与接口声明的参数名、返回字段和形状一致。具名映射键和值需要 Solidity 0.8.18 或更高版本。见[开发规范](dev-standards.md#52-命名与状态)。
 
 ### 8.3 映射
 
@@ -288,7 +288,7 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 - 接口与实现参数都不带 `_`。实现侧若与状态变量同名，改参数名；冻结值按 §八 大写、可变状态在 `_` 命名空间，正常不会冲突。
 - **轮次在提案 ID、行动 ID 和人员 ID 之前。** 常见签名为 `(tokenAddress, round, proposalId, voterId, ...)`、`(tokenAddress, round, actionId, memberId)` 和 `(tokenAddress, round, memberId)`。批量结算使用 `(tokenAddress, rounds, actionIds, memberId)`，`rounds` 与 `actionIds` 按下标配对。
 - 实现、库转发与内部辅助函数采用同一顺序。`self`、协议依赖和作用域键在业务参数之前。单独用 `groupId` 定位链群时，写作 `messagesByRound(groupId, round, ...)`。荷载与标志在主体之后，分页参数 `(offset, limit, reverse)` 和 `recipient` 放在各自签名的末尾。重排时逐个核对实参，同为 `uint256` 的值传反仍可通过编译。
-- 返回值应具名：ABI JSON 里未命名的返回值只能按下标取，SDK 无法生成字段名。数组用复数；与函数同名时用 `<noun>List`。单结构体返回同样具名（`returns (JoinInfo memory info)`、`returns (ChatInfo memory info)`），不因「只有一个返回值」省略。
+- 返回值应具名，使 SDK 能按字段名提供访问方式。数组用复数，与函数同名时用 `<noun>List`。单结构体返回也应具名，例如 `returns (JoinInfo memory info)`。冻结接口已使用匿名返回值时，实现沿用接口的命名形态，使生成的 ABI 与该接口一致。
 - **返回值不用裸泛名**：`ids`、`list`、`items` 读不出是哪类东西，按 §7.2 的载荷记号取名（`adminIdList`、`voteAmounts`）。`List` 在这里取「数组」义，与 §7.5 分页禁 `List` 不冲突。
 - **登记例外：四个配置槽位的入参带 `Address`、字段与事件保留角色名**（§3 硬约束 4 例外二）：入参写作 `scopeSourceAddress` / `banSourceAddress` / `beforePostPluginAddress` / `afterPostPluginAddress`（`activateChat` 与四个单槽 setter 一致），而 `ChatConfig.scopeSource`、`ChatInfo.scopeSource`、`GroupChatActivated.scopeSource` 等字段与事件字段保持角色名。同槽位的内部辅助（`_setSource` 的 `sourceAddress`、`_setPostPlugin` 的 `pluginAddress`）服务增删两个方向，保留通用名，同 §7.3 的 `<noun>List` 逃生口。
 

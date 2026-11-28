@@ -21,9 +21,10 @@ AirdropDistributor 是首币与普通发射共用的可选 distributor：接收�
 构造函数固定 `LAUNCH_ADDRESS` 与 `PHASE_ADDRESS`，按 `(launchAddress, phaseAddress, genesisTokenAddress, genesisMerkleRoot, genesisClaimDelayRounds, genesisSnapshotUri)` 传入。两者都是部署后冻结的值，声明为 `public immutable`、以大写命名并直接提供同名 getter，与 `core` 其他构造函数冻结值（`Phase.ORIGIN_BLOCKS`、`LOVE20Token.MAX_SUPPLY`）一致——`immutable` 让「任何人都不可能改写它」由编译器保证，而不是靠「没有第二个写入口」的约定。
 
 - `LAUNCH_ADDRESS` 是 `onTokenLaunched` 的唯一允许调用方；除构造函数这条首币路径外，它是唯一的配置写入路径。
-- `PHASE_ADDRESS` 只用于读取 `currentPhase()`，是 `claimableFromRound` 的时间基准。
+- `PHASE_ADDRESS` 指向先部署的 Phase。构造函数读取 `currentPhase()`，以分发器部署交易所在轮次计算首币的 `claimableFromRound`。
 - `MEMBER_NFT_ADDRESS` **不新增构造参数**：快照 URI 鉴权需要的 MemberNFT 地址从 `LAUNCH_ADDRESS` 派生，即运行时读取 `ILaunch(LAUNCH_ADDRESS).MEMBER_NFT_ADDRESS()`（该 getter 已存在）。这与 dev-standards §5.2「能由入参地址的 getter 派生的依赖，不再重复入参」一致；不在构造期缓存该地址，因此 MemberNFT 部署顺序与地址预测不受本能力影响。
-- 构造函数不做静态零值校验；依赖地址与首币配置由部署脚本在广播前校验、部署后核对，见 dev-standards §5.7。创世 URI 在构造期写入，共用 URI 更新的非空与 256 字节上限检查。
+- 固定依赖地址由 `DeployCore` 校验。脚本在广播前预检首币配置与本网络快照，部署后核对实际绑定、首币配置及开放轮次。见[开发规范 §5.7](../../dev-standards.md#57-校验分层)。
+- 构造函数写入首币配置时，`_configure` 在读取 Phase 前校验根非零、延迟不超过 `MAX_CLAIM_DELAY_ROUNDS`，失败分别回滚 `ZeroMerkleRoot` 和 `ClaimDelayRoundsExceeded`。随后 `_setSnapshotUri` 校验创世快照 URI 为 1 到 `MAX_SNAPSHOT_URI_BYTES`（256）字节，失败分别回滚 `SnapshotUriEmpty` 和 `SnapshotUriTooLong`。
 - 部署时 `launchAddress` 与首币地址都尚未存在，由部署脚本按部署者 nonce 预测后传入，并在 `Launch` 部署后核对；首币地址恒为 `computeCreateAddress(launchAddress, 1)`。
 
 构造函数在同一次部署内调用首币配置路径，因此首币在构造期即完成配置，不需要 `Launch` 回调。`Launch` 构造函数不调用 distributor 回调（首币固定 `NoCallback`），见 [Launch](08-launch.md#部署与首个代币)。构造期依次发出 `AirdropConfigured` 与 `AirdropSnapshotUriUpdated`（旧 URI 为空串），分别记录首币分发配置与初始快照 URI；两项业务事实均已登记为构造期事件例外，理由见 [通用规则](01-common-rules.md#部署与安全)。
@@ -158,7 +159,7 @@ leafHash(msg.sender, share) = keccak256(bytes.concat(keccak256(abi.encode(msg.se
 | 7 | 资格 | `proof` 与 `leafHash(claimer, share)` 不匹配 | `InvalidProof()` |
 | 8 | — | `amount = Math.mulDiv(balanceOf(this), share, remaining)`（**不做 `amount == 0` 检查**，见下） | — |
 | 9 | — | 写状态（CEI，四笔）：铸造标记 → 该 `claimer` 已铸造金额 → `totalClaimedShare` → `totalClaimedAmount` | — |
-| 10 | 外部 | `safeTransfer(claimer, amount)` 失败 | `SafeERC20FailedOperation(address token)`，OZ 透传，不在本合约自有错误内 |
+| 10 | 外部 | `safeTransfer(claimer, amount)` 失败 | 原样透传代币回滚，或由 OZ 抛出 `SafeERC20FailedOperation(address token)` |
 | 11 | — | 发 `AirdropClaimed`，其 `remainingShare` 字段为**空投铸造后**的 `remaining - share` | — |
 | 12 | — | `return amount` | — |
 
@@ -171,7 +172,7 @@ leafHash(msg.sender, share) = keccak256(bytes.concat(keccak256(abi.encode(msg.se
 - 第 8 步**不做 `amount == 0` 检查**，这是已论证的不可达分支而非遗漏，论证见下节。
 - `ShareExceedsRemaining` 的载荷是请求份额与实际剩余份额，单位都是 `TOTAL_SHARE = 1e18` 的份额单位，不是代币数量。
 
-`claim` 可回滚 `TokenNotConfigured`、`ClaimRoundNotReached`、`AirdropAlreadyClaimed`、`ShareExceedsRemaining`、`InvalidProof`，并透传 OZ `SafeERC20` 的 `SafeERC20FailedOperation`。`TokenNotConfigured` 同时用于 URI 更新校验。
+`claim` 可回滚 `TokenNotConfigured`、`ClaimRoundNotReached`、`AirdropAlreadyClaimed`、`ShareExceedsRemaining`、`InvalidProof`。转账失败时按[透传来源](#透传来源)处理。`TokenNotConfigured` 同时用于 URI 更新校验。
 
 ### 资产去向与事件字段
 
@@ -257,18 +258,18 @@ leafHash(msg.sender, share) = keccak256(bytes.concat(keccak256(abi.encode(msg.se
 
 `claimableAmount(tokenAddress, claimer, share, proof)` 是不写状态的预检，语义是「现在调用 `claim` 会得到多少」：没有调用者校验，任意地址可以查任意快照地址。
 
-依次判定，任一不满足即返回 `0`，不校验也不回滚：
+两个入口共用[空投铸造的检查和金额计算](#校验顺序与执行顺序)。`claimableAmount` 按以下顺序检查，遇到任一情况即返回 `0`。
 
 1. `airdropInfo(tokenAddress).merkleRoot == bytes32(0)`；
 2. `currentPhase() < claimableFromRound`；
 3. 该 `(tokenAddress, claimer)` 已空投铸造；
-4. `share == 0 || share > remainingShare`（与 `claim` 的第 5、6 步合并为一次判定，短路顺序与写版一致）；
-5. `proof` 与 `leafHash(claimer, share)` 不匹配。
+4. `share == 0`；
+5. `share > remainingShare`；
+6. `proof` 与 `leafHash(claimer, share)` 不匹配。
 
-全部通过时返回与 `claim` 第 8 步相同的 `Math.mulDiv` 结果。这是 `claim` 前 8 步的只读镜像：判定条件、判定顺序、短路方向都相同，唯一区别是失败时统一返回 `0` 而不是 revert。
+全部通过时，查询按当前余额和剩余份额返回 `Math.mulDiv` 的结果。实际空投铸造时，上述检查失败会回滚并给出对应的错误。两个入口都透传 `currentPhase()` 和 `balanceOf` 调用的异常。
 
-- **不能以返回 `0` 判断「无资格」**：`0` 同时表示「未配置」「未到轮次」「已铸造过」「份额非法」「证明不对」和「确实算出来是 0」六种情形，只读接口无法区分。需要原因时必须读各 getter 或直接模拟 `claim`。这与 Burn 原设计对只读预检的警告一致。
-- 与 `claim` 的唯一语义差异是失败表达：写版按失败原因回滚不同错误，只读版一律 `return 0`；两者对「现在能不能空投铸造、能空投铸造多少」的结论一致。
+- 查询通过校验后直接返回计算结果。满足金额下界前提时，通过校验的查询结果为正。读取各 getter 或模拟 `claim` 可以区分返回 `0` 的具体原因。
 - 返回值是**查询时点**的值，不是对下一笔交易的承诺：同批其他地址先空投铸造会同时改变 `balanceOf(this)` 与 `totalRemainingShare`，`amount` 随之变化。前端不得把预检结果当作可签名的数额，必须以交易内实际发生的 `AirdropClaimed.amount` 为准。
 
 ### 分页查询
@@ -310,7 +311,8 @@ totalClaimedAmount + remainingAmount   == 该代币的初始首批供应量   //
 | 调用 | 场景 | 失败处理 |
 | --- | --- | --- |
 | `IPhase(PHASE_ADDRESS).currentPhase()` | 配置时算 `claimableFromRound`、空投铸造与预检时判轮次 | 协议固定依赖，不校验调用方；`Phase` 不在此处回滚，创世前返回 `0` |
-| `IERC20(tokenAddress).balanceOf(address(this))` | `claim`、`claimableAmount`、`airdropInfos` | 已配置的 token 一定由 `Launch` 创建，是 `LOVE20Token`；不另设代码校验 |
+| `IERC20(tokenAddress).balanceOf(address(this))` | `claim`、`claimableAmount` | 资格校验通过后读取代币余额，调用失败时原样透传 |
+| `IERC20(tokenAddress).balanceOf(address(this))` | `airdropInfo`、`airdropInfos` | 已配置的代币有代码时读取余额。首币配置早于 `Launch` 创建首币，这段时间仍返回配置，`remainingAmount` 为 `0` |
 | `IERC20(tokenAddress).safeTransfer(claimer, amount)` | `claim` | 失败整笔回滚，不吞异常、不降级为部分成功 |
 | `ILaunch(LAUNCH_ADDRESS).MEMBER_NFT_ADDRESS()` | `updateSnapshotUri` 的 `onlySnapshotUriUpdater` modifier 内派生 MemberNFT 地址 | 协议固定依赖（已有 getter），每次调用实时读取，不缓存；非预期失败 rethrow |
 | `IMemberNFT(memberNFT).ownerOf(launcherMemberId)` | `updateSnapshotUri` 的 `onlySnapshotUriUpdater` modifier 内判当前持有人 | 只读判定；`launcherMemberId == 0` 分支在调用前已拒绝，故不会因 `ownerOf(0)` 抛 `ERC721NonexistentToken` |
@@ -321,11 +323,12 @@ totalClaimedAmount + remainingAmount   == 该代币的初始首批供应量   //
 
 | 来源 | 可能出现的 selector | 说明 |
 | --- | --- | --- |
-| `SafeERC20`（OZ） | `SafeERC20FailedOperation(address token)` | `claim` 第 10 步转账失败时透传。**这是本合约转账路径唯一的外部错误来源**，不在自有 14 个错误内，链下分类必须单独识别；测试直接断言 OZ 的 selector，不要求本合约 ABI 自带 |
+| [`ILOVE20Token`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/ILOVE20Token.sol) 的 `transfer` | 代币的原始回滚数据 | `SafeERC20.safeTransfer` 原样透传 |
+| [`SafeERC20`（OZ）](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/5fd1781b1454fd1ef8e722282f86f9293cacf256/contracts/token/ERC20/utils/SafeERC20.sol) | `SafeERC20FailedOperation(address token)` | 代币调用返回后未通过库的成功判定时抛出 |
 
 `updateSnapshotUri` 的 `ownerOf` 只读判定不产生透传错误：`launcherMemberId == 0` 在第 2 步直接拒绝，绝不落到 `ownerOf(0)`，故 `ERC721NonexistentToken` 对本入口不可达；非零 `launcherMemberId` 必然是已铸造的 `memberId`（由 `Launch` 回调透传），`ownerOf` 不会因不存在而回滚。
 
-本合约的 14 个自有错误全部在 `IAirdropDistributorErrors` 中声明，实现文件不声明错误，也不从其他仓导入错误：`SnapshotUriEmpty`、`SnapshotUriTooLong`、`NotSnapshotUriUpdater` 是 URI 能力新增的 3 个，`TokenNotConfigured` 由空投铸造与 URI 更新两条路径复用、不重复声明。`SafeERC20FailedOperation` 是库错误经 `SafeERC20` 使用进入调用方 ABI，不属于本模块 Errors。
+自有错误以 [`IAirdropDistributorErrors`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/distributor/IAirdropDistributor.sol) 的声明为准。空投铸造与 URI 更新共用 `TokenNotConfigured`。`SafeERC20FailedOperation` 由库引入编译产物的 ABI。
 
 ## 边界与风险
 

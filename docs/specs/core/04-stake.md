@@ -11,6 +11,7 @@ Stake 按 `tokenAddress + memberId` 维护流动性质押和加速质押，不�
 | `liquidityShares` / `boostShares` | 成员流动性质押份额 / 加速质押份额 |
 | `promisedWaitingPhases` | 承诺解锁期，单位 Phase |
 | `unlockRequestPhase` | 申请 Phase；0 表示未申请 |
+| `lastMajorStakeRound[tokenAddress][memberId]` | 最近一次存入或接收融合时，新增流动性份额或加速份额严格超过该成员原有同类份额的轮次。融合等待期以此起算。提取或作为来源融合后清零 |
 | `firstGovPowerRound`（成员级） | 当前仓位的**首次获取治理权的 Round**：`liquidityShares` 由 0 变为非 0 的那一轮写入，追加质押与提高等待期都不改写；`withdraw` 清空整个成员记录时一并归零，再次质押从新的那一轮重新记。0 表示当前没有仓位。加速质押不写该字段（它本身不产生治理权） |
 | `firstGovPowerRound`（社区级） | 该社区**首次获取治理权的 Round**：社区第一笔流动性质押所在轮写入，**此后永不变更、永不重置**——全体成员提取完毕后仍保留原值。`mergeStake` 不改写它 |
 | `totalLiquidityShares` / `totalBoostShares` | 社区份额总量 |
@@ -34,7 +35,7 @@ Stake 按 `tokenAddress + memberId` 维护流动性质押和加速质押，不�
 
 ## 流动性质押与手续费
 
-构造函数固定 `PHASE_ADDRESS`、`MEMBER_NFT_ADDRESS`、`VOTE_ADDRESS`、`LAUNCH_ADDRESS`、一条 `DexConfig` 记录（`router` / `pairFactory` / `swapFeeForLpRatio` / `swapFeeForProtocolRatio`，见下节）、`PROMISED_WAITING_PHASES_MIN`、`PROMISED_WAITING_PHASES_MAX`、`FEE_SETTLEMENT_RATIO`、`BOOST_STAKE_SUPPLY_FACTOR` 和 `BOOST_STAKE_MULTIPLIER`，不设调用者限制，只保存入参、不读取同批部署合约；`VOTE_ADDRESS` 在前序部署中尚未存在时由脚本按 nonce 预测，并在 `Vote` 部署后核对 `Stake.VOTE_ADDRESS()`。
+构造函数固定 `PHASE_ADDRESS`、`MEMBER_NFT_ADDRESS`、`VOTE_ADDRESS`、`LAUNCH_ADDRESS`、`DexConfig`、`PROMISED_WAITING_PHASES_MIN`、`PROMISED_WAITING_PHASES_MAX`、`FEE_SETTLEMENT_RATIO`、`BOOST_STAKE_SUPPLY_FACTOR` 和 `BOOST_STAKE_MULTIPLIER`。任何人可以部署，并按下述规则校验 DEX 费率、保存配置及约分后的系数。部署脚本按 nonce 预测 `VOTE_ADDRESS`，并在 `Vote` 部署后核对 `Stake.VOTE_ADDRESS()`。
 
 每个社区的唯一 Pair 由 [Launch](08-launch.md) 在发射该代币的同一笔交易内创建或复用；`Stake` 在首次质押时通过 `PAIR_FACTORY_ADDRESS.getPair(tokenAddress, parentTokenAddress)` 读取并保存，为零地址时回滚 `PairMissing(tokenAddress)`。**`Stake` 的所有入口都只接受 Launch 已登记的代币，只读取已登记的 Pair，不创建 Pair**，未登记回滚 `TokenNotRegistered(tokenAddress)`，无 Pair 回滚 `PairMissing(tokenAddress)`。
 
@@ -92,7 +93,7 @@ struct DexConfig {
 }
 ```
 
-打包成结构体而不是四个独立参数，是因为它们只在互相匹配时才有意义：router 与 factory 必须同源，费率档案必须描述这对地址背后的那个 DEX，混搭会按错误的 DEX 给质押定价。附带效果是构造参数从十三个降到十个，避开 solc 非 `via_ir` 模式下的 stack too deep（该约束属编译期失败，不作为代码注释保留）。构造期对 `router`、`pairFactory` 做零地址校验（`InvalidDexConfig`），对费率做 `0 < lp`、`protocol < lp`、`lp + protocol < 1e18` 三条校验（`InvalidSwapFeeRatios`）：`lp == 0` 会让约分除零；`protocol >= lp` 意味着 DEX 拿走至少一半的 √K 增长，任何真实档案都不满足；`lp + protocol == 1e18` 意味着 pair 不收手续费，闭式解的 `F = 0` 退化为无定义。`protocol == 0` **合法**，表示该 DEX 永久无协议费（本地 `dex` 即此情形），此时约分为 `(0, 1)`、预测在 `_feeNumerator == 0` 处短路。
+Router、Factory 和两项费率描述同一个 DEX，因此一起传入。`DeployCore` 在广播前检查 Router 和 Factory 已部署，并确认 `Router.factory()` 指向该 Factory。Stake 构造函数在保存原始费率和计算约分系数前，要求 `lp > 0`、`protocol < lp`、`lp + protocol < 1e18`。`lp` 为零时无法保证有效的约分系数。`protocol >= lp` 对应 DEX 协议取得至少一半的 √K 增长，超出支持范围。两项费率之和等于 `1e18` 时，手续费会覆盖全部交易输入量。`protocol == 0` 表示无协议费，约分结果为 `(0, 1)`，待铸协议费 LP 按零计算。
 
 两个费率之和是 pair 实际收取的手续费率，其比值决定 `_mintFee` 的 √K 增长分成。Stake 把这两个值**原样**存储（不约分），以便部署校验逐字比对，也让下游（periphery Hub）直接读取而不必重复声明；同时内部存约分后的 `(a, b) = (protocol, lp) / gcd` 供计算：
 
@@ -251,7 +252,7 @@ stakeBoost 通过条件：member.boostShares + amount <= m_i
 
 - 源和目标不同且已存在；调用者必须持有源，不要求持有目标。
 - 任一方待解锁时拒绝；源在当前治理 Round 已使用过治理权时拒绝，目标已使用过治理权不阻止融合。
-- 空目标（`liquidityShares == 0 && boostShares == 0`，与 `stakeLiquidity` / `stakeBoost` 判「已有仓位」的 `targetHadPosition` 同一判据；注意不是 `promisedWaitingPhases == 0`）继承源等待期；非空目标等待期短于源则拒绝，否则保持目标等待期。
+- 空目标（`liquidityShares == 0 && boostShares == 0`）继承源等待期。非空目标等待期短于源则拒绝，否则保持目标等待期。
 - 源全部流动性质押份额和加速份额并入目标，源当前质押清零。目标原资产不得减少，历史投票和激励不回写。
 - 目标本轮已投票仍可接收：融合只增加目标的流动性质押份额，按 `liquidityShares × promisedWaitingPhases` 重算后表现为治理权增量，与该成员自己追加质押产生的增量等价，可继续用这部分增量投票。
 - 源本轮已推举或已投票则禁止融合：推举或投票都视为使用治理权，融合会让同一份质押资产在本轮转移后再次使用。
@@ -261,13 +262,23 @@ stakeBoost 通过条件：member.boostShares + amount <= m_i
 
 ## 拒绝条件与错误
 
-各入口按「鉴权 → 参数 → 存在性 → 业务 → 账本」的顺序校验，先命中的条件先回滚，同一入口内不重排。**鉴权分两类**：处分类入口（`unstake`、`withdraw`、`mergeStake` 源侧）校验 `ownerOf(memberId) == msg.sender`，不持有回滚 `NotMemberOwner(memberId)`；单向增加类入口（`stakeLiquidity`、`stakeBoost`，以及 `mergeStake` 的目标侧）只调 `ownerOf` 校验存在，**不会产生 `NotMemberOwner`**。两类都覆盖 `memberId` 不存在：`memberId == 0` 或 NFT 不存在时由 `MemberNFT.ownerOf` 抛出 `ERC721NonexistentToken`，不进入 `NotMemberOwner`。`ERC721NonexistentToken` 与 token 的 ERC20 标准错误按透传登记，来源 ABI 为 MemberNFT 与 LOVE20Token；`SafeERC20FailedOperation` 通过 `SafeERC20` 进入 Stake ABI。Stake 自有错误定义见 [`IStake.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IStake.sol)。
+各入口以本文所列顺序校验，先命中的条件先回滚。默认顺序与例外要求见[错误规范](../../error-standards.md#五失败契约)。`increasePromisedWaitingPhases`、`unstake`、`withdraw` 和 `mergeStake` 的来源侧要求调用者持有对应的 NFT。`stakeLiquidity`、`stakeBoost` 和 `mergeStake` 的目标侧只通过 `ownerOf` 确认成员身份存在。`memberId` 为 `0` 或 NFT 不存在时透传 `MemberNFT.ownerOf` 的 `ERC721NonexistentToken`。不持有已存在的 NFT 时，需持有才能调用的入口回滚 `NotMemberOwner`。ERC20 标准错误由 LOVE20Token 透传，`SafeERC20FailedOperation` 来自 `SafeERC20`。Stake 自有错误定义见 [`IStake.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IStake.sol)。
+
+`stakeLiquidity`、`stakeBoost` 和 `withdraw` 都先检查调用者提供的交易截止时间 `deadline`。当 `block.timestamp > deadline` 时回滚 `DeadlineExpired(deadline)`。时间戳等于 `deadline` 时继续校验。
 
 `tokenAddress` 的有效性统一由 `ILaunch(LAUNCH_ADDRESS).isLOVE20Token(tokenAddress)` 判定；未由 Launch 登记的地址即使实现了 `PARENT_TOKEN_ADDRESS()` 也无效，回滚 `TokenNotRegistered(tokenAddress)`。需要 Pair 的入口再判 `pairAddress[tokenAddress]` 为零地址，回滚 `PairMissing(tokenAddress)`。
 
 ### 构造函数
 
-构造函数不做任何静态校验，只保存入参，因此没有回滚条件。Factory 与 `Router.factory()` 一致、`promisedWaitingPhasesMin > 0`、`0 < feeSettlementRatio <= MAX_FEE_SETTLEMENT_RATIO（2.5e15）`、`min <= max`、`boostStakeSupplyFactor > 0`（建议 1–10，非校验条件）、`boostStakeMultiplier > 0`（建议 1–20，非校验条件）由 DeployCore 广播前校验；六个依赖地址有代码、`LIQUIDITY_TOKEN_EQUIVALENCE_FACTOR == 2` 由 DeployCore 部署后校验；两者均由 21_check 独立复核。
+构造函数按下列顺序校验 DEX 费率。`DeployCore` 在广播前检查同样的费率约束，并核对 Router 和 Factory 的代码及对应关系、`promisedWaitingPhasesMin > 0`、`promisedWaitingPhasesMin <= promisedWaitingPhasesMax`、`0 < feeSettlementRatio <= MAX_FEE_SETTLEMENT_RATIO`（`2.5e15`），以及两个加速质押因子都大于零。六个依赖地址的代码和 `LIQUIDITY_TOKEN_EQUIVALENCE_FACTOR == 2` 由 `DeployCore` 在部署后核对。`21_check.sh` 独立复核部署结果。
+
+| 顺序 | 条件 | 回滚错误 |
+| --- | --- | --- |
+| 1 | `swapFeeForLpRatio == 0` | `ZeroLpFeeRatio()` |
+| 2 | `swapFeeForProtocolRatio >= swapFeeForLpRatio` | `ProtocolFeeRatioNotBelowLpRatio` |
+| 3 | `swapFeeForLpRatio + swapFeeForProtocolRatio >= 1e18` | `SwapFeeRatiosConsumeTheWholeAmount` |
+
+第 3 步使用受检加法。若输入使加法超出 `uint256` 范围，计算和时会回滚 `Panic(0x11)`。
 
 ### `stakeLiquidity`
 
@@ -275,29 +286,30 @@ stakeBoost 通过条件：member.boostShares + amount <= m_i
 
 | 顺序 | 层 | 条件 | 回滚错误 |
 | --- | --- | --- | --- |
-| 1 | 参数 | `tokenAmount` 为零 | `ZeroTokenAmount()` |
-| 2 | 参数 | `parentTokenAmount` 为零 | `ZeroParentTokenAmount()` |
-| 3 | 参数 | `promisedWaitingPhases` 不在 `[PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX]` 范围 | `InvalidPromisedWaitingPhases(promisedWaitingPhases, PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX)` |
-| 4 | 存在性 | `memberId` 不存在（含 `0`） | MemberNFT 的标准错误（`ownerOf` 回滚 `ERC721NonexistentToken`） |
-| 5 | 存在性 | `tokenAddress` 未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
-| 6 | 存在性 | 首次质押时 Pair 为零地址 | `PairMissing(tokenAddress)` |
-| 7 | 业务 | 当前 Phase 为 `0` | `StakeNotStarted()` |
-| 8 | 业务 | 已申请解锁 | `UnstakeAlreadyRequested(tokenAddress, memberId)` |
-| 9 | 业务 | 调用者非持有人，`member.promisedWaitingPhases != 0`（该记录被写过），且入参不等于已有值（上调下调都算） | `PromisedWaitingPhasesRewritten(tokenAddress, memberId, promisedWaitingPhases, member.promisedWaitingPhases)` |
-| 10 | 业务 | `promisedWaitingPhases` 小于已有值（对所有人生效，含持有人） | `PromisedWaitingPhasesDecreased(promisedWaitingPhases, member.promisedWaitingPhases)` |
-| 11 | 业务 | Pair 铸出的 LP 数量为零 | `ZeroLiquidityMinted()` |
+| 1 | 参数 | `block.timestamp > deadline` | `DeadlineExpired(deadline)` |
+| 2 | 参数 | `tokenAmount` 为零 | `ZeroTokenAmount()` |
+| 3 | 参数 | `parentTokenAmount` 为零 | `ZeroParentTokenAmount()` |
+| 4 | 参数 | `promisedWaitingPhases` 不在 `[PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX]` 范围 | `InvalidPromisedWaitingPhases(promisedWaitingPhases, PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX)` |
+| 5 | 存在性 | `memberId` 不存在（含 `0`） | MemberNFT 的标准错误（`ownerOf` 回滚 `ERC721NonexistentToken`） |
+| 6 | 存在性 | `tokenAddress` 未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
+| 7 | 存在性 | 首次质押时 Pair 为零地址 | `PairMissing(tokenAddress)` |
+| 8 | 业务 | 当前 Phase 为 `0` | `StakeNotStarted()` |
+| 9 | 业务 | 已申请解锁 | `UnstakeAlreadyRequested(tokenAddress, memberId)` |
+| 10 | 业务 | 调用者非持有人，`member.promisedWaitingPhases != 0`（该记录被写过），且入参不等于已有值（上调下调都算） | `PromisedWaitingPhasesRewritten(tokenAddress, memberId, promisedWaitingPhases, member.promisedWaitingPhases)` |
+| 11 | 业务 | `promisedWaitingPhases` 小于已有值（对所有人生效，含持有人） | `PromisedWaitingPhasesDecreased(promisedWaitingPhases, member.promisedWaitingPhases)` |
+| 12 | 业务 | Pair 铸出的 LP 数量为零 | `ZeroLiquidityMinted()` |
 
-第 4 行取代原表第 1 行的 `NotMemberOwner`：判据由「持有该 NFT」放宽为「该 `memberId` 存在」，位置随之从 modifier 层（最前）落到存在性层（参数之后），符合 [开发规范 §5.5](../../dev-standards.md#55-调用者校验)「鉴权 → 参数 → 存在性 → 业务 → 账本」。**这带来一处刻意的错误优先级变化**：不存在的 `memberId` + 非法参数，现在先回滚参数错误、再回滚 `ERC721NonexistentToken`，而旧表是鉴权错误优先。理由是本入口已无鉴权面，没有「非授权方不能探测内部状态」这条约束要守；`memberId` 本身由 ERC721Enumerable 公开可枚举，不构成信息泄漏。
+参数校验通过后才查成员身份。成员身份由 ERC721Enumerable 公开枚举，任何人都可以为已存在的成员增加质押。
 
-第 6 行在首次质押时读取 Factory 登记的 Pair 并保存；该入口不创建 Pair，未登记即回滚。
+首次质押时读取 Factory 登记的 Pair 并保存，找不到即回滚 `PairMissing`。
 
-第 9、10 行按**先权限、后方向**的顺序判定：先问「这个调用者有没有资格改」（第 9 行，非持有人且记录已写过时一律不许改，上调下调都算），再问「这次改动是不是在调小」（第 10 行）。顺序不可交换：`Rewritten` 必须在 `Decreased` 之前，否则非持有人下调会被报成「变小」而不是「没权限」，诊断信息错位；而 `Decreased` 必须对所有调用者生效（含持有人），否则持有人下调会让 `govPowerAdded` 的减项大于被减项、触发算术下溢。两者条件、主体与可诊断性都不同，按[错误标准 §二](../../error-standards.md)「一条件一错误」不共用一个 selector。**「未写过」的判据是 `member.promisedWaitingPhases == 0` 本身，不是份额余额**：该字段为 `0` 表示这条成员记录从未写入过等待期，非持有人可以自由指定到 `MAX`；一旦非零，非持有人即不得再改写（上调、下调都算，下调优先命中第 9 行）。`PROMISED_WAITING_PHASES_MIN > 0` 由 `DeployCore` 在广播前校验，因此「写入即非零」成立，`0` 不会是一个合法的已写入值。
+先检查调用者是否可以改写等待期，再检查改动方向。非持有人下调已记录的等待期时优先回滚 `PromisedWaitingPhasesRewritten`。`PromisedWaitingPhasesDecreased` 适用于所有调用者，防止按新旧等待期计算 `govPowerAdded` 时下溢。第三方能否指定等待期由 `member.promisedWaitingPhases` 决定。该值为 `0` 时尚未记录等待期，可以在允许范围内指定。已经记录时必须沿用原值。`DeployCore` 在广播前校验 `PROMISED_WAITING_PHASES_MIN > 0`。
 
 **「空仓位」的判据是份额而非等待期**：`liquidityShares == 0 && boostShares == 0`，**不是** `promisedWaitingPhases == 0`。两者在当前实现里等价，因为成员记录只在 `withdraw`（整个 `delete`）与 `mergeStake` 的源侧（同样 `delete`）被清空，而 `_creditLiquidity` 写入等待期时必然同时写入至少一份份额：份额公式 `floor(totalLiquidityShares × lpMinted / lastWithdrawableLp)` 的下界由不变量 `lastWithdrawableLp <= totalLiquidityShares` 保证，该不变量又由「两者在 `_creditLiquidity` 同步增长、重分类只降低 `lastWithdrawableLp`」归纳成立，因此 `liquiditySharesAdded >= lpMinted > 0`（`lpMinted == 0` 已回滚 `ZeroLiquidityMinted()`）。按份额判定是**承重**的：若哪天份额增量可以取整为零，一笔 dust 质押就会把等待期写到一条空记录上，钉死真实持有人首次质押的等待期。该等价性由 `StakeInvariant.t.sol` 的 `invariant_EmptyPositionHasNoWaitingPeriod` 与 `invariant_WithdrawableLpNeverExceedsShareTotal` 守护。
 
 **这条约束对任何中间合约同样成立，包括 `periphery` 的 `LOVE20Hub`**：Hub 代用户调 `stakeLiquidity` 时 `msg.sender` 是 Hub 自己，永远不等于 NFT 持有人，因此经 Hub 对**已写入等待期**的成员二次质押只能**精确沿用**当前值，无法借 Hub 提升；要提升等待期，须由持有人**直接调用** `Stake.stakeLiquidity`。Hub 侧据此不提供提升入口，前端应先读 `memberStake(tokenAddress, memberId).promisedWaitingPhases` 原样回填。未写过的记录不受此限，经 Hub 可自由指定（含 `MAX`）。
 
-本入口**不设**滑点容忍度拒绝条件：`slippage` 参数、`SLIPPAGE_PRECISION` 常量、`_checkSlippage` 守卫与 `SlippageExceeded` 错误已删除，折算出的剩余不转账、留在调用者手里，不构成回滚。第 10 行是本次新增：它由原第 9 行的复合条件拆出，见上。
+本入口**不设**滑点容忍度拒绝条件：`slippage` 参数、`SLIPPAGE_PRECISION` 常量、`_checkSlippage` 守卫与 `SlippageExceeded` 错误已删除，折算出的剩余不转账、留在调用者手里，不构成回滚。
 
 ### `stakeBoost`
 
@@ -305,22 +317,38 @@ stakeBoost 通过条件：member.boostShares + amount <= m_i
 
 | 顺序 | 层 | 条件 | 回滚错误 |
 | --- | --- | --- | --- |
-| 1 | 参数 | `boostAmount` 为零 | `ZeroBoostAmount()` |
-| 2 | 参数 | `promisedWaitingPhases` 不在 `[PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX]` 范围 | `InvalidPromisedWaitingPhases(promisedWaitingPhases, PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX)` |
-| 3 | 存在性 | `memberId` 不存在（含 `0`） | MemberNFT 的标准错误（`ownerOf` 回滚 `ERC721NonexistentToken`） |
-| 4 | 存在性 | `tokenAddress` 未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
-| 5 | 业务 | 当前 Phase 为 `0` | `StakeNotStarted()` |
-| 6 | 业务 | 已申请解锁 | `UnstakeAlreadyRequested(tokenAddress, memberId)` |
-| 7 | 业务 | 无流动性质押 | `NoStakedLiquidity(tokenAddress, memberId)` |
-| 8 | 业务 | 调用者非持有人，`member.promisedWaitingPhases != 0`，且入参不等于已有值（上调下调都算） | `PromisedWaitingPhasesRewritten(tokenAddress, memberId, promisedWaitingPhases, member.promisedWaitingPhases)` |
-| 9 | 业务 | `promisedWaitingPhases` 小于已有值（对所有人生效，含持有人） | `PromisedWaitingPhasesDecreased(promisedWaitingPhases, member.promisedWaitingPhases)` |
-| 10 | 业务 | 追加后超过该成员的单人上限 `m_i` | `BoostCapExceeded(tokenAddress, memberId, boostAmount, memberRemaining)` |
+| 1 | 参数 | `block.timestamp > deadline` | `DeadlineExpired(deadline)` |
+| 2 | 参数 | `boostAmount` 为零 | `ZeroBoostAmount()` |
+| 3 | 参数 | `promisedWaitingPhases` 不在 `[PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX]` 范围 | `InvalidPromisedWaitingPhases(promisedWaitingPhases, PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX)` |
+| 4 | 存在性 | `memberId` 不存在（含 `0`） | MemberNFT 的标准错误（`ownerOf` 回滚 `ERC721NonexistentToken`） |
+| 5 | 存在性 | `tokenAddress` 未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
+| 6 | 业务 | 当前 Phase 为 `0` | `StakeNotStarted()` |
+| 7 | 业务 | 已申请解锁 | `UnstakeAlreadyRequested(tokenAddress, memberId)` |
+| 8 | 业务 | 无流动性质押 | `NoStakedLiquidity(tokenAddress, memberId)` |
+| 9 | 业务 | 调用者非持有人，`member.promisedWaitingPhases != 0`，且入参不等于已有值（上调下调都算） | `PromisedWaitingPhasesRewritten(tokenAddress, memberId, promisedWaitingPhases, member.promisedWaitingPhases)` |
+| 10 | 业务 | `promisedWaitingPhases` 小于已有值（对所有人生效，含持有人） | `PromisedWaitingPhasesDecreased(promisedWaitingPhases, member.promisedWaitingPhases)` |
+| 11 | 业务 | 追加后超过该成员的单人上限 `m_i` | `BoostCapExceeded(tokenAddress, memberId, boostAmount, memberRemaining)` |
 
-第 3 行取代原表第 1 行的 `NotMemberOwner`，位置从 modifier 层落到存在性层，与 `stakeLiquidity` 同口径。
+和 `stakeLiquidity` 一样，先校验参数，再确认成员身份存在。`stakeBoost` 要求已有流动性质押，此时已记录等待期，第三方只能沿用该值。
 
-第 8、9 行与 `stakeLiquidity` 同口径（同样先权限后方向）：非持有人在该记录已写过等待期时只能沿用现有值（改任何别的值命中第 8 行）。`stakeBoost` 的前提是已有流动性质押（第 7 行），因此「非持有人 + 未写过等待期」这一组合在本入口不可达——非持有人调 `stakeBoost` 时该记录必然已写过等待期，只能沿用。
+单人上限在同一轮按当前 `T`、`totalSupply / MAX_SUPPLY`、`v_i / V` 现算。`memberRemaining` 是当前剩余额度，已超限的祖父头寸对应 `0`。
 
-第 10 行在同一轮按当前 `T`、`totalSupply / MAX_SUPPLY`、`v_i / V` 现算；`allowed` 是当前剩余额度，已超限的祖父头寸对应 `0`。社区层面没有聚合校验，也没有对应的回滚错误。
+### `increasePromisedWaitingPhases`
+
+鉴权通过后先确认代币社区已登记，再判断请求的等待期是否合法。这个顺序保留了既有调用方在两项同时失败时收到的 `TokenNotRegistered`。
+
+| 顺序 | 条件 | 回滚错误 |
+| --- | --- | --- |
+| 1 | `memberId` 不存在（含 `0`） | MemberNFT 的 `ERC721NonexistentToken` |
+| 2 | 调用者不持有指定 `memberId` 的 NFT | `NotMemberOwner(memberId)` |
+| 3 | `tokenAddress` 未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
+| 4 | `promisedWaitingPhases` 超出 `[PROMISED_WAITING_PHASES_MIN, PROMISED_WAITING_PHASES_MAX]` | `InvalidPromisedWaitingPhases` |
+| 5 | 已申请解锁 | `UnstakeAlreadyRequested(tokenAddress, memberId)` |
+| 6 | 无流动性质押 | `NoStakedLiquidity(tokenAddress, memberId)` |
+| 7 | `promisedWaitingPhases` 小于已有值 | `PromisedWaitingPhasesDecreased` |
+| 8 | 当前 Phase 为 `0` | `StakeNotStarted()` |
+
+本入口保留等值请求的既有行为，属于[写语义的兼容性例外](../../error-standards.md#六写语义)。传入原等待期且全部校验通过时返回 `0`，以零增量记录当轮成员治理权和社区累计增加量，并发出 `govPowerAdded = 0` 的 `PromisedWaitingPhasesIncreased`。
 
 ### `unstake`
 
@@ -334,14 +362,18 @@ stakeBoost 通过条件：member.boostShares + amount <= m_i
 
 ### `withdraw`
 
+先检查截止时间，通过后再查成员身份和持有人。过期判断只读取调用者提供的 `deadline` 与公开区块时间戳，提前判断可省去一次 NFT 持有人查询。此顺序按[错误规范 §五](../../error-standards.md#五失败契约)登记为例外。
+
 | 顺序 | 条件 | 回滚错误 |
 | --- | --- | --- |
-| 1 | 调用者不持有指定 `memberId` 的 NFT | `NotMemberOwner(memberId)` |
-| 2 | `tokenAddress` 未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
-| 3 | Pair 为零地址 | `PairMissing(tokenAddress)` |
-| 4 | 未申请解锁 | `UnstakeNotRequested(tokenAddress, memberId)` |
-| 5 | 无流动性质押 | `NoStakedLiquidity(tokenAddress, memberId)` |
-| 6 | 当前 Phase 不大于 `unlockRequestPhase + promisedWaitingPhases` | `UnlockRoundNotReached(currentRound, unlockRequestPhase + promisedWaitingPhases)` |
+| 1 | `block.timestamp > deadline` | `DeadlineExpired(deadline)` |
+| 2 | `memberId` 不存在（含 `0`） | MemberNFT 的 `ERC721NonexistentToken` |
+| 3 | 调用者不持有指定 `memberId` 的 NFT | `NotMemberOwner(memberId)` |
+| 4 | `tokenAddress` 未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
+| 5 | Pair 为零地址 | `PairMissing(tokenAddress)` |
+| 6 | 未申请解锁 | `UnstakeNotRequested(tokenAddress, memberId)` |
+| 7 | 无流动性质押 | `NoStakedLiquidity(tokenAddress, memberId)` |
+| 8 | 当前 Phase 不大于 `unlockRequestPhase + promisedWaitingPhases` | `UnlockRoundNotReached(currentRound, unlockRequestPhase + promisedWaitingPhases)` |
 
 ### `mergeStake`
 
@@ -405,8 +437,8 @@ stakeBoost 通过条件：member.boostShares + amount <= m_i
 - 手续费结算失败（Pair 取回、Router 兑换、销毁或统计更新任一失败）时整笔结算回滚；提取本金前自动结算手续费，手续费结算失败则提取也回滚。
 - 空目标沿用本文件的等待期继承例外；`MemberStake` 和 `TotalStake` 结构体仅用于内部存储，不作为查询返回格式。
 - `memberId == 0` 与不存在的 `memberId` 同走 `MemberNFT.ownerOf`，由 OpenZeppelin 抛出 `ERC721NonexistentToken`；Stake 不声明 `InvalidMemberId()`，与 `Launch` 的既有实现一致。
-- 鉴权 modifier 只有 `onlyMemberOwner` 一个，用在 `unstake`、`withdraw`、`mergeStake` 的源侧；`stakeLiquidity`、`stakeBoost` 与 `mergeStake` 的目标侧不走 modifier，改为在函数体内按 `// forge-lint: disable-next-item(unused-return)` + `IMemberNFT(MEMBER_NFT_ADDRESS).ownerOf(memberId);` 只验存在。**不得为放宽鉴权而给 modifier 加布尔开关**——两个鉴权面的判据不同（`!= msg.sender` 回滚 vs 只验存在），混进一个 modifier 会让「谁可以调」在阅读时不可见（[开发规范 §5.5](../../dev-standards.md#55-调用者校验)）。
-- **等待期约束在写点判定，不在 modifier 里**：判据同时依赖 `msg.sender` 与成员仓位的读写，属于业务校验而非调用者校验。统一实现为「该 `memberId` 的 NFT 持有人不是 `msg.sender`，且成员仓位非空（`liquidityShares != 0 || boostShares != 0`）时，入参 `promisedWaitingPhases` 必须等于 `member.promisedWaitingPhases`」，命中即回滚 `PromisedWaitingPhasesRewritten`；下调仍回滚 `PromisedWaitingPhasesDecreased`，两者是两行拒绝条件。
+- `increasePromisedWaitingPhases`、`unstake`、`withdraw` 和 `mergeStake` 的源侧用 `onlyMemberOwner` 要求调用者持有对应 NFT。`stakeLiquidity`、`stakeBoost` 与 `mergeStake` 的目标侧在函数体内用 `ownerOf` 确认成员存在。两个增押入口还使用持有人地址校验等待期并记录事件。按[开发规范 §5.5](../../dev-standards.md#55-调用者校验)将入口鉴权保持在 modifier 中，成员存在性和等待期改写属于各入口的业务校验。
+- **第三方增押的等待期约束在写入前判断**。调用者不是该 `memberId` 的 NFT 持有人且 `member.promisedWaitingPhases != 0` 时，入参必须等于已记录的等待期，否则回滚 `PromisedWaitingPhasesRewritten`。通过该检查后再检查是否下调等待期，下调回滚 `PromisedWaitingPhasesDecreased`。融合是否为空按目标持有的两类份额判断。
 - 治理权的**原始乘积**为 `liquidityShares × promisedWaitingPhases`，只用于在写点计算增量；对外可查的是轮次账本 `govPower(round, memberId)`，申请解锁当轮记 `0`。`stakeLiquidity`、`stakeBoost` 提升等待期、`increasePromisedWaitingPhases`、`unstake` 和 `mergeStake` 的写入必须同时更新成员账本与社区的 `Added` / `Removed`，使 `totalGovPower(round)` 恒等于该轮全体成员 `govPower` 之和。加速份额同构，但**只在社区净额变化时**写社区账本：`mergeStake` 的加速搬迁只在成员之间移动，净额为零，不写 `Added` / `Removed`。
 - `memberStake()` 和 `totalStake()` 返回的 `tokenAmountForLiquidity` / `parentTokenAmountForLiquidity` 以及 `withdrawableLp` / `feeLp` 都是查询时根据当前 Pair 状态现算的值，不是直接读取存储的历史基准。加速上限不读这些现算值，只读本金台账 `_totalLiquidityTokenAmount`。
 - `memberStake(tokenAddress, memberId)` 返回 `(liquidityShares, boostShares, promisedWaitingPhases, unlockRequestPhase, tokenAmountForLiquidity, parentTokenAmountForLiquidity, firstGovPowerRound)`，`totalStake(tokenAddress)` 返回 `(totalLiquidityShares, totalLp, withdrawableLp, feeLp, totalBoostShares, tokenAmountForLiquidity, parentTokenAmountForLiquidity, firstGovPowerRound)`。两个 `firstGovPowerRound` 的口径见[状态](#状态)表：成员级随 `withdraw` 归零、社区级永不重置。两者都**不**由 `stakeBoost` 写入——加速质押本身不产生治理权，也不改变流动性质押份额。

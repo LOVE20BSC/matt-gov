@@ -13,10 +13,10 @@ Launch 负责首币部署、LOVE20Token 创建、基础发射与次数账本。T
 部署顺序固定为 `Phase → AirdropDistributor → Launch → MemberNFT → Stake → Submit → Vote → Mint`：
 
 1. `Phase` 以构造参数部署。
-2. `AirdropDistributor` 以构造参数部署，接收脚本预测的 `Launch` 地址、已部署的 `Phase` 地址、脚本预测的首币地址，以及首币的 Merkle Root 与空投铸造延迟轮数；首币的完整分发配置在它自己的构造函数内一次写入，见 [AirdropDistributor](10-airdrop-distributor.md)。
+2. `AirdropDistributor` 接收脚本预测的 `Launch` 和首币地址。构造函数读取已经部署的 `Phase`，按配置的延迟确定首币开放轮次，并一次写入首币的分发配置。详见 [AirdropDistributor](10-airdrop-distributor.md)。
 3. `Launch` 以 `LaunchInitParams` 部署；构造函数内写入依赖（含 Pair Factory）、发射参数和供应量配置，按固定顺序创建首币 → 登记首币（`FIRST_TOKEN_ADDRESS` 与五个登记账本）→ **创建或复用首币的 Pair** → 发出 `GenesisTokenCreated`。构造函数内只允许这一次 CREATE，因此首币地址按 `computeCreateAddress(launchAddress, 1)` 预测；`Launch` 的 `distributor` 就是这个 `AirdropDistributor`，部署后核对首币地址与预测值一致。
 4. `MemberNFT` 以构造参数部署，首币地址取自 `Launch.FIRST_TOKEN_ADDRESS()`（真实地址，不使用 `tokens(0)` 查询）；`MemberNFT` 不保存 Launch 地址。
-5. `Stake`、`Submit`、`Vote`、`Mint` 依次构造。`Stake` 构造时 `Vote` 尚未部署，脚本按部署者 nonce 预测 `Vote` 地址，并在 `Vote` 部署后立即核对 `Stake.VOTE_ADDRESS()`；`MemberNFT` 与 `Mint` 的地址同样在部署前预测、部署后核对。构造函数只保存传入地址，不调用同批部署合约的任何 getter；`Launch` 对已部署第三方的 `factory.getPair`/`createPair` 是唯一例外。
+5. `Stake`、`Submit`、`Vote`、`Mint` 依次构造。脚本在部署 `Vote` 前按部署者 nonce 预测它的地址，在部署后立即核对 `Stake.VOTE_ADDRESS()`。`MemberNFT` 和 `Mint` 的地址同样在部署前预测、部署后核对。
 
 `Launch` 构造函数不保存或校验部署者地址；成功部署即完成配置，无需后续初始化交易。部署是否成功由发布前检查脚本判定——逐项核对依赖地址、首币名称与符号、首币分发地址、发射参数、供应量配置和首币登记结果，任何不一致即重新部署。
 

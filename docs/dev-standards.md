@@ -159,7 +159,7 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 函数、参数、返回值、状态变量、结构体与枚举的命名细则见 [`naming-standards.md`](naming-standards.md)；本节只保留状态可见性与精度刻度两类约束。
 
 - 由构造函数或 `init` 固定、且只有一个写入口的配置：状态变量本身用大写 `public` 命名、直接提供同名自动 getter；不得用小写状态变量再额外包装大写 getter。带参数的查询不是冻结值，用 camelCase（见 naming-standards §3.1）。
-- 账本与映射状态不写成 `public`：自动 getter 的 JSON ABI 入参没有字段名，与冻结接口声明的 `tokenAddress`/`memberId`/`symbol` 不一致。改用 `internal` 状态 + 显式 getter 函数，函数名、参数名与返回形态与冻结接口逐字段对齐，selector 不变。
+- 带键账本优先用 `internal` 状态和显式 getter，使对外读取独立于存储布局。`public` 映射可以用具名键生成 getter，值名按接口的返回字段决定。两种写法都要核对编译生成的 ABI，确保函数名、参数名和返回形态与冻结接口逐字段一致。
 - `init` 与构造函数的参数名与对应 getter、参数表一致；状态变量按 naming-standards §八 大写或在 `_` 命名空间，参数不带 `_` 后缀。
 - 错误名、参数与 selector 不轻改；只有无法表达语义、产生歧义或造成安全问题时才修改。
 - Core 统一使用 `Proposal`；Action 层对已绑定 Executor 的 Proposal ID 统一以 Action ID 称呼——通用别名 `actionId`，带业务前缀时用 `<业务名>ActionId`（如服务提案的 `serviceActionId`）；共享的 `IProposalTarget` 回调和未绑定场景（如 `UnboundProposal`）保留 `proposalId`。
@@ -187,11 +187,11 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 
 - **本地所有权**：每个合约/模块在自己的本地接口文件中声明 `I<Name>Errors`（通常是 `src/interfaces/I<Name>Errors.sol`，也可与主接口同文件）；实现文件不声明错误；不得从其他仓导入错误定义。新增合约只新增文件，不改任何既有错误声明。
 - **一条件一错误**：一个 selector 只对应一个条件、一个主体；禁止别名与重载。具体错误名优先于通用字段码，不使用中心 `Field`/错误枚举。
-- **命名**：具体、可读，按 `<Subject><State>` / `Zero<Field>` / `Invalid<Field>` / `<Subject>Exceeded` / `Too<Size>` / `Insufficient*` / `Not<Role>Owner|Operator` / `Already<State>` / `*NotContract` / `*Unavailable` / `*Rejected`。数值上限统一 `*Exceeded`；禁止 `Exceeds...` 前缀、`Exceed<Verb>` 动词式名和 `*LimitReached`；尺寸类统一 `Too<Size>`。合约内必填依赖（`init` 或构造函数入参）只保留 `*NotContract(address)`；core 的构造函数注入后不再校验依赖代码，`DependencyNotContract` 已删除，`Zero<Field>` 仅用于非合约参数；部署期静态校验按 §5.7 归部署脚本，不产生合约错误。新增错误禁用 `Only*`、`Must*`、`Cannot*`；`Invalid*` 只用于值本身非法。
+- **命名**：具体、可读，按 `<Subject><State>` / `Zero<Field>` / `Invalid<Field>` / `<Subject>Exceeded` / `Too<Size>` / `Insufficient*` / `Not<Role>Owner|Operator` / `Already<State>` / `*NotContract` / `*Unavailable` / `*Rejected`。数值上限统一 `*Exceeded`；禁止 `Exceeds...` 前缀、`Exceed<Verb>` 动词式名和 `*LimitReached`；尺寸类统一 `Too<Size>`。合约内必填依赖（`init` 或构造函数入参）只保留 `*NotContract(address)`；core 的构造函数注入后不再校验依赖代码，`DependencyNotContract` 已删除，`Zero<Field>` 仅用于非合约参数。部署检查和构造函数的校验分工见 §5.7。新增错误禁用 `Only*`、`Must*`、`Cannot*`；`Invalid*` 只用于值本身非法。
 - **载荷**：主体键在前，条件值在后；上限带 `actual/limit`，额度带 `required/available`，外部失败带 `source`；批量带失败元素键或索引；固定大小，禁止字符串与动态数组。
 - **回滚**：禁止裸 `require`、`revert()`、`revert("...")`；`assert` 只用于不可达不变量（L0 Panic，不进错误目录）。
-- **顺序**：鉴权 → 参数 → 存在性 → 状态/资格 → 账本/交互；先命中先回滚。身份解析属于鉴权的一部分；鉴权前不得泄露激活、配置或资格。
-- **写语义**：只有 Set（幂等、校验后 no-op、无事件）与 Transition（必须变更或回 `Already*`）；批量一律原子；no-op 不得先于校验。
+- **默认顺序**为鉴权 → 参数 → 存在性 → 状态/资格 → 账本/交互。身份解析属于鉴权的一部分。各入口按[错误规范](error-standards.md#五失败契约)记录的顺序先命中先回滚。鉴权前不得泄露激活、配置或资格。
+- **写语义**遵循[错误规范 §六](error-standards.md#六写语义)的 Set 和 Transition 规则。兼容性例外由模块规格登记。批量入口须原子执行，no-op 在校验通过后判定。
 - **外部边界**：协议固定依赖按读一致处理预期缺失、意外失败 rethrow；用户配置/绑定依赖以“有代码”为条件，零地址不单独成错误，失败带 `source`；调用方任意输入失败归 invalid。固定依赖禁止宽泛 catch；只转译预期 selector，其余 rethrow。不可信输入（插件、外部规则源、任意加入代币）的宽泛 catch 例外与登记要求见 [`error-standards.md` §七](error-standards.md)。事件中的外部错误数据必须有界。
 - **ABI**：标准错误由产生者接口/合约拥有；上层透传不重复继承，只在失败契约登记来源 ABI；白名单例外需逐项审查。错误签名是公开 API，major 内不变；不保留 deprecated、别名或死声明。错误 selector 不得作为业务返回值。
 - **测试与目录**：每个可达错误有 selector + 载荷断言；每个多条件入口有优先级测试；批量有元素定位测试。错误目录由扫描 `src/interfaces` 与实现生成，不是中心源文件；新增合约自动进入目录。
@@ -210,15 +210,15 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 
 - 一律不设调用者限制；合约不保存部署者地址，也不授予部署者特权。优先使用构造函数注入（core 七个合约与 action 的 `ActionTarget` 均已构造化，协议内无 `init`、无 `initialized`/`AlreadyInitialized`）。
 - 部署是否成功由发布前 check 脚本核对实际绑定结果判定，任何不一致即重新部署；不能把"部署后立即初始化"当作防抢跑保证。
-- **绑定是否完成只在部署阶段校验**：check 脚本逐项核对每个合约的实际绑定与派生结果——依赖地址有代码、派生的配置非零、关键状态等于预期；不一致即重新部署。合约业务逻辑默认**部署期固定的依赖**已完成绑定，运行期不判这些依赖是否初始化、不为其零值或无代码另设分支与错误：这类防御会把部署遗漏变成静默的错误结果，而不是在部署时暴露。调用方入参、可选配置（零值表示不启用）的校验属业务校验，不在此列。构造函数注入的模块更必须在构造期只保存入参、不调用同批部署合约的 getter，由脚本预测地址并在部署后核对；第三方已部署合约（如 UniswapV2 Factory 的 `getPair`/`createPair`）与自身 `new` 不在此限。
-- **参数尽可能少**：能由入参地址的 getter 派生的依赖，不再重复入参；派生值在构造期读取一次并缓存，被派生依赖须先完成部署。例：`ActionTarget` 从 `Mint` 派生 `vote`/`submit`/`memberNFT`/`phase`，`LpExecutor` 从 `Stake` 派生 `memberNFTAddress`、`phaseAddress`、`pairFactoryAddress`。构造函数注入的模块不能读取同批合约，同批派生值改由部署脚本计算传入（如 `Mint` 的 `PHASE_ADDRESS`）。
-- **同仓预测 vs 跨仓既有地址**：同仓同批部署需要 CREATE 地址预测时，构造期只保存脚本预测的地址并在部署后核对；跨仓且部署时已落地的依赖，构造期可直接读取其 getter 派生（如 `ActionTarget` 从 `Mint` 读取 `VOTE_ADDRESS`/`SUBMIT_ADDRESS`/`MEMBER_NFT_ADDRESS`/`PHASE_ADDRESS`），部署脚本在广播前复核派生结果并写入地址记录。core 的固定部署全序为 `Phase → AirdropDistributor → Launch → MemberNFT → Stake → Submit → Vote → Mint`；`AirdropDistributor` 同时是「预测 `Launch` 地址」与「预测 `Launch` 内部第一笔 CREATE 地址」的例证（首币地址 = `computeCreateAddress(launchAddress, 1)`）。
+- **绑定是否完成只在部署阶段校验**。check 脚本逐项核对实际绑定与派生结果，包括依赖代码、配置和关键状态。不一致时重新部署。运行期把部署时固定的依赖视为已完成绑定，调用方入参和可选配置仍按业务规则校验。
+- **参数尽可能少**。依赖已经部署且能从 getter 派生配置时，构造函数可以读取一次并保存结果。模块规格记录依赖顺序和读取用途，部署脚本核对绑定及派生结果。`ActionTarget` 从 `Mint` 派生地址，`LpExecutor` 从 `Stake` 派生地址。`AirdropDistributor` 读取已部署的 `Phase`，以自身部署交易所在轮次计算首币开放轮次。
+- **预测地址只用于绑定**。构造期不得调用尚未部署的依赖。需要前向引用时，部署脚本预测地址并在依赖部署后核对。已部署的第三方工厂交互和构造期创建子合约按各模块规格登记。Core 的部署顺序和前向引用见[通用规则](specs/core/01-common-rules.md#部署与安全)。
 
 ### 5.5 调用者校验
 
-**写函数的调用者校验一律写成 modifier，且是函数体的第一道判定。只判「谁可以调」。**
+**写函数的调用者校验一律写成 modifier，只判「谁可以调」。** 默认作为入口第一道判定。
 
-- 顺序：鉴权 → 参数 → 存在性 → 业务 → 账本。非授权方只拿到鉴权错误，不能借错误差异探测内部状态。
+- 默认顺序为鉴权 → 参数 → 存在性 → 业务 → 账本。入口需要例外时，按[错误规范](error-standards.md#五失败契约)记录顺序和理由。鉴权前的判定不得暴露受限状态。
 - modifier 定义在合约自身，或它继承的**唯一**抽象基类里：同一鉴权面被多个合约共用时只在基类写一次，不在各派生合约留副本（Solidity 不能跨文件引用 modifier）。**仅为消除 modifier 副本不新建基类** —— 基类必须同时承载该鉴权面的其余成员（入口函数、轮次 getter 等）；十来行的判定留在原处，就近可读优先。无论写在哪，都必须自己判调用者（`msg.sender` 或 `_is*` 谓词）、有 revert、以 `_;` 收尾，由 `script/check_caller_auth.py` 校验；错误名按各合约自己的 `I<Name>Errors` 取，允许不同。
 - **实现体进库（`delegatecall`）时，modifier 可以定义在该库**，但模块规格必须列出「入口 → 鉴权主体」映射表：库单独被调用不提供鉴权（Solidity 的库自地址守卫只挡直接 `CALL`），主体语义只能由规格表达，评审按表核对。`script/check_caller_auth.py` 覆盖库文件、校验 modifier 形状，并要求库内每个 `modifier only*` 至少被本文件的一个入口使用；映射表本身不自动校验。
 - 一个 modifier 只判一件事；revert 用 `I<Name>Errors` 已声明的自定义错误。
@@ -239,13 +239,13 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 
 按失效时机决定校验位置：部署期静态配置下沉到部署脚本，运行期业务判断留在合约，源码级约束交给测试/CI。
 
-- **部署期静态不变量**：构造参数、部署期固定的依赖配置、不可变地址关系、依赖是否有代码、与地址记录（如 `addresses.core.params`）的交叉核对、编译期常量。由部署脚本在**广播前**校验；`2x` check 只做部署后复核与绑定验证，不能替代广播前检查。静态检查集中在 Solidity 部署脚本的广播前阶段，shell 只做编排，业务合约只做运行期判定。
+- **部署期静态不变量**包括构造参数、固定依赖配置、不可变地址关系、依赖代码和地址记录一致性。Solidity 部署脚本在广播前校验构造参数和已部署依赖，在相关合约部署后核对预测地址及实际绑定。shell 负责流程编排，`2x` check 独立复核部署结果。
 - **运行期业务不变量**：调用方入参、状态依赖、权限/资格/额度/内容/存在性。必须留在合约；部署脚本看不到未来调用，不能代替。
 - **源码级不变量**：类型码/枚举范围、接口一致性、抽象实现非空。由测试或 CI 覆盖，不写运行时分支。
 
 约束：
 
-- 每项静态不变量必须在部署脚本有对应检查，并在模块规格登记该不变量与校验位置；不要形成“合约 + `1x` deploy + `2x` check”三处重复——`1x` 广播前是主校验，`2x` 是部署后复核。
+- 每项静态不变量在部署脚本有对应检查，并在模块规格登记校验位置。构造函数需要校验数值才能初始化有效状态时，规格同时登记该校验及其理由。
 - 部署脚本是静态配置校验的信任边界，仅适用于协议自控部署；手工或第三方绕过脚本的部署不受保护。若将来出现 permissionless 部署路径，静态不变量必须回到合约或工厂内。
 - 目标是职责清晰，不以减码为主要理由；24KB 有余量时，运行期输入/状态检查不得因减码删除。
 - 模块规格分别列出部署期、运行期、源码级不变量；部署 README 与参数文件同步。与 5.4 的“初始化只在部署阶段校验”同向；Solidity 脚本与 shell 的内部分工见 6.3。
@@ -334,7 +334,7 @@ script/
 
 目标：每个部署期不变量只有一个主校验点；Solidity 表达“部署什么、必须满足什么”，shell 表达“如何安全执行和收尾”。
 
-- **`Deploy<X>.s.sol`**：`_loadConfig`、广播前 `_validateConfig`、`_deploy`、部署后 `_validateDeployment`；`run` 在 `startBroadcast()` 前完成全部静态校验，在 `stopBroadcast()` 后校验完整绑定图。不处理 keystore、密码、环境文件加载或最终地址文件。
+- **`Deploy<X>.s.sol`** 的 `_validateConfig` 在 `startBroadcast()` 前校验构造参数和已部署依赖。部署时，在相关合约创建后核对预测地址。`_validateDeployment` 在 `stopBroadcast()` 后校验完整绑定图。keystore、密码、环境文件加载和最终地址文件由 shell 处理。
 - **`11_deploy.sh`**：只做自包含加载、链 ID/账户/密码临时文件、调用 forge、地址文件原子写入、失败日志与恢复。不复制 `.s.sol` 的参数/依赖/绑定校验；`cast` 仅用于编排所需检查（文件、链、账户）。
 - **`21_check.sh`**：独立、只读、可重复运行；从链上重新读取，不导入部署脚本的私有逻辑。字节码/库比对留在 shell；绑定检查可调用只读 `Check<X>.s.sol`。`2x` 是独立复核，不是 `1x` 的复制。
 - **地址清单**：`.s.sol` 输出 `KEY=VALUE` 或写临时文件；`11_deploy.sh` 在全部校验通过后原子替换最终文件。广播前失败不触碰旧文件；广播后失败保留日志与 broadcast 产物。

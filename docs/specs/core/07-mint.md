@@ -44,6 +44,12 @@ available = MAX_SUPPLY - totalSupply - reservedAvailable
 
 Vote 在每个社区每轮首笔正数投票时调用 `reserveRoundReward`，按当时的可用额度计算并冻结两池。零票轮次的两池均为零。两池一旦写入即保持原值。
 
+`reserveRoundReward` 按下列顺序校验。校验通过后，已预留的社区轮次直接返回，包括两池都取整为零的轮次。
+
+1. 调用者必须是绑定的 Vote 合约，否则回滚 `NotVoteContract`。
+2. `round` 必须为非零的当前 Phase，否则回滚 `RoundNotCurrent`。
+3. `tokenAddress` 必须由 Launch 登记，否则回滚 `TokenNotRegistered`。
+
 ```text
 govReward = floor(available * roundRewardGovRatio / 1e18)
 proposalReward = floor(available * roundRewardProposalRatio / 1e18)
