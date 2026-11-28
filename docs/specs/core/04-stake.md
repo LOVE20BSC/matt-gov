@@ -120,13 +120,15 @@ T = S * g * a / (b * rootK + a * rootKLast)      g = rootK - rootKLast
 
 **流动性质押的执行顺序**：先重分类手续费（更新 `lastWithdrawableLp`），再按新的 `lastWithdrawableLp` 计算份额。两个公式都以 `lastWithdrawableLp` 为输入，顺序错误会导致份额和手续费计算错误。
 
+存入和手续费结算共用同一个重分类步骤。查询按同一套规则预览可提取 LP 和手续费 LP。每份用于 LP 记账的 Pair 快照都包含该时点的 `effectiveSupply`。存入、提取或实际结算手续费后，用最新的 Pair 状态和记账 LP 更新基准。
+
 手续费是质押 LP 的 √K 增值中归属 LP 的部分（`feeTo` 未配置时为全部 √K 增值，配置时为 5/6），不区分 swap 手续费与外部捐赠；增量归协议，不归旧质押者。只有质押 LP 的增值被剥离，未质押 LP 保留自己的份额；剥离没有上限，任何地址都能触发。直接转账进池只有在被 `sync`/`mint`/`burn` 折入储备后才计入；折入前可被任何人 `skim` 取回。重分类后可提取 LP 下降；相同新存入 LP 对应更多份额。无池价变化的比例模型中，这是剥离增值，不是损失本金；整数舍入仍须按公式计算。
 
 例（整数模型）：原可提取 LP 为 120，旧/新 sqrt(k) 基准为 100/120，重分类后可提取 LP 为 100、手续费 LP 为 20。原总份额为 120 时，新存入 100 LP 得到 120 份额。
 
 ## 手续费结算与销毁
 
-任何人可调用 `settleFees(tokenAddress)` 单独结算手续费；提取本金前也自动结算。重分类每次都执行，因为它决定后续定价所用的 `withdrawableLp`；真正取回双币并销毁的结算则受两条约束：
+任何人都可调用 `settleFees(tokenAddress)` 结算手续费。提取本金前也会自动结算。每次先重分类以更新用于后续定价的 `withdrawableLp`。
 
 **一、每个社区每个 Phase 最多结算一次。** 单笔上限只约束一次调用，同一笔交易内重复调用即可把额度刷完，所以必须有这条按 Phase 的限频才能让上限真正成立。
 
@@ -134,17 +136,17 @@ T = S * g * a / (b * rootK + a * rootKLast)      g = rootK - rootKLast
 
 ```text
 settlementUnit = floor(effectiveSupply * FEE_SETTLEMENT_RATIO / 1e18)
-触发条件        feeLp >= settlementUnit
-单笔处理量      processedFeeLp = settlementUnit
 ```
 
-`FEE_SETTLEMENT_RATIO` 是单笔结算占 Pair 的 LP 总供应的比例，以 `1e18` 表示 100%（配置值 `25e14`，即 0.25%）；部署时要求 `0 < FEE_SETTLEMENT_RATIO <= MAX_FEE_SETTLEMENT_RATIO`（源码常量 `2.5e15`，本身已小于 `1e18`）。
+`FEE_SETTLEMENT_RATIO` 按 Pair 的有效 LP 供应量设定单笔结算比例。`1e18` 表示 100%，`25e14` 表示 0.25%。部署时要求 `0 < FEE_SETTLEMENT_RATIO <= MAX_FEE_SETTLEMENT_RATIO`，上限为 `2.5e15`。
 
-阈值同时定义「何时开始烧」和「一次烧多少」：手续费 LP 达到一个单位才结算一个单位，剩余 `feeLp - settlementUnit` 留待下个 Phase。这样不需要第二个参数。可提取 LP 归零不影响单位本身：只要 `effectiveSupply × FEE_SETTLEMENT_RATIO / 1e18 > 0`，单位仍为正；再满足社区质押 LP 占全池比例大于结算比例且手续费 LP 不少于一个结算单位时，任何人仍可按同一比例释放。手续费 LP 不足一个结算单位时，手续费 LP 留在合约（仍是池中 LP），不会实际销毁；精确边界是 `feeLp >= floor(S × r / 1e18)`，份额低于比例但落在取整边界上的例外见下。
+单笔实际处理量为一个 `settlementUnit`。实际结算须同时满足四项条件。结算单位为正，重分类后的 `feeLp >= settlementUnit`，该社区在本 Phase 尚未成功结算，并且销毁一个单位 LP 预计在 Pair 两侧都能得到非零产出。条件未齐时保留重分类结果和待结算手续费。可提取 LP 归零时按同一组条件结算。
 
-手续费 LP 恒不超过社区记账 LP：`lastFeeLp <= lastFeeLp + lastWithdrawableLp = L`，而 `settlementUnit` 按 `effectiveSupply = S` 计价。设重分类前 `s = L / S`、`r = FEE_SETTLEMENT_RATIO`，实际销毁的精确必要条件是 `feeLp >= floor(S × r / 1e18)`。当 `s < r` 时 `L < rS`；若 `rS` 非整数，`L` 仍可能等于 `floor(rS)`。因此「`s < r` 就永不销毁」只在取整边界之外成立：边界外 `L < settlementUnit`，手续费账本的上限不到一个单位，`settleFees` 只重分类、不实际销毁，手续费 LP 留在合约（仍是池中 LP），直到社区质押增长；边界内 `L == settlementUnit`，手续费账本的上限恰好是一个单位，重分类把全部记账 LP 转为手续费时（如 `L = 1` 时的任意增长）仍会结算。份额达标后，首次销毁所需的 √K 增长 `g` 满足 `g / (1 + g) >= r / s`，即 `g >= (r / s) / (1 - r / s)`；例如 `r = 0.25%`、`s = 1%` 时约需 33% 的 √K 增长。`s = r` 时分母为零：有限增长下需 `s > r`，`s = r` 只有把可提取 LP 全部重分类为手续费的极限才够一个单位。
+手续费 LP 的上限是社区记账 LP `L = lastFeeLp + lastWithdrawableLp`。`L < settlementUnit` 时只能重分类。社区记账 LP 占比低于配置值时，`L` 仍可能等于向下取整后的 `settlementUnit`。在这个边界上，全部记账 LP 重分类为手续费且其他条件满足时可以结算。
 
-结算把 `processedFeeLp / effectiveSupply` 的流动性按比例取出，再把其中父币那半卖出。`processedFeeLp = effectiveSupply × FEE_SETTLEMENT_RATIO / 1e18`，所以单笔销毁占 Pair LP 总供应的比例恰为配置值；卖出量占父币储备的比例与它相同，成交价相对结算前偏离恰为配置值，池子的现货价移动约为其两倍。**因此该参数同时是夹子敞口的尺度，取值必须满足**：
+在连续近似下，设 `s = L / effectiveSupply`、`r = FEE_SETTLEMENT_RATIO / 1e18`。若 `s > r`，首次达到阈值所需的 √K 增长满足 `g / (1 + g) >= r / s`，即 `g >= (r / s) / (1 - r / s)`。例如 `r = 0.25%`、`s = 1%` 时约需 33% 的 √K 增长。`s = r` 时，连续模型只有在全部可提取 LP 转为手续费的极限下才达到阈值。合约实际使用上面的整数边界。
+
+结算按 `processedFeeLp / effectiveSupply` 的比例取出流动性，再将其中的父币兑换为社区代币。因为 `processedFeeLp` 以 LP 最小单位向下取整，实际结算比例至多为配置值。按连续近似估算，成交价偏离约为结算比例，现货价移动约为其两倍。夹子敞口由以下约束限制。
 
 ```text
 FEE_SETTLEMENT_RATIO <= 池费率
@@ -152,17 +154,18 @@ FEE_SETTLEMENT_RATIO <= 池费率
 
 夹子往返成本为两倍池费；只要 `FEE_SETTLEMENT_RATIO <= 池费率`，成交价偏离低于一个池费，现货价移动（约为两倍比例）也不超过两倍池费，往返无利可图。部署期上界 `2.5e15`（0.25%，低于池费率；该值是源码常量，参数文件里因指数写法只收整数尾数而写成 `25e14`）。取值高于该上界会静默放大夹子敞口，由部署脚本在广播前拒绝。
 
-单笔量过小时 `pair.burn` 会回滚 `INSUFFICIENT_LIQUIDITY_BURNED`，本次不结算也不消耗本 Phase 的额度；取出后的父币→代币兑换不在 `_canBurn` 的早退覆盖范围内（零输出回滚 `INSUFFICIENT_OUTPUT_AMOUNT`，会把 `settleFees` 与依赖它的 `withdraw` 一起带走），该窗口只由社区代币储备决定（约 400–402 wei，任何人转入两个 wei 并 `sync()` 即可脱离）。不为它引入池费率假设做销毁前预演——那会换来「假设失配则永久静默停止销毁」的新失败模式，代价大于收益。`feeLp < settlementUnit` 时同样跳过，不足一个结算单位的手续费 LP 继续留在合约；`settlementUnit` 向下取整为零时无法释放。
+销毁前用 Pair 快照检查可取出的两侧金额。任一侧取整为零时跳过实际结算，本 Phase 的结算额度保留。此检查只覆盖 Pair 销毁。取出后兑换父币的输出为零时，Router 回滚 `INSUFFICIENT_OUTPUT_AMOUNT`，`settleFees` 或包含本次结算的 `withdraw` 整笔回滚。
 
-达到门槛且本 Phase 未结算时，从 Pair 取回 `processedFeeLp` 对应双币：
+四项条件均满足时，从 Pair 取回双币并完成结算。
 
-1. 社区代币直接销毁
-2. 父币按固定路径 `[parentTokenAddress, tokenAddress]` 经 Router 换成社区代币后销毁
-3. 最小输出量按同笔交易的当前 Pair 储备现算，不接受调用方传入；截止时间取 `block.timestamp`。二者的作用是拒绝调用方指定路径、最小量与截止时间，并保证兑换与报价在同一笔内一致，**不是** MEV 防护——报价是在同笔内、在当时的储备上读出的，跨交易夹子不受其影响；跨交易面只由上面两条约束与「`FEE_SETTLEMENT_RATIO <= 池费率`」共同处理。这条语义是明确的取舍：结算方是协议自身，没有可参照的独立报价源，任何由调用方传入的最小量都会被夹子反向利用
-4. 更新 `totalBurnedToken` 和 `totalParentTokenBurned`（换币前父币数量）
-5. 未处理的 `feeLp - processedFeeLp` 保留为待结算手续费，下个 Phase 继续
+1. 将 `processedFeeLp` 交给 Pair 销毁，记录实际取回的双币数量。
+2. 将取回的父币数量计入 `totalParentTokenBurned`。有父币时，按固定路径 `[parentTokenAddress, tokenAddress]` 经 Router 换成社区代币。
+3. 取回和换得的社区代币合计为正时一并销毁，随后更新 `totalBurnedToken`。
+4. 从手续费 LP 账本扣除 `processedFeeLp`，更新基准。剩余手续费留待下个 Phase。
 
-低于阈值时保留待结算；Pair、Router、销毁或统计更新任一步失败，整笔回滚。每次只处理一个代币社区。
+合约按同笔交易的当前 Pair 储备计算最小兑换输出，截止时间取 `block.timestamp`。交易内的兑换沿用这一报价。跨交易的价格影响由结算量、Phase 限频和池费率约束控制。
+
+实际结算时，Pair、Router、销毁或统计更新任一步失败，整笔回滚。每次只处理一个代币社区。
 
 无质押的有效成员返回零状态；`canWithdraw` 对任意 `tokenAddress` 都返回布尔值、不回滚，未申请或未到期时为 false。历史查询读取不晚于目标 Round 的最近记录，含明确归零记录；尚未开始的未来轮按[时点值口径](00-protocol-model.md#实现约束)回滚 `RoundNotStarted(requestedRound, currentRound)`，不把最近记录当作未来轮的值。Vote 用同一入口按当前 Round 读取治理票上限与加速份额，并自行维护投票快照。
 
@@ -243,6 +246,8 @@ stakeBoost 通过条件：member.boostShares + amount <= m_i
 1. 当前 NFT 持有人申请统一解锁，记录申请 Phase 和承诺等待期，立即清零治理权，禁止追加及融合。**本 Round 已推举或已投票的成员不得申请解锁**：解锁只清零当前治理权，撤不回已经计入本轮的票，放行等于让同一份质押资产在本轮既投票又退出。该限制与融合对源成员的「本轮已使用治理权」检查同口径，只作用于当前治理 Round，上一 Round 用过治理权的成员在新一轮可以解锁。
 2. 满足 `currentPhase > unlockRequestPhase + promisedWaitingPhases` 后，当前持有人一次提取 LP 对应双币和加速代币；不能分别解锁、分别提取。等待期按「申请 Phase 之后再等满 `promisedWaitingPhases` 个完整 Phase」计量，与旧 `LOVE20Stake.withdraw` 同口径：申请轮加 `promisedWaitingPhases` 的那一个 Phase 仍然太早，例如在 Phase 100 申请、承诺 `1` 时，Phase 102 起才可提取。
 3. NFT 转移不重置等待期，不限制解锁中的 NFT 转移。查询应返回申请 Phase、承诺等待期和是否可提取，任何人可按社区和成员查询。
+
+质押查询用当前 Pair 快照预览重分类后的社区可提取 LP。`memberStake` 先按成员份额折算成员的可提取 LP，再用同一快照的两侧储备和 `effectiveSupply` 折算双币金额。两步分别向下取整。`totalStake` 直接用社区的全部可提取 LP 折算。缺少 Pair 或 `effectiveSupply` 为零时，双币金额为零。社区流动性质押总份额为零时，`memberStake` 的双币金额也为零。
 
 提取先按原规则结算手续费，再以 `floor(liquidityShares * lastWithdrawableLp / totalLiquidityShares)` 折算 LP。结果为零时跳过 LP 转账与 Pair 销毁，仍归还全部加速代币、扣减成员及社区份额并清理头寸；`StakeWithdrawn` 的双币数量为零。退出者放弃不足一个 LP 最小单位的尾差，零额提取不扣减可提取 LP 总账，余量由剩余份额承接。LP 非零时，只有两侧产出都非零（`lpAmount * reserve_i >= effectiveSupply`，`i` 取两币）才转入 Pair 并销毁；否则 `pair.burn` 会因一侧取整为零而回滚，而 `withdraw` 是原子的、加速代币返还排在其后，整笔头寸（本金与 boost）将永久锁死。因此「非零但不可烧」时 LP 原样转给提取者：不转入 Pair、不销毁，`StakeWithdrawn` 的双币数量为零，份额与可提取 LP 总账照常扣减，LP 转出同时由 `StakeWithdrawn.withdrawableLpBurned`/`withdrawableLpToMember` 记录，Pair 代币的 Transfer 仍可作标准审计；提取人持 LP 自行退出 Pair，这是协议唯一的直接 LP 出口，仅在销毁会回滚时启用。LP 转出不改变 `pairTotalSupply`，手续费分类与基线照常重算，不受影响。手续费结算或后续资产交付失败仍整笔回滚。
 
@@ -400,7 +405,7 @@ stakeBoost 通过条件：member.boostShares + amount <= m_i
 | 1 | `tokenAddress` 未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
 | 2 | Pair 为零地址 | `PairMissing(tokenAddress)` |
 
-任何人可调用；未达到一个阈值单位、本 Phase 已结算、或单笔量小到无法在 Pair 两侧都产出非零数量时无操作返回，不回滚。
+任何人都可调用。每次先重分类，再按[手续费结算条件](#手续费结算与销毁)判断是否实际结算。
 
 ## 事件
 
