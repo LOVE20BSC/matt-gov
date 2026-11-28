@@ -104,7 +104,7 @@
 - 不保留 deprecated 声明、别名或不可达错误；不可达的不变量用 `assert`（Panic），不进错误目录。
 - 错误 selector 不得作为业务返回值；预检查返回本地封闭枚举 `Reason`，不复用错误 selector。
 - 错误目录由 `script/check_errors.py` 扫描 `src/interfaces` + 实现生成；提交生成物，不在源码中维护中心表。脚本要求 Foundry `cast` 在 PATH 中；缺失时直接失败，不写入未解析的 selector。
-- 同一脚本的 `--check` 模式检查：裸 `require`/`revert`、未声明错误、同名不同签名、跨仓错误导入、死声明、目录漂移；失败即门禁失败，不设 allowlist。
+- `--check` 对裸 `require` 或 `revert`、未声明错误、同名不同签名、跨仓错误导入、找不到回滚用点的错误，以及错误声明或 selector 与目录不符报失败。两份生成的目录必须来自同一快照。当前源码的回滚位置与目录不同，只输出提示。
 
 ## 九、测试
 

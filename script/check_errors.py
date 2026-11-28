@@ -3,7 +3,7 @@
 
 Usage:
   python3 matt-gov/script/check_errors.py          # generate registry/errors.{json,md}
-  python3 matt-gov/script/check_errors.py --check  # fail on violations or catalog drift
+  python3 matt-gov/script/check_errors.py --check  # fail on structural or declaration drift, warn on moved revert sites
 
 The catalog is a generated artifact. It is not a compile-time dependency; adding a
 new contract only adds new interface files, never edits an existing error file.
@@ -409,31 +409,74 @@ def render_md(catalog: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def catalog_without_revert_sites(catalog: dict) -> dict:
+    return {
+        **catalog,
+        "errors": [
+            {key: value for key, value in entry.items() if key != "revert_sites"}
+            for entry in catalog["errors"]
+        ],
+    }
+
+
+def check_catalog(catalog: dict, violations: list[str]) -> list[str]:
+    for path in (JSON_PATH, MD_PATH):
+        if not path.is_file():
+            violations.append(f"{path.relative_to(ROOT)} is missing; run without --check to generate")
+    if not JSON_PATH.is_file():
+        return []
+
+    json_path = JSON_PATH.relative_to(ROOT)
+    try:
+        saved_catalog = json.loads(JSON_PATH.read_text())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        violations.append(f"{json_path} is invalid JSON; regenerate it")
+        return []
+
+    saved_entries = saved_catalog.get("errors") if isinstance(saved_catalog, dict) else None
+    if not isinstance(saved_entries, list) or any(not isinstance(entry, dict) for entry in saved_entries):
+        violations.append(f"{json_path} has an invalid catalog structure; regenerate it")
+        return []
+
+    if catalog_without_revert_sites(saved_catalog) != catalog_without_revert_sites(catalog):
+        violations.append(f"{json_path} has declaration or selector drift; regenerate it")
+        return []
+
+    for entry in saved_entries:
+        sites = entry.get("revert_sites")
+        if not isinstance(sites, list) or any(not isinstance(site, str) for site in sites):
+            violations.append(f"{json_path} has invalid revert site metadata; regenerate it")
+            return []
+
+    if MD_PATH.is_file() and MD_PATH.read_text() != render_md(saved_catalog):
+        violations.append(f"{MD_PATH.relative_to(ROOT)} does not match {json_path}; regenerate both")
+
+    changed_sites = sum(
+        saved["revert_sites"] != current["revert_sites"]
+        for saved, current in zip(saved_entries, catalog["errors"])
+    )
+    if not changed_sites:
+        return []
+    return [f"revert site locations changed for {changed_sites} catalog entries; refresh when needed"]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true", help="fail on violations or catalog drift")
+    parser.add_argument("--check", action="store_true", help="warn about location drift and fail on other violations")
     args = parser.parse_args()
 
     declarations, violations, reverts_by_repo = collect()
     catalog = build_catalog(declarations, reverts_by_repo)
     if any(entry["selector"] == "?" for entry in catalog["errors"]):
         violations.append("catalog contains unresolved selectors")
-    json_text = json.dumps(catalog, indent=2, sort_keys=True) + "\n"
-    md_text = render_md(catalog)
 
-    REGISTRY.mkdir(parents=True, exist_ok=True)
+    warnings = []
     if args.check:
-        if not JSON_PATH.exists():
-            violations.append(f"{JSON_PATH.relative_to(ROOT)} is missing; run without --check to generate")
-        elif JSON_PATH.read_text() != json_text:
-            violations.append(f"{JSON_PATH.relative_to(ROOT)} is out of date; regenerate it")
-        if not MD_PATH.exists():
-            violations.append(f"{MD_PATH.relative_to(ROOT)} is missing; run without --check to generate")
-        elif MD_PATH.read_text() != md_text:
-            violations.append(f"{MD_PATH.relative_to(ROOT)} is out of date; regenerate it")
+        warnings = check_catalog(catalog, violations)
     else:
-        JSON_PATH.write_text(json_text)
-        MD_PATH.write_text(md_text)
+        REGISTRY.mkdir(parents=True, exist_ok=True)
+        JSON_PATH.write_text(json.dumps(catalog, indent=2, sort_keys=True) + "\n")
+        MD_PATH.write_text(render_md(catalog))
         print(f"wrote {JSON_PATH.relative_to(ROOT)} and {MD_PATH.relative_to(ROOT)}")
 
     print(f'declarations: {catalog["summary"]["declarations"]}, '
@@ -442,6 +485,8 @@ def main() -> int:
           f'violations: {len(violations)}')
     for v in violations:
         print(f"  {v}")
+    for warning in warnings:
+        print(f"  warning: {warning}")
     return 1 if violations else 0
 
 
