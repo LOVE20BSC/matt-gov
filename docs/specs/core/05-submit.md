@@ -92,7 +92,7 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 
 未分配过的 ID 回滚 `ProposalNotFound(tokenAddress, proposalId)`，不静默补空：位置对齐是批量查询的语义基础，补空会让调用方无法判断缺失的是哪一项。空数组入参返回空数组。单条读传单元素数组，不另设单条详情入口。
 
-`submitInfos` 分页与两条方向单键（`proposalIdBySubmitterId`、`submitterIdByProposalId`）的分工：分页是集合的完整读取路径，两条单键是它在两把唯一键上的定点通道，三者读到的是同一份推举记录，不各自维护状态。
+`submitInfos` 是推举集合的分页入口，返回完整的 `SubmitInfo`。`proposalIdBySubmitterId` 和 `submitterIdByProposalId` 分别使用按推举者和按提案查找的索引，每条索引只存另一侧的 ID。两条索引与分页列表在同一次推举中写入。
 
 `proposalTarget(tokenAddress, proposalId)` 返回该 Proposal 的 `target` 与 `targetMode`，未分配过的 ID 回滚 `ProposalNotFound(tokenAddress, proposalId)`。Vote 只需这两个字段即可判断是否回调，读取成本与正文大小无关。
 
