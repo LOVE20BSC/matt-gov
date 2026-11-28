@@ -83,17 +83,17 @@
 - 禁止 `get`/`fetch`/`query`/`read`/`load`/`do`/`handle`/`process`/`manage` 开头。`getDistribution` → `distribution`。
 - 一个函数只做一个动作，禁止 `And` 连接（`stakeAndVote`）。
 - 名字里不出现 `Try`/`Maybe`/`IfNeeded` 表达控制流；控制流写在实现里（`_prepareRewardIfNeeded` 是私有函数，可以保留，但公开 ABI 不得出现）。
-- **守卫用 `_check<宾语>`，取值型读辅助用 `_xxxOrRevert`**：两个族，判据是「调用的目的是什么」。
+- **只读守卫和严格取值**按调用目的命名。
   - **守卫（`_check<宾语>`）**：三条同时成立——①`view`/`pure`，成功路径没有写入；②不满足就 revert；③**存在意义是拦截**，调用方关心的是「过了没有」，不是「拿到了什么」。宾语是被校验的对象（`_checkToken`、`_checkSlippage`、`_checkExistingProposal`、`_checkAdminIdList`），与 OZ 的 `_checkOwner` / `_checkRole` 同一惯例。校验通过后返回**判定过程中已经算出的值**可以接受：`_checkActiveRound` 返回判定所依据的当前轮、`_checkApplicationSubmission` 返回申请生效轮、`_checkName` 返回入参的规范化结果——判据是「把这个返回值去掉，调用方是否要重算同一件事」：要重算就是合理副产物，不要重算就该删掉返回值。
-  - **取值型（`_xxxOrRevert`）**：存在意义是**取一个值**，revert 只是「取不到」的分支（`_groupOwnerOrRevert`、`_sourceOrRevert`、`_voteWeightOrRevert`、`_totalVoteWeightOrRevert`）。名字的主语是返回值，不改 `_check*`：`_checkSource` 读不出「调用方要拿 source」。
-  - 两族的边界就是①③：`_join`/`_post`/`_setRecipients` 这类业务函数也会 revert，但不是守卫（成功路径有写入）；`_ownerOrRevert` 这类取值辅助不是守卫（成功路径的产物是值）。
+  - **严格取值（`_xxxOrRevert`）**以取得一个值为目的，取不到时由本函数主动回滚。按所取的值命名，例如 `_groupOwnerOrRevert`、`_sourceOrRevert`、`_voteWeightOrRevert`。
 - 宾语用词：存在性统一 `_checkExisting<名词>`（`_checkExistingProposal`、`_checkExistingGroup`、`_checkExistingAction`）；集合入参沿用 `<名词>IdList`（`_checkAdminIdList`；同文件的 `_checkAdminIdsLimit` 按集合 getter `adminIds()` 取词干，两者分工不同）；**同一判据只用一个宾语**——取错误载荷里的词（`ZeroTargetSenderId` → `_checkTargetSenderId`），不按各调用点的入参名分叉。函数名不嵌错误名——`_ownerOrRevertGroupNotExist` 已改 `_groupOwnerOrRevert`（宾语是业务对象 `group`，不是错误名）。
-- 不用 `_require*`——`require` 的宾语应是「必须成立的条件」，接名词会被读成「需要该对象」（`_requireSlippage` 读作"需要滑点"）。也不用 `_validate*`：它与 `_check*` 是同一形态的两族前缀，任何判据都划不开，2026-11-01 已全部并入 `_check*`。`check*` 的禁用只针对**返回 bool 的公开判断**（§4.2），不针对这类守卫。
+- 守卫统一使用 `_check*`。`_require*` 和 `_validate*` 已于 2026 年 11 月 1 日归并到 `_check*`。
 
 ### 4.2 读函数
 
 - 名词开头，不加 `get`。
-- 判断用谓词（§五），不用 `check*`——本条只约束返回 bool 的判断；`internal`/`private` 的守卫用 `_check*`、取值型用 `_xxxOrRevert`（§4.1）。`verify*` 保留给"执行验证"这个动作，不用来判断。
+- 返回 bool 的判断用谓词（§五）。`verify*` 保留给执行验证的动作。
+- 只通过返回值表达业务结果的内部读函数按结果命名，例如 `_claimQuote` 返回金额或拒绝原因。仅透传依赖异常时同样按结果命名。
 - 同一集合的全量与分页不另起名，由入参决定（§7.5）。
 
 ### 4.3 回调
@@ -367,7 +367,7 @@ Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARG
 - [ ] `address` 实体参数/字段带 `Address` 后缀；角色地址用角色名。
 - [ ] 没有 `get`/`num`/`amt`/`addr`/`Data`/`Of` 等禁用词。
 - [ ] 守卫是 `_check<宾语>`（`view`/`pure`、不满足即 revert、存在意义是拦截），不是 `_require<名词>`，也不是 `_validate<名词>`（`test/`、`script/deploy/` 除外，见 §一 与 `dev-standards` §6）。
-- [ ] 取值型读辅助是 `_xxxOrRevert`，没有改成 `_check*`；函数名里不嵌错误名。
+- [ ] 取不到值时主动回滚的读辅助用 `_xxxOrRevert`。只通过返回值表达业务结果的读辅助按结果命名。函数名里不嵌错误名。
 - [ ] `check_naming.py --check` 无新增。
 
 ## 附录 A：P0 改名表（已全部落地）
