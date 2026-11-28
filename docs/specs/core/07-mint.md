@@ -207,7 +207,7 @@ B_i / V_i ≤ min(C × M / B, 1 / s_i)
 | 状态 | `amount` |
 | --- | --- |
 | `Unsettled`（`0`） | 按当前票数计算的可铸造额。无票、未达标或池为空时为零 |
-| `Minted`（`1`） | 已铸造额 |
+| `Minted`（`1`） | 按首票预留的提案激励池和轮末冻结的提案票数、总票数重算，结果与 `ProposalRewardMinted.amount` 记录的实际铸造额相同 |
 | `Burned`（`2`） | 该 Proposal 已释放的份额，与 `ProposalRewardBurned.amount` 相同。整轮尾差由 `RewardBurned` 单独记录 |
 
 `govRewardByMemberId` 在未投票时返回零金额，铸造后继续返回原金额和 `minted == true`。
