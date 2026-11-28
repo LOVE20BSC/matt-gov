@@ -165,7 +165,7 @@
 ### 7.4 聚合
 
 - 基数用 `Count`，且必须在末尾：`RoundSpan.messageCount`、`MessagePosted.mentionedSenderCount`。**函数级不设独立计数入口**：集合总数由分页返回的 `totalCount` 承担（§7.5），`limit = 0` 即取基数；同一集合的「分页 + Count」是两条读取路径。
-- 求和汇总用 `total` 前缀，不限于社区级，也可带行动、成员、链群等筛选维度：`totalActionFinalScore`、`totalStake`、`totalGeneratedActionRewardByGroupId`、`totalGeneratedActionRewardByVerifierId`、`totalGeneratedActionRewardAttributionByProviderId`。是否使用 `total` 取决于返回值是否为多项数值之和，不取决于是否按行动、成员或链群筛选。
+- 求和汇总用 `total` 前缀，不限于社区级，也可带行动、成员、链群等筛选维度：`totalActionFinalScore`、`totalStake`、`totalGeneratedActionRewardByGroupId`、`totalGeneratedActionRewardByVerifierId`、`totalGeneratedActionRewardByProviderId`。是否使用 `total` 取决于返回值是否为多项数值之和，不取决于是否按行动、成员或链群筛选。
 
 ### 7.5 分页
 
