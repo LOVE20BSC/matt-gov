@@ -4,11 +4,12 @@
 
 ## 一、提交与推送
 
-- 消息遵循 [Conventional Commits](https://www.conventionalcommits.org/)：`type(scope): description`。
-  - 语言：合约侧仓库（`core`、`action`、`group-chat`、`libs`、`tools`、`periphery`、`dex`、`compatibility`、`anvil`）一律英文；前端仓库（`interface-dev`、`interface-test`）允许中文。
+- 提交信息约定是**合约代码库**的硬性要求，适用于 `core`、`action`、`group-chat`、`libs`、`dex`、`periphery`、`tools`；前端、集成测试与兼容性夹具、文档、本地链编排等其它仓库不作硬性要求。
+- 合约代码库的消息遵循 [Conventional Commits](https://www.conventionalcommits.org/)：`type(scope): description`，破坏性变更可用 `type(scope)!:`。
+  - 语言：英文。
   - `type`：`feat` / `fix` / `refactor` / `test` / `docs` / `chore` / `ci` / `style` / `perf` / `build`。
   - `scope`：模块小写名（`mint`、`vote`、`phase`）。
-  - `description`：祈使句、首字母小写、不加句号。中文提交同类要求：祈使、不加句号。
+  - `description`：祈使句、首字母小写、不加句号。
   - 自生效后新提交适用；历史提交不改写。
 - 不用额外的样式提交、临时修复提交或 revert 提交污染历史；发现问题在对应提交完成前 amend。`style` 只用于无法并入其它改动的纯格式化；撤销自己的半成品用 amend，不用 `revert`。
 - 已纳入 Git 的文件保留路径连续性；路径变化用 `git mv`，不要删除后重建。
