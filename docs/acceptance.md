@@ -259,33 +259,34 @@
 - 参数透传无丢失
 
 ### 公共验证者与 Round 历史
-**覆盖要求**：覆盖自有来源与 Provider 额度来源的加入、追加、部分撤回和全部退出逐笔更新当前 Round；成员可在同一行动混合多个来源，未使用的 Provider 额度留存合约内可退还；Provider 额度授予即存入合约，成员 `join` 只消耗可用额度。Provider 只能撤回自己提供的那部分：`withdrawProviderQuota` 按链群撤回未使用额度（可部分撤回，不改成员参与量），`removeProviderQuota` 收回整笔授权（含已投入部分，总参与量归零时自动退出），且只有该 Provider 当前持有人可调用。**成员退出按资金归属处理：自有资产返还成员，Provider 来源恢复为该 Provider 对该成员的可用额度、不转出合约**，成员可再次用同一额度加入。覆盖同轮多次变更、显式零值退出、最后成员退出移除 Group、无交互 Round 继承最近历史，以及加入阶段结束后不能回写。单个撤回操作：自有 `withdraw` 发 `GroupActionWithdrawn`，`withdrawProviderQuota` 只发 `ProviderQuotaRemoved`（不改参与量），`removeProviderQuota` 对已投入部分发 `GroupActionWithdrawn`、对整笔授权发 `ProviderQuotaRemoved`；成员退出时对自有金额发 `GroupActionWithdrawn`、对每个有余额的 Provider 发 `ProviderQuotaRestored`，再发 `GroupActionExited`；代币量只由 `GroupActionJoined`/`GroupActionWithdrawn` 承载，`GroupActionExited` 不带金额。验证阶段无需前置状态准备交易即可读取目标 Round 历史，验证集合只由目标 Round 历史决定，加入轮结束后停用、恢复或新增链群都不改变该轮验证集合；验证提交按成员历史顺序使用连续游标，每个成员每轮只产生一次新的冷写入。零票申请不进入排名，替换或撤销申请时旧申请从排名移除且不从榜外补位；验证者得票名册按 `(round, applicationId)` 记录，同一投票人只占一行、金额累加，按申请 id 与按验证者 id 两个入口读到同一份集合，名册金额之和等于该申请在该轮的票数与排名票数。验证者押金按行动配置在首次申请时划转、替换申请不重复划转，撤销申请时同步全额退还给该 verifierId 的当前持有人（任何轮次都可撤销并全额退款，包括已进入当轮排名或已被锁定的情形），且押金不进链群激活质押账本。每个成员的 `finalScore = participationAmount × originScore`，再用全行动总 `finalScore` 分配激励，不因所属 Group 不同而改变相同参与量/得分的权重；目标轮未完成验证时行动分配查询返回 `0`。首个验证批次永久锁定后验证者停止提交时，本轮行动激励保持为 `0`，底层 Proposal 激励仍可按规则铸造或销毁，且不允许未经授权的其他验证者接管。
+**覆盖要求**：覆盖自有来源与 Provider 额度来源的加入、追加、部分撤回和全部退出逐笔更新当前 Round；成员可在同一行动混合多个来源，未使用的 Provider 额度留存合约内可退还；Provider 额度授予即存入合约，成员 `join` 只消耗可用额度。Provider 只能撤回自己提供的那部分：`withdrawProviderQuota` 按链群撤回未使用额度（可部分撤回，不改成员参与量），`removeProviderQuota` 收回整笔授权（含已投入部分，总参与量归零时自动退出），且只有该 Provider 当前持有人可调用。**成员退出按资金归属处理：自有资产返还成员，Provider 来源恢复为该 Provider 对该成员的可用额度、不转出合约**，成员可再次用同一额度加入。覆盖同轮多次变更、显式零值退出、最后成员退出移除 Group、无交互 Round 继承最近历史，以及加入阶段结束后不能回写。单个撤回操作：自有 `withdraw` 发 `GroupActionWithdrawn`，`withdrawProviderQuota` 只发 `ProviderQuotaRemoved`（不改参与量），`removeProviderQuota` 对已投入部分发 `GroupActionWithdrawn`、对整笔授权发 `ProviderQuotaRemoved`；成员退出时对自有金额发 `GroupActionWithdrawn`、对每个有余额的 Provider 发 `ProviderQuotaRestored`，再发 `GroupActionExited`；代币量只由 `GroupActionJoined`/`GroupActionWithdrawn` 承载，`GroupActionExited` 不带金额。验证阶段无需前置状态准备交易即可读取目标 Round 历史，验证集合只由目标 Round 历史决定，加入轮结束后停用、恢复或新增链群都不改变该轮验证集合；验证提交按成员历史顺序使用连续游标，每个成员每轮只产生一次新的冷写入。每项行动每轮至多一位当选验证者：得票严格最高者当选，平票保留当前领先者（先达到该票数者），无有效票的轮次没有当选者；投票结束即冻结结果，不需要额外锁定交易。零票申请不参与当选；修改申请说明保持同一 `applicationId`、从下一轮生效，不追加押金、不清票、不重置当选记录；撤销申请不改变当轮当选键，除非有申请票数严格超过当选者。验证者得票名册按 `(round, applicationId)` 记录，同一投票人只占一行、金额累加，按申请 id 与按验证者 id 两个入口读到同一份集合，名册金额之和等于该申请在该轮的票数，并等于当选查询返回的 `voteAmount`。验证者押金按行动配置在首次申请时划转、修改说明不重复划转，撤回时按最近三次实际当选的失职轮次扣罚后把余款退还给该 verifierId 的当前持有人（已当选不阻止撤回；仍在加入/验证期限内时回 `ApplicationStillResponsible`），且押金不进链群激活质押账本。每个成员的 `finalScore = participationAmount × originScore`，再用全行动总 `finalScore` 分配激励，不因所属 Group 不同而改变相同参与量/得分的权重；目标轮未完成验证时行动分配查询返回 `0`。当选者未完成全部验证批次时，本轮行动激励保持为 `0`，底层 Proposal 激励仍可按规则铸造或销毁，且不允许未经授权的其他验证者接管（当选键无超时、无接管，下一轮重新选举）。
 
 **测试方式**：
 - 单元测试：`action/test/GroupActionExecutor.t.sol` 的 Round 历史、验证场景
-- 集成测试：多轮变更、验证者锁定场景
+- 集成测试：多轮变更、当选者连续批次验证场景
 - 验收证据：Round 历史查询日志、验证激励分配日志
 
 **判定标准**：
 - Round 历史按加入阶段操作正确记录
 - 停用链群的入选轮验证不被阻断
 - 未完成验证时行动分配查询为 `0`
-- 验证者锁定后行动激励为0
-- 验证者押金只在撤销申请时全额退还，退款跟随 verifierId 的当前持有人
-- 验证者得票名册与票数、排名三者恒等，两个入口结果一致
+- 当选者未完成全部验证时行动激励为 0
+- 验证者押金只在撤回申请时结算：失职轮次扣罚、余款跟随 verifierId 的当前持有人；停止接票不退押金
+- 验证者得票名册与票数、当选查询返回的 `voteAmount` 三者恒等，两个入口结果一致
 - 底层 Proposal 激励独立处理
 
 ### Phase 与验证者边界
-**覆盖要求**：覆盖 Phase 边界与同步观测分账、最近 10 条观测优先及二分回溯、初始化 `ADJUST_THRESHOLD` 动态校准、首个成功推举自动同步、治理 Round 与 Phase 的一对一映射及历史不可回写；覆盖无验证者、验证者票为零、平票按 `applicationId` 排序、申请版本切换、排名锁定、分割线按排名映射、开放区块向上取整和阈值区块包含判断。
+**覆盖要求**：覆盖 Phase 边界与同步观测分账、最近 10 条观测优先及二分回溯、初始化 `ADJUST_THRESHOLD` 动态校准、首个成功推举自动同步、治理 Round 与 Phase 的一对一映射及历史不可回写；覆盖无当选者、验证者票为零、平票保留当前领先者、申请说明修改的生效轮次（下一轮）、撤销不改变当轮当选键、当选者连续批次提交与非当选者被拒（`VerifierNotElected`）、`verifierElectedRounds` 只列已结束轮次。
 
 **测试方式**：
 - 单元测试：`core/test/Phase.t.sol` 的同步、校准场景
-- 单元测试：`action/test/GroupActionExecutor.t.sol` 的验证者排名、分割线场景
-- 验收证据：Phase 段长快照日志、验证者排名日志
+- 单元测试：`action/test/GroupActionVerifyFlow.t.sol` 的每轮唯一当选、平票保留领先者与当选历史场景
+- 验收证据：Phase 段长快照日志、当选查询与当选历史日志
 
 **判定标准**：
 - 动态校准超过初始化的 `ADJUST_THRESHOLD` 才生效
-- 验证者排名规则正确
+- 每轮每项行动至多一位当选验证者，平票保留当前领先者
+- 当选结果由当轮票数决定且不需要额外锁定交易
 - Phase 历史不可回写
 
 ### 行动轮次统一性
@@ -317,21 +318,21 @@
 - 失败场景正确回滚
 
 ### GroupService 结算
-**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、两个加入资格分支、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段的成员与社区治理权。未加入角色和舍入剩余份额留在服务合约。覆盖 100% 二次分配及转账与销毁事件对账。
+**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、开放加入（当前 NFT 持有人即可登记，无 owner/验证者资格门槛，也没有 `NotQualified`）、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。覆盖 Provider 激励：创建配置第 4 字段 `providerIncentiveRatio`（128 字节 / 4 字段）、Provider 市场预算 `floor(ownerBudget × p / 1e18)`、逐来源按 Provider 归属得分向下取整分配、`ProviderPaid`、重复领取 `ProviderRewardAlreadyMinted`、零额 `ZeroProviderReward`、`p == 0` 关闭与 `p == 1e18` 边界；覆盖合伙人二次分配、未加入角色和舍入剩余份额留在服务合约。覆盖 100% 二次分配及转账与销毁事件对账。
 
-`totalGroupActionReward == 0` 时，已加入者回滚 `MemberRewardPoolEmpty`，未加入者先回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
+`totalGroupActionReward == 0` 时本轮没有结算路径：已加入与未加入的成员都先回滚 `MemberRewardPoolEmpty`（服务预算为零先于角色权重判定）；分母非零但没有任何角色权重时回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
 
-Owner 分页准备须覆盖交易回滚后续跑、多个调用者交错、成功页事件和无操作。满轮压测核对各准备状态的实付与收款余额，记录单笔和批量领取的 gas。见 [Action 验收](specs/action/08-testing.md)。
+Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源行动，与领取后分页稳定；批量领取须覆盖平行数组不等长、超过 32 项、整批原子回滚与重复领取重试。满轮压测核对各领取状态的实付与收款余额，记录单笔和批量领取的 gas。见 [Action 验收](specs/action/08-testing.md)。
 
 **测试方式**：
-- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）和 `action/test/GroupServiceRecipients.t.sol`（二次分配）的服务结算场景
+- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（来源分页）和 `action/test/GroupServiceRecipients.t.sol`（二次分配）的服务结算场景
 - 边界用例：`publicVerifierRatio == 0` 与 `== 1e18` 都在创建回调回滚 `InvalidRatioForPublicVerifier(value)`，保留两条回滚断言日志
 - 验收证据：结算金额分配日志、精度验证日志
 
 **判定标准**：
 - 服务代币关系校验正确
-- 公共验证者比例 `0` 与 `1e18` 两个边界均被拒绝
-- 未加入角色不参与分配
+- 公共验证者比例 `0` 与 `1e18` 两个边界均被拒绝；Provider 比例 `0` 与 `1e18` 合法，`> 1e18` 被拒绝
+- 未加入角色不参与分配，未登记的角色份额不因未加入而失效
 - 二次分配精度无损失
 - 事件流与结算、销毁的资产变化一致
 
