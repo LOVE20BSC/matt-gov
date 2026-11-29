@@ -8,7 +8,7 @@
 - **可定位**：新人和 AI 能从 README、`AGENTS.md`、`CONTEXT.md`（如有）定位核心模块、入口和测试。
 - **可集成**：`love20-anvil` 能按部署脚本启动本地链，并完成核心仓库与业务仓库的最小集成路径。
 - **可发布**：地址、ABI、网络配置和前端环境变量来源明确；`interface-test` 验收后才能同步到 `interface`。
-- **部署可验证**：部署脚本逐项读取并核对每个构造函数注入后的依赖地址和参数；`MemberNFT`、`Vote`、`Mint` 三处预测地址必须在部署后与真实地址一致，验证失败不得接入前端或发布。core 合约构造函数不设调用者限制且只保存入参，无法被抢先初始化；参数与依赖代码一律以部署期核对结果为准。
+- **部署可验证**：部署脚本逐项读取并核对每个构造函数注入后的依赖地址和参数；`MemberNFT`、`Vote`、`Mint` 三处预测地址必须在部署后与真实地址一致，验证失败不得接入前端或发布。core 合约构造函数不设调用者限制，也不保存部署者或授予特权：依赖已部署且能从 getter 派生时，构造函数可以读取一次并保存结果；不得调用尚未部署的依赖，预测地址在依赖部署后核对。参数与依赖代码一律以部署期核对结果为准，见[开发规范 §5.4](dev-standards.md#54-依赖注入构造期绑定)。
 - **可自审**：负责 agent 在提交前完成第二遍自审，至少检查 diff、测试结果、跨仓库接口和文档同步；不要求外部 reviewer 才能通过。
 - **无遗留**：代码、脚本、依赖和文档中不保留本次协议已删除或移出范围的旧组件，除非迁移票据明确标记为历史说明。
 - **历史命名隔离**：迁移票据中的旧名称、旧 ABI 和旧实现事实必须明确标为历史讨论；实现只以目标仓库当前 `docs/specs/` 拆分规格和本仓库组织约束为规范依据，票据与地图只用于追溯决策来源。
@@ -74,16 +74,16 @@
 - Proposal 激励与行动激励正确隔离
 
 ### 质押融合与激励铸造
-**覆盖要求**：覆盖调用者只控制来源 MemberNFT 时，可以把指定社区的治理质押单向融合进他人持有的有效目标 MemberNFT；目标既有资产不能减少。覆盖从流动质押或加速质押入口提高等待期时，按现有 LP Shares 原子重算成员和社区治理权。覆盖同一成员单轮铸造、调用者自行决定长度的 Round 数组批量铸造、逐轮三类结果和任一 Round 失败时整笔回滚；批量接口不设协议长度上限，超出交易承载能力由调用者承担。
+**覆盖要求**：覆盖调用者只控制来源 MemberNFT 时，可以把指定社区的治理质押单向融合进他人持有的有效目标 MemberNFT；目标既有资产不能减少。覆盖从流动质押或加速质押入口提高等待期时按现有 LP Shares 原子重算成员和社区治理权；覆盖独立入口 `increasePromisedWaitingPhases`：等值请求返回零增量、`PromisedWaitingPhasesIncreased.govPowerAdded = 0` 且仍记录当轮历史，提高等待期按现有 LP Shares 重算；覆盖融合等待期 `MergeWaitingPeriodNotElapsed`。覆盖同一成员单轮铸造、调用者自行决定长度的 Round 数组批量铸造、逐轮三类结果和任一 Round 失败时整笔回滚；批量接口不设协议长度上限，超出交易承载能力由调用者承担。
 
 **测试方式**：
-- 单元测试：`core/test/Stake.t.sol` 的融合场景、等待期提升场景
+- 单元测试：`core/test/Stake.t.sol` 的融合场景、等待期提升场景与 `testIncreasePromisedWaitingPhasesEmitsExactEvent`、`testIncreasePromisedWaitingPhasesToSameValueEmitsZeroDelta`
 - `core/test/Mint.t.sol` 的单元测试包括 `testGovernanceQueryMatchesMintAndBoost()`、`testBatchMustPreserveMemberOwner()`、`testBatchFailureRollsBackRewardsAndLaunchCounts()` 和 `testEmptyBatchHasNoSideEffects()`
 - 验收证据：测试日志显示融合前后状态变化、批量铸造的原子性
 
 **判定标准**：
 - 融合后目标资产只增不减
-- 等待期提升后治理权立即重算
+- 等待期提升后治理权立即重算；独立入口的等值请求是零增量写入（事件照发、当轮记录），不是无事件 no-op
 - 批量铸造任一 Round 失败则全部回滚
 
 ### 单向增加开放与代质押
