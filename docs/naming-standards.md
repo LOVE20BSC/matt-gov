@@ -229,7 +229,7 @@
 
 24KB 拆分用的根布局 struct 统一 `_layout`，禁止单字母 `s`；库函数的 storage 参数用 `self`（参数不带 `_`，`layout` 会触发 6335 未来关键字警告）。
 
-Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（`ACTION_TARGET_ADDRESS`、`STAKE_ADDRESS`、`SPLITS`），其余可变字段用 `lowerCamelCase`。
+部署后冻结的值与 Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（如 `ACTION_TARGET_ADDRESS`、`STAKE_ADDRESS`、`GROUP_ACTION_EXECUTOR_ADDRESS`），Layout 中的可变字段用 `lowerCamelCase`。
 
 ### 8.6 结构体类型
 

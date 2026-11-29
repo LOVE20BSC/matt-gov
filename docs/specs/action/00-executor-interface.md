@@ -16,7 +16,7 @@
   推导与守卫分层见 [阶段模型](02-phase-model.md)：轴库只做 `phase → round` 纯换算，不 import 错误接口；`joinRound` 由中立库 `ActionRoundAxis` 唯一定义，`ExecutorBase._joinRound()` 是它的单一实现点（非 `virtual`），类型轴只保留各自的 `verifyRound` / `mintRound`。
 
 **非通用部分**（各 Executor 自行定义）：
-- 构造函数与配置项 — LpExecutor / GroupActionExecutor 只收 ActionTarget（后者另收 splits），GroupServiceExecutor 只收 GroupActionExecutor（ActionTarget 从它反查）。每种 Executor 的创建配置结构体在各自接口中定义
+- 构造函数与配置项 — LpExecutor / GroupActionExecutor 只收 `actionTargetAddress`，GroupServiceExecutor 只收 GroupActionExecutor（ActionTarget 从它反查）。每种 Executor 的创建配置结构体在各自接口中定义
 - `join` — 参数因行动类型而异：
   - `ILpExecutor`: `join(tokenAddress, actionId, memberId, amount)`
   - `IGroupActionExecutor`: `join(tokenAddress, actionId, groupId, memberId, amount, providerId, verificationValues)` — 多了 `groupId` 与 `providerId`
@@ -85,7 +85,7 @@ Executor 不使用加密调用 `ActionTarget` 上同名的 `join`/`exit`：Actio
 ## 状态口径
 
 - `ActionTarget` 的构造注入必须先于任何 Executor 的部署与绑定完成：Executor 构造函数从 `ActionTarget` 读四个 immutable，构造期读到的绑定已在那笔部署交易内固化；顺序颠倒只表现为构造期解码失败。部署脚本在广播前复核 Mint 派生结果，部署后回读五个绑定。
-- 批量结算不设长度上限：gas 由调用方自付，区块 gas 是自然上界；逐元素可能触发外部铸币或转账，任一元素失败整笔回滚，不存在部分结算。
+- 批量成员结算以 4 项为协议上限：超过回滚 `TooManyMemberRewardActions(actual, 4)`；两个平行数组长度不一致回滚 `BatchLengthMismatch`；逐元素可能触发外部铸币或转账，任一元素失败整笔回滚，不存在部分结算。
 - 铸币窗口未开始（`mintRound == 0`）时，成员结算统一回滚 `RoundNotStarted(1, 0)`；`RoundAfterMintWindow` 只用于「已开始但已过窗」。读面 `currentMintRound()` 与写面同口径。
 
 ## 错误卷补记（2026-11，X-09）

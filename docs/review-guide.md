@@ -199,7 +199,7 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] 加入、追加、Provider 额度资产、部分撤回、退出的账本互不抵扣
 - [ ] Group Action 参与索引的加入、退出、归属计数在最后一个关系退出后归零
 - [ ] Round 历史的懒继承不会把退出状态错误继承
-- [ ] 验证者排名、分割线、批次游标和永久锁定规则可执行
+- [ ] 验证者每轮唯一当选（平票保留领先者）、批次游标和不可接管规则可执行
 - [ ] 验证不完整时行动激励为零，底层 Proposal 激励仍可独立处理
 - [ ] Service 只复用已完成验证的 Group Action，聚合范围和代币关系明确
 - [ ] Owner 结算读取链群的当轮参与快照，取消激活后仍可领取历史激励
@@ -278,7 +278,7 @@ LOVE20TKM/<repo>/<path>[#<function-or-symbol>]
 - [ ] 用户可控数组和集合有写入上限
 - [ ] 历史扫描、Proposal 聚合和索引清理有界
 - [ ] 批量接口记录最大成功规模和首次失败规模
-- [ ] 永久锁定、失联验证者和 forceClearJoinState 等不可逆取舍有运维说明
+- [ ] 单轮当选不可替换、失联验证者和 forceClearJoinState 等不可逆取舍有运维说明
 
 ## 八、问题分级与放行门槛
 
