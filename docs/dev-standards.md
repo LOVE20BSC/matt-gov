@@ -4,12 +4,13 @@
 
 ## 一、提交与推送
 
-- 消息一律英文，遵循 [Conventional Commits](https://www.conventionalcommits.org/)：`type(scope): description`。
-  - `type`：`feat` / `fix` / `refactor` / `test` / `docs` / `chore`。
+- 消息遵循 [Conventional Commits](https://www.conventionalcommits.org/)：`type(scope): description`。
+  - 语言：合约侧仓库（`core`、`action`、`group-chat`、`libs`、`tools`、`periphery`、`dex`、`compatibility`、`anvil`）一律英文；前端仓库（`interface-dev`、`interface-test`）允许中文。
+  - `type`：`feat` / `fix` / `refactor` / `test` / `docs` / `chore` / `ci` / `style` / `perf` / `build`。
   - `scope`：模块小写名（`mint`、`vote`、`phase`）。
-  - `description`：祈使句、首字母小写、不加句号。
+  - `description`：祈使句、首字母小写、不加句号。中文提交同类要求：祈使、不加句号。
   - 自生效后新提交适用；历史提交不改写。
-- 不用额外的样式提交、临时修复提交或 revert 提交污染历史；发现问题在对应提交完成前 amend。
+- 不用额外的样式提交、临时修复提交或 revert 提交污染历史；发现问题在对应提交完成前 amend。`style` 只用于无法并入其它改动的纯格式化；撤销自己的半成品用 amend，不用 `revert`。
 - 已纳入 Git 的文件保留路径连续性；路径变化用 `git mv`，不要删除后重建。
 - 文件同时有较大内容改动、导致 Git 无法按默认相似度识别重命名时：先单独提交只含 `git mv` 的重命名，再在下一提交改内容。该拆分只用于确有重命名识别需要的文件，不用于制造样式提交。
 - 推送前先 `git log origin/main..main` 确认将发布的提交范围——快进推送会把本地积压的提交一并发布。历史被重写过的分支用 `git push --force-with-lease=<ref>:<重新 fetch 得到的完整 SHA>`，不用裸 `--force`。
