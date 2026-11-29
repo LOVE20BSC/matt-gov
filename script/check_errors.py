@@ -336,7 +336,7 @@ def collect() -> tuple[list[dict], list[str], dict]:
 REQUIRED_BARE = REQUIRE  # require(...) is bare in this protocol; no reason strings are allowed
 
 
-def build_catalog(declarations: list[dict], reverts_by_repo: dict) -> dict:
+def build_catalog(declarations: list[dict]) -> dict:
     cache: dict[str, str] = {}
     groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for d in declarations:
@@ -398,7 +398,7 @@ def render_md(catalog: dict) -> str:
         lines.append(
             f'| {e["repo"]} | `{e["signature"]}` | `{e["selector"]}` | '
             + ", ".join(f"`{i}`" for i in e["interfaces"])
-            + f' | {e["declarations"]} |' 
+            + f' | {e["declarations"]} |'
         )
     lines.append("")
     lines.append(
@@ -422,43 +422,35 @@ def render_sites(declarations: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def catalog_without_revert_sites(catalog: dict) -> dict:
-    return {
-        **catalog,
-        "errors": [
-            {key: value for key, value in entry.items() if key != "revert_sites"}
-            for entry in catalog["errors"]
-        ],
-    }
-
-
-def check_catalog(catalog: dict, violations: list[str]) -> list[str]:
+def check_catalog(catalog: dict, violations: list[str]) -> None:
     for path in (JSON_PATH, MD_PATH):
         if not path.is_file():
             violations.append(f"{path.relative_to(ROOT)} is missing; run without --check to generate")
     if not JSON_PATH.is_file():
-        return []
+        return
 
     json_path = JSON_PATH.relative_to(ROOT)
     try:
         saved_catalog = json.loads(JSON_PATH.read_text())
     except (UnicodeDecodeError, json.JSONDecodeError):
         violations.append(f"{json_path} is invalid JSON; regenerate it")
-        return []
+        return
 
     saved_entries = saved_catalog.get("errors") if isinstance(saved_catalog, dict) else None
     if not isinstance(saved_entries, list) or any(not isinstance(entry, dict) for entry in saved_entries):
         violations.append(f"{json_path} has an invalid catalog structure; regenerate it")
-        return []
+        return
 
-    if catalog_without_revert_sites(saved_catalog) != catalog_without_revert_sites(catalog):
+    if any("revert_sites" in entry for entry in saved_entries):
+        violations.append(f"{json_path} still records revert sites; regenerate it")
+        return
+
+    if saved_catalog != catalog:
         violations.append(f"{json_path} has declaration or selector drift; regenerate it")
-        return []
+        return
 
     if MD_PATH.is_file() and MD_PATH.read_text() != render_md(saved_catalog):
         violations.append(f"{MD_PATH.relative_to(ROOT)} does not match {json_path}; regenerate both")
-
-    return []
 
 
 def main() -> int:
@@ -467,21 +459,18 @@ def main() -> int:
     parser.add_argument("--sites", action="store_true", help="print revert site locations (not committed)")
     args = parser.parse_args()
 
-    declarations, violations, reverts_by_repo = collect()
+    declarations, violations, _ = collect()
 
     if args.sites:
         print(render_sites(declarations), end="")
-        if not args.check:
-            return 1 if violations else 0
 
-    catalog = build_catalog(declarations, reverts_by_repo)
+    catalog = build_catalog(declarations)
     if any(entry["selector"] == "?" for entry in catalog["errors"]):
         violations.append("catalog contains unresolved selectors")
 
-    warnings = []
     if args.check:
-        warnings = check_catalog(catalog, violations)
-    else:
+        check_catalog(catalog, violations)
+    elif not args.sites:
         REGISTRY.mkdir(parents=True, exist_ok=True)
         JSON_PATH.write_text(json.dumps(catalog, indent=2, sort_keys=True) + "\n")
         MD_PATH.write_text(render_md(catalog))
@@ -493,8 +482,6 @@ def main() -> int:
           f'violations: {len(violations)}')
     for v in violations:
         print(f"  {v}")
-    for warning in warnings:
-        print(f"  warning: {warning}")
     return 1 if violations else 0
 
 
