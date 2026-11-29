@@ -29,7 +29,6 @@ class ErrorCatalogTest(unittest.TestCase):
                     "interfaces": ["IPhaseErrors"],
                     "files": ["core/src/interfaces/IPhase.sol"],
                     "declarations": 1,
-                    "revert_sites": ["core/src/Phase.sol:20", "core/src/Phase.sol:35"],
                 }
             ],
         }
@@ -41,16 +40,14 @@ class ErrorCatalogTest(unittest.TestCase):
         self.assertEqual(check_errors.check_catalog(self.catalog, violations), [])
         self.assertEqual(violations, [])
 
-    def test_moved_and_combined_revert_sites_only_warn(self):
-        current = copy.deepcopy(self.catalog)
-        current["errors"][0]["revert_sites"] = ["core/src/Phase.sol:28"]
+    def test_legacy_sites_in_saved_catalog_are_ignored(self):
+        saved = copy.deepcopy(self.catalog)
+        saved["errors"][0]["revert_sites"] = ["core/src/Phase.sol:99"]
+        self.json_path.write_text(json.dumps(saved))
 
         violations = []
-        warnings = check_errors.check_catalog(current, violations)
-
+        self.assertEqual(check_errors.check_catalog(self.catalog, violations), [])
         self.assertEqual(violations, [])
-        self.assertEqual(len(warnings), 1)
-        self.assertIn("1 catalog entries", warnings[0])
 
     def test_drift_in_signature_or_selector_fails(self):
         for field, value in (("signature", "RoundNotStarted(uint256)"), ("selector", "0x87654321")):

@@ -9,9 +9,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:737"
-      ],
       "selector": "0x2de9248d",
       "signature": "ActionMaxJoinAmountExceeded(uint256,uint256,uint256)"
     },
@@ -24,15 +21,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ExecutorBase.sol:134",
-        "action/src/GroupActionManager.sol:123",
-        "action/src/GroupActionRewards.sol:136",
-        "action/src/GroupActionVerify.sol:934",
-        "action/src/GroupServiceExecutor.sol:105",
-        "action/src/GroupServiceMemberRewards.sol:983",
-        "action/src/LpExecutor.sol:153"
-      ],
       "selector": "0x36c193ae",
       "signature": "ActionNotCreated(address,uint256)"
     },
@@ -45,9 +33,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:647"
-      ],
       "selector": "0x4757480b",
       "signature": "ActionTokenParentMismatch(address,address,address)"
     },
@@ -60,9 +45,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:493"
-      ],
       "selector": "0xca699de2",
       "signature": "AlreadyCreated(address,uint256)"
     },
@@ -75,9 +57,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:76"
-      ],
       "selector": "0x246d0493",
       "signature": "AlreadyInOtherGroup(uint256,uint256,uint256)"
     },
@@ -90,9 +69,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:108"
-      ],
       "selector": "0x8a8846f7",
       "signature": "AlreadyJoined(address,uint256,uint256)"
     },
@@ -105,9 +81,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:598"
-      ],
       "selector": "0x1020b409",
       "signature": "ApplicationOverdue(uint256,uint256)"
     },
@@ -120,9 +93,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:278"
-      ],
       "selector": "0xc3bdbd45",
       "signature": "ApplicationStillResponsible(uint256,uint256)"
     },
@@ -135,10 +105,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:240",
-        "action/src/GroupActionVerify.sol:594"
-      ],
       "selector": "0x4b5e5960",
       "signature": "ApplicationStopped(uint256)"
     },
@@ -151,9 +117,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ExecutorBase.sol:80"
-      ],
       "selector": "0x81b5b207",
       "signature": "BatchLengthMismatch(uint256,uint256)"
     },
@@ -166,9 +129,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:723"
-      ],
       "selector": "0x21bb7f42",
       "signature": "BelowMinJoinAmount(uint256,uint256)"
     },
@@ -181,9 +141,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:485"
-      ],
       "selector": "0xe72efb98",
       "signature": "CreationDataTooShort(uint256,uint256)"
     },
@@ -196,9 +153,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:173"
-      ],
       "selector": "0xb1f4faaf",
       "signature": "DeactivationLockedInActivatedRound(uint256,uint256)"
     },
@@ -211,10 +165,6 @@
         "IGroupActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:432",
-        "action/src/GroupActionVerify.sol:929"
-      ],
       "selector": "0x71a24cf3",
       "signature": "DescriptionTooLong(uint256,uint256)"
     },
@@ -227,10 +177,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:271",
-        "action/src/GroupServiceRecipients.sol:274"
-      ],
       "selector": "0x81281d08",
       "signature": "DistributionOverflow(uint256,uint256)"
     },
@@ -243,9 +189,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:265"
-      ],
       "selector": "0x1a494813",
       "signature": "DuplicateMemberId(uint256)"
     },
@@ -258,9 +201,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:386"
-      ],
       "selector": "0x55317718",
       "signature": "DuplicateVerificationKey(uint256,uint256)"
     },
@@ -273,9 +213,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:556"
-      ],
       "selector": "0x4042953c",
       "signature": "ExecutorHandshakeFailed(address)"
     },
@@ -288,9 +225,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:489"
-      ],
       "selector": "0xa6585817",
       "signature": "ExecutorNotContract(address)"
     },
@@ -303,9 +237,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:560"
-      ],
       "selector": "0x77523042",
       "signature": "ExecutorTargetMismatch(address,address)"
     },
@@ -318,9 +249,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:720"
-      ],
       "selector": "0xbf0861bd",
       "signature": "GroupAccountsFull(uint256,uint256,uint256)"
     },
@@ -333,9 +261,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:128"
-      ],
       "selector": "0xe36ee043",
       "signature": "GroupAlreadyActivated(uint256)"
     },
@@ -348,9 +273,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:731"
-      ],
       "selector": "0x5b3f94ec",
       "signature": "GroupCapacityExceeded(uint256,uint256,uint256)"
     },
@@ -363,9 +285,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:714"
-      ],
       "selector": "0xda731d54",
       "signature": "GroupMaxJoinAmountExceeded(uint256,uint256,uint256)"
     },
@@ -378,12 +297,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:376",
-        "action/src/GroupActionJoin.sol:707",
-        "action/src/GroupActionManager.sol:168",
-        "action/src/GroupActionManager.sol:220"
-      ],
       "selector": "0xd28fa9ad",
       "signature": "GroupNotActive(uint256)"
     },
@@ -398,10 +311,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:56",
-        "action/src/GroupServiceExecutor.sol:36"
-      ],
       "selector": "0xfeddf96a",
       "signature": "GroupNotExist(uint256)"
     },
@@ -414,9 +323,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:823"
-      ],
       "selector": "0xec3ddd72",
       "signature": "GroupVerificationAlreadyComplete(uint256,uint256)"
     },
@@ -429,10 +335,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:129",
-        "action/src/GroupActionJoin.sol:148"
-      ],
       "selector": "0x783aa4d5",
       "signature": "InexactJoinTokenTransfer(uint256,uint256)"
     },
@@ -445,9 +347,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:460"
-      ],
       "selector": "0xfc04f2b0",
       "signature": "InsufficientActivationMinGovRatio(uint256,uint256,uint256)"
     },
@@ -460,9 +359,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/LpExecutor.sol:163"
-      ],
       "selector": "0x39a246e7",
       "signature": "InsufficientGovRatio(uint256,uint256)"
     },
@@ -475,10 +371,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:818",
-        "action/src/GroupActionJoin.sol:903"
-      ],
       "selector": "0xca9ef3f9",
       "signature": "InsufficientProviderQuota(uint256,uint256,uint256)"
     },
@@ -491,9 +383,6 @@
         "IGroupActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:87"
-      ],
       "selector": "0x828ac3ed",
       "signature": "InvalidActivationMinGovRatio(uint256)"
     },
@@ -508,10 +397,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:631",
-        "action/src/LpExecutor.sol:101"
-      ],
       "selector": "0x4cfe97aa",
       "signature": "InvalidCreationDataEncoding()"
     },
@@ -526,10 +411,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:628",
-        "action/src/LpExecutor.sol:98"
-      ],
       "selector": "0xcae1c43e",
       "signature": "InvalidCreationDataLength(uint256,uint256)"
     },
@@ -542,9 +423,6 @@
         "IGroupActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionExecutor.sol:256"
-      ],
       "selector": "0xb1fbb483",
       "signature": "InvalidGroupActionCreationData(uint256)"
     },
@@ -557,10 +435,6 @@
         "IGroupActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:77",
-        "action/src/GroupActionManager.sol:81"
-      ],
       "selector": "0x214e6bbd",
       "signature": "InvalidJoinTokenAddress(address)"
     },
@@ -573,9 +447,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/LpExecutor.sol:109"
-      ],
       "selector": "0x17318f81",
       "signature": "InvalidJoinTokenFactory(address,address)"
     },
@@ -588,9 +459,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:428"
-      ],
       "selector": "0x24fbf4de",
       "signature": "InvalidMaxJoinAmount(uint256,uint256)"
     },
@@ -603,9 +471,6 @@
         "IGroupActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:84"
-      ],
       "selector": "0x1b42d872",
       "signature": "InvalidMaxJoinAmountRatio(uint256)"
     },
@@ -618,9 +483,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/LpExecutor.sol:112"
-      ],
       "selector": "0x30a418eb",
       "signature": "InvalidMinGovRatio(uint256)"
     },
@@ -633,9 +495,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:642"
-      ],
       "selector": "0x31486664",
       "signature": "InvalidProviderIncentiveRatio(uint256)"
     },
@@ -648,9 +507,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:639"
-      ],
       "selector": "0x790182dd",
       "signature": "InvalidRatioForPublicVerifier(uint256)"
     },
@@ -663,9 +519,6 @@
         "IGroupActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:90"
-      ],
       "selector": "0x85b55622",
       "signature": "InvalidVerifierPunishmentRatio(uint256)"
     },
@@ -678,9 +531,6 @@
         "IGroupActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:508"
-      ],
       "selector": "0x29a6cba7",
       "signature": "InvalidVoteDataLength(uint256,uint256)"
     },
@@ -693,9 +543,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:114"
-      ],
       "selector": "0x81013803",
       "signature": "JoinNotOpen(address,uint256,uint256,uint256)"
     },
@@ -708,13 +555,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionRewards.sol:153",
-        "action/src/GroupActionRewards.sol:164",
-        "action/src/GroupServiceMemberRewards.sol:1225",
-        "action/src/LpExecutor.sol:526",
-        "action/src/LpExecutor.sol:536"
-      ],
       "selector": "0x86b94627",
       "signature": "MemberRewardPoolEmpty(address,uint256)"
     },
@@ -727,14 +567,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionRewards.sol:167",
-        "action/src/GroupServiceMemberRewards.sol:344",
-        "action/src/GroupServiceMemberRewards.sol:497",
-        "action/src/GroupServiceMemberRewards.sol:580",
-        "action/src/GroupServiceMemberRewards.sol:923",
-        "action/src/LpExecutor.sol:548"
-      ],
       "selector": "0xd632d7c1",
       "signature": "MemberRewardRoundedToZero(address,uint256,uint256)"
     },
@@ -747,11 +579,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:238",
-        "action/src/GroupActionVerify.sol:275",
-        "action/src/GroupActionVerify.sol:512"
-      ],
       "selector": "0xcda5095d",
       "signature": "NoActiveApplication(uint256)"
     },
@@ -764,9 +591,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ExecutorBase.sol:42"
-      ],
       "selector": "0x67b7e647",
       "signature": "NotActionTarget(address)"
     },
@@ -781,10 +605,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:45",
-        "action/src/GroupServiceExecutor.sol:39"
-      ],
       "selector": "0x54a55079",
       "signature": "NotGroupOwner(uint256)"
     },
@@ -801,11 +621,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:224",
-        "action/src/GroupServiceExecutor.sol:608",
-        "action/src/LpExecutor.sol:248"
-      ],
       "selector": "0x847d1a6f",
       "signature": "NotJoined(address,uint256,uint256)"
     },
@@ -820,12 +635,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:86",
-        "action/src/ExecutorBase.sol:35",
-        "action/src/GroupActionJoin.sol:35",
-        "action/src/GroupActionVerify.sol:74"
-      ],
       "selector": "0x33393244",
       "signature": "NotMemberOwner(uint256)"
     },
@@ -838,9 +647,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:72"
-      ],
       "selector": "0x3c7708ea",
       "signature": "NotSubmit(address)"
     },
@@ -853,9 +659,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:79"
-      ],
       "selector": "0x20edde6a",
       "signature": "NotVote(address)"
     },
@@ -868,9 +671,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:798"
-      ],
       "selector": "0xaafa066e",
       "signature": "OriginScoresEmpty()"
     },
@@ -883,9 +683,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:259"
-      ],
       "selector": "0x82bbc7fd",
       "signature": "ProposalNotVoted(address,uint256)"
     },
@@ -898,9 +695,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceMemberRewards.sol:891"
-      ],
       "selector": "0xdd14d516",
       "signature": "ProviderRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)"
     },
@@ -913,9 +707,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:369"
-      ],
       "selector": "0x4a0b0bf7",
       "signature": "QuotaArrayLengthMismatch(uint256,uint256)"
     },
@@ -928,9 +719,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:386"
-      ],
       "selector": "0x3791977c",
       "signature": "QuotaMemberIsProvider(uint256)"
     },
@@ -943,9 +731,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:494"
-      ],
       "selector": "0x6ce01173",
       "signature": "QuotaNotGranted(uint256,uint256,uint256)"
     },
@@ -958,9 +743,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:203"
-      ],
       "selector": "0x95b29597",
       "signature": "ReapplicationInStoppedRound(uint256)"
     },
@@ -973,9 +755,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:166"
-      ],
       "selector": "0x9fd60e16",
       "signature": "RecipientActionsLimitExceeded(address,uint256,uint256,uint256)"
     },
@@ -988,9 +767,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:242"
-      ],
       "selector": "0xaae80407",
       "signature": "RecipientArrayLengthMismatch(uint256,uint256,uint256)"
     },
@@ -1003,9 +779,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:254"
-      ],
       "selector": "0x6f819480",
       "signature": "RecipientIsGroupId(uint256,uint256)"
     },
@@ -1018,9 +791,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceMemberRewards.sol:858"
-      ],
       "selector": "0x0b8ddaf5",
       "signature": "RecipientRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)"
     },
@@ -1033,9 +803,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:261"
-      ],
       "selector": "0x56fa372b",
       "signature": "RemarkTooLong(uint256,uint256,uint256)"
     },
@@ -1048,11 +815,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ExecutorBase.sol:147",
-        "action/src/GroupActionRewards.sol:142",
-        "action/src/GroupServiceMemberRewards.sol:1241"
-      ],
       "selector": "0xf41a3e9f",
       "signature": "RewardAlreadyMinted(address,uint256,uint256,uint256)"
     },
@@ -1065,9 +827,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:712"
-      ],
       "selector": "0xe91d3a16",
       "signature": "RewardArraysLengthMismatch(uint256,uint256)"
     },
@@ -1080,11 +839,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ExecutorBase.sol:144",
-        "action/src/GroupActionRewards.sol:140",
-        "action/src/GroupServiceMemberRewards.sol:996"
-      ],
       "selector": "0x45297019",
       "signature": "RoundAfterMintWindow(uint256,uint256)"
     },
@@ -1097,11 +851,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ExecutorBase.sol:137",
-        "action/src/GroupActionRewards.sol:137",
-        "action/src/GroupServiceMemberRewards.sol:986"
-      ],
       "selector": "0x1edd1ded",
       "signature": "RoundBeforeActionCreated(uint256,uint256)"
     },
@@ -1116,18 +865,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionRoundAxis.sol:17",
-        "action/src/ActionTarget.sol:439",
-        "action/src/ExecutorBase.sol:106",
-        "action/src/ExecutorBase.sol:118",
-        "action/src/ExecutorBase.sol:141",
-        "action/src/ExecutorBase.sol:157",
-        "action/src/GroupActionRewards.sol:139",
-        "action/src/GroupActionRoundAxis.sol:18",
-        "action/src/GroupActionVerify.sol:925",
-        "action/src/GroupServiceMemberRewards.sol:995"
-      ],
       "selector": "0xea74f32b",
       "signature": "RoundNotStarted(uint256,uint256)"
     },
@@ -1140,9 +877,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:829"
-      ],
       "selector": "0xc6f0561d",
       "signature": "ScoreCountExceeded(uint256,uint256,uint256)"
     },
@@ -1155,9 +889,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:807"
-      ],
       "selector": "0x743bbb84",
       "signature": "ScoreLimitExceeded(uint256,uint256,uint256)"
     },
@@ -1170,9 +901,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:826"
-      ],
       "selector": "0xdadbe49c",
       "signature": "StartIndexMismatch(uint256,uint256)"
     },
@@ -1185,9 +913,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ExecutorBase.sol:83"
-      ],
       "selector": "0xf14f9af4",
       "signature": "TooManyMemberRewardActions(uint256,uint256)"
     },
@@ -1200,9 +925,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:247"
-      ],
       "selector": "0x3971ddf8",
       "signature": "TooManyRecipients(uint256,uint256)"
     },
@@ -1215,9 +937,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:714"
-      ],
       "selector": "0xd4950650",
       "signature": "TooManyRewards(uint256,uint256)"
     },
@@ -1230,9 +949,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:360"
-      ],
       "selector": "0x60eec811",
       "signature": "TooManyVerificationEntries(uint256,uint256)"
     },
@@ -1245,9 +961,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:783"
-      ],
       "selector": "0x4097cdca",
       "signature": "TooManyVerificationValues(uint256,uint256)"
     },
@@ -1260,9 +973,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:65"
-      ],
       "selector": "0x89d3c18e",
       "signature": "UnauthorizedExecutor(address,uint256)"
     },
@@ -1275,9 +985,6 @@
         "IActionTargetErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/ActionTarget.sol:570"
-      ],
       "selector": "0x283a3095",
       "signature": "UnboundProposal(address,uint256)"
     },
@@ -1292,10 +999,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:677",
-        "action/src/LpExecutor.sol:139"
-      ],
       "selector": "0xfad300e6",
       "signature": "UnexpectedVoteData()"
     },
@@ -1308,9 +1011,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:149"
-      ],
       "selector": "0x6ea46b42",
       "signature": "UnknownSourceAction(address,uint256)"
     },
@@ -1323,9 +1023,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:801"
-      ],
       "selector": "0x3b91a8c8",
       "signature": "VerificationBatchTooLarge(uint256,uint256)"
     },
@@ -1338,9 +1035,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:379"
-      ],
       "selector": "0xb9e185d5",
       "signature": "VerificationDescriptionTooLong(uint256,uint256,uint256)"
     },
@@ -1353,10 +1047,6 @@
         "IGroupActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:788",
-        "action/src/GroupActionManager.sol:357"
-      ],
       "selector": "0xe5b734dc",
       "signature": "VerificationInfoLengthMismatch(uint256,uint256)"
     },
@@ -1369,9 +1059,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:368"
-      ],
       "selector": "0x018dba2b",
       "signature": "VerificationKeyEmpty(uint256)"
     },
@@ -1384,9 +1071,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:372"
-      ],
       "selector": "0xcbe7d4ac",
       "signature": "VerificationKeyTooLong(uint256,uint256,uint256)"
     },
@@ -1399,9 +1083,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:794"
-      ],
       "selector": "0x762fe301",
       "signature": "VerificationValueTooLong(uint256,uint256,uint256)"
     },
@@ -1414,9 +1095,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:732"
-      ],
       "selector": "0x068d9c34",
       "signature": "VerifierNotElected(uint256,uint256)"
     },
@@ -1431,10 +1109,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:168",
-        "action/src/LpExecutor.sol:208"
-      ],
       "selector": "0xbffdd230",
       "signature": "WithdrawAmountExceeded(uint256,uint256)"
     },
@@ -1447,9 +1121,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceExecutor.sol:636"
-      ],
       "selector": "0x95bf90a9",
       "signature": "ZeroActionTokenAddress()"
     },
@@ -1462,9 +1133,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/LpExecutor.sol:546"
-      ],
       "selector": "0xcf075bed",
       "signature": "ZeroEffectiveJoinAmount(address,uint256,uint256)"
     },
@@ -1477,9 +1145,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionRewards.sol:156"
-      ],
       "selector": "0xd4553417",
       "signature": "ZeroFinalScore(address,uint256,uint256)"
     },
@@ -1492,12 +1157,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:206",
-        "action/src/GroupActionJoin.sol:372",
-        "action/src/GroupActionJoin.sol:423",
-        "action/src/GroupActionJoin.sol:70"
-      ],
       "selector": "0x32002782",
       "signature": "ZeroGroupId()"
     },
@@ -1512,10 +1171,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:74",
-        "action/src/LpExecutor.sol:106"
-      ],
       "selector": "0x8a1b296f",
       "signature": "ZeroJoinTokenAddress()"
     },
@@ -1528,9 +1183,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:425"
-      ],
       "selector": "0x155083e4",
       "signature": "ZeroMinJoinAmount()"
     },
@@ -1543,9 +1195,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceMemberRewards.sol:578"
-      ],
       "selector": "0xed5fd4bb",
       "signature": "ZeroOwnerRewardRemaining(uint256)"
     },
@@ -1560,12 +1209,6 @@
         "ILpExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:162",
-        "action/src/GroupActionJoin.sol:67",
-        "action/src/LpExecutor.sol:150",
-        "action/src/LpExecutor.sol:202"
-      ],
       "selector": "0x4ae8f898",
       "signature": "ZeroParticipationAmount()"
     },
@@ -1578,9 +1221,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceMemberRewards.sol:909"
-      ],
       "selector": "0x0b279307",
       "signature": "ZeroProviderReward(uint256,uint256,uint256)"
     },
@@ -1593,10 +1233,6 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionJoin.sol:203",
-        "action/src/GroupActionJoin.sol:389"
-      ],
       "selector": "0xb88ef067",
       "signature": "ZeroQuotaAmount(uint256)"
     },
@@ -1609,9 +1245,6 @@
         "IGroupRecipientsErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceRecipients.sol:257"
-      ],
       "selector": "0x4a3b43a3",
       "signature": "ZeroRecipientRatio(uint256)"
     },
@@ -1624,9 +1257,6 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceMemberRewards.sol:876"
-      ],
       "selector": "0x5dbe632a",
       "signature": "ZeroRecipientReward(uint256,uint256,uint256)"
     },
@@ -1639,11 +1269,6 @@
         "IActionExecutorErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupServiceMemberRewards.sol:1235",
-        "action/src/GroupServiceMemberRewards.sol:499",
-        "action/src/GroupServiceMemberRewards.sol:921"
-      ],
       "selector": "0x7a448f07",
       "signature": "ZeroRewardWeight(address,uint256,uint256)"
     },
@@ -1656,9 +1281,6 @@
         "IGroupActionManagerErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionManager.sol:454"
-      ],
       "selector": "0xff732877",
       "signature": "ZeroTotalGovPower(address)"
     },
@@ -1671,9 +1293,6 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "revert_sites": [
-        "action/src/GroupActionVerify.sol:937"
-      ],
       "selector": "0x113ea934",
       "signature": "ZeroVerifierGovPower(address,uint256)"
     },
@@ -1686,9 +1305,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:108"
-      ],
       "selector": "0x3349f079",
       "signature": "AirdropAlreadyClaimed(address,address)"
     },
@@ -1701,10 +1317,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:442",
-        "core/src/Stake.sol:669"
-      ],
       "selector": "0x837ed964",
       "signature": "BoostCapExceeded(address,uint256,uint256,uint256)"
     },
@@ -1717,9 +1329,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:292"
-      ],
       "selector": "0x5816a336",
       "signature": "CallbackTargetNotContract(address)"
     },
@@ -1732,9 +1341,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:249"
-      ],
       "selector": "0x4e25c8d7",
       "signature": "ClaimDelayRoundsExceeded(uint256,uint256)"
     },
@@ -1747,9 +1353,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:104"
-      ],
       "selector": "0xff978a22",
       "signature": "ClaimRoundNotReached(address,uint256,uint256)"
     },
@@ -1762,9 +1365,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:287"
-      ],
       "selector": "0x30240586",
       "signature": "CreationDataTooLarge(uint256,uint256)"
     },
@@ -1777,9 +1377,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:198"
-      ],
       "selector": "0xbc3088ef",
       "signature": "DeadlineExpired(uint256)"
     },
@@ -1792,9 +1389,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:284"
-      ],
       "selector": "0x8be47d4d",
       "signature": "DetailsTooLong(uint256,uint256)"
     },
@@ -1807,9 +1401,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:321"
-      ],
       "selector": "0x7c7610b0",
       "signature": "DistributorNotContract(address)"
     },
@@ -1822,10 +1413,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:328",
-        "core/src/Stake.sol:428"
-      ],
       "selector": "0x490ef536",
       "signature": "GovPowerUsed(address,uint256,uint256)"
     },
@@ -1838,14 +1425,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:1148",
-        "core/src/Stake.sol:1150",
-        "core/src/Stake.sol:1244",
-        "core/src/Stake.sol:1246",
-        "core/src/Stake.sol:940",
-        "core/src/Stake.sol:947"
-      ],
       "selector": "0xc1a4db95",
       "signature": "InexactTokenTransfer(address,uint256,uint256)"
     },
@@ -1858,9 +1437,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:104"
-      ],
       "selector": "0x05a013db",
       "signature": "InsufficientGovPower(address,uint256,uint256,uint256)"
     },
@@ -1873,10 +1449,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:108",
-        "core/src/Launch.sol:169"
-      ],
       "selector": "0x750e6e06",
       "signature": "InsufficientLaunchCount(uint256,uint256,uint256)"
     },
@@ -1889,9 +1461,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:86"
-      ],
       "selector": "0xecd41092",
       "signature": "InvalidDistributorDataLength(uint256,uint256)"
     },
@@ -1904,9 +1473,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:680"
-      ],
       "selector": "0x50a046ad",
       "signature": "InvalidPromisedWaitingPhases(uint256,uint256,uint256)"
     },
@@ -1919,10 +1485,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:112",
-        "core/src/distributor/AirdropDistributor.sol:115"
-      ],
       "selector": "0x09bde339",
       "signature": "InvalidProof()"
     },
@@ -1935,9 +1497,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:277"
-      ],
       "selector": "0x7e279c58",
       "signature": "InvalidTokenSymbolCharacters()"
     },
@@ -1950,9 +1509,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:276"
-      ],
       "selector": "0x18a4669e",
       "signature": "InvalidTokenSymbolLength(uint256,uint256)"
     },
@@ -1965,9 +1521,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:195"
-      ],
       "selector": "0x9affae33",
       "signature": "LaunchCountLimitExceeded(address,uint256,uint256)"
     },
@@ -1980,9 +1533,6 @@
         "ILOVE20TokenErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/LOVE20Token.sol:23"
-      ],
       "selector": "0xdce94538",
       "signature": "MaxSupplyBelowInitialSupply(uint256,uint256)"
     },
@@ -1995,9 +1545,6 @@
         "ILOVE20TokenErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/LOVE20Token.sol:43"
-      ],
       "selector": "0xea058246",
       "signature": "MaxSupplyExceeded(uint256,uint256)"
     },
@@ -2010,9 +1557,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:342"
-      ],
       "selector": "0xc3487d0d",
       "signature": "MemberAlreadySubmitted(address,uint256,uint256)"
     },
@@ -2025,9 +1569,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:488"
-      ],
       "selector": "0x8fde7ba3",
       "signature": "MemberHasNoVote(address,uint256,uint256)"
     },
@@ -2040,9 +1581,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:481"
-      ],
       "selector": "0xc157061f",
       "signature": "MemberRewardAlreadyMinted(address,uint256,uint256)"
     },
@@ -2055,9 +1593,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:491"
-      ],
       "selector": "0x86b94627",
       "signature": "MemberRewardPoolEmpty(address,uint256)"
     },
@@ -2070,9 +1605,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:493"
-      ],
       "selector": "0xd632d7c1",
       "signature": "MemberRewardRoundedToZero(address,uint256,uint256)"
     },
@@ -2085,9 +1617,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:432"
-      ],
       "selector": "0x682d0d2e",
       "signature": "MergeWaitingPeriodNotElapsed(uint256,uint256)"
     },
@@ -2100,9 +1629,6 @@
         "IMemberNFTErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/MemberNFT.sol:194"
-      ],
       "selector": "0x2350ee53",
       "signature": "NameAlreadyExists(uint256)"
     },
@@ -2115,9 +1641,6 @@
         "IMemberNFTErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/MemberNFT.sol:187"
-      ],
       "selector": "0x1ff3ed9d",
       "signature": "NameEmpty()"
     },
@@ -2130,9 +1653,6 @@
         "IMemberNFTErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/MemberNFT.sol:189"
-      ],
       "selector": "0x9954195a",
       "signature": "NameInvalidCharacters()"
     },
@@ -2145,9 +1665,6 @@
         "IMemberNFTErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/MemberNFT.sol:188"
-      ],
       "selector": "0x243cf1c9",
       "signature": "NameTooLong(uint256,uint256)"
     },
@@ -2160,9 +1677,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:703"
-      ],
       "selector": "0x42b29552",
       "signature": "NoStakedLiquidity(address,uint256)"
     },
@@ -2175,9 +1689,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:47"
-      ],
       "selector": "0x78654bfe",
       "signature": "NotLaunchContract(address)"
     },
@@ -2198,13 +1709,6 @@
         "IVoteErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:36",
-        "core/src/Mint.sol:277",
-        "core/src/Stake.sol:191",
-        "core/src/Submit.sol:110",
-        "core/src/Vote.sol:68"
-      ],
       "selector": "0x33393244",
       "signature": "NotMemberOwner(uint256)"
     },
@@ -2217,9 +1721,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:31"
-      ],
       "selector": "0x3ab9a846",
       "signature": "NotMintContract(address)"
     },
@@ -2232,9 +1733,6 @@
         "ILOVE20TokenErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/LOVE20Token.sol:37"
-      ],
       "selector": "0x361c31f2",
       "signature": "NotMinter(address)"
     },
@@ -2247,9 +1745,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:214"
-      ],
       "selector": "0xc157502b",
       "signature": "NotProposalTarget(address,address)"
     },
@@ -2262,10 +1757,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:54",
-        "core/src/distributor/AirdropDistributor.sol:57"
-      ],
       "selector": "0x52ed8447",
       "signature": "NotSnapshotUriUpdater(address,uint256)"
     },
@@ -2278,9 +1769,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:103"
-      ],
       "selector": "0x2d4ffecc",
       "signature": "NotVoteContract(address)"
     },
@@ -2293,9 +1781,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:264"
-      ],
       "selector": "0x90fa4b05",
       "signature": "PairCreationFailed(address)"
     },
@@ -2308,9 +1793,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:737"
-      ],
       "selector": "0xeabd8816",
       "signature": "PairMissing(address)"
     },
@@ -2323,9 +1805,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:104"
-      ],
       "selector": "0x7201021d",
       "signature": "ParentTokenNotRegistered(address)"
     },
@@ -2338,11 +1817,6 @@
         "IPhaseErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Phase.sol:55",
-        "core/src/Phase.sol:64",
-        "core/src/Phase.sol:95"
-      ],
       "selector": "0xf2469089",
       "signature": "PhaseNotStarted()"
     },
@@ -2355,10 +1829,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:304",
-        "core/src/Stake.sol:718"
-      ],
       "selector": "0x80336ded",
       "signature": "PromisedWaitingPhasesDecreased(uint256,uint256)"
     },
@@ -2371,9 +1841,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:715"
-      ],
       "selector": "0xf2be37f2",
       "signature": "PromisedWaitingPhasesRewritten(address,uint256,uint256,uint256)"
     },
@@ -2386,9 +1853,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:146"
-      ],
       "selector": "0x9dcaa584",
       "signature": "ProposalAlreadySubmitted(address,uint256,uint256)"
     },
@@ -2401,9 +1865,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:245"
-      ],
       "selector": "0xbdf55b4f",
       "signature": "ProposalBelowThreshold(address,uint256,uint256,uint256,uint256)"
     },
@@ -2416,9 +1877,6 @@
         "IVoteErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Vote.sol:81"
-      ],
       "selector": "0x46b9908e",
       "signature": "ProposalIdsEmpty()"
     },
@@ -2431,9 +1889,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:330"
-      ],
       "selector": "0x8e1a32af",
       "signature": "ProposalNotFound(address,uint256)"
     },
@@ -2446,9 +1901,6 @@
         "IVoteErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Vote.sol:259"
-      ],
       "selector": "0x354f9b03",
       "signature": "ProposalNotSubmitted(address,uint256,uint256)"
     },
@@ -2461,9 +1913,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:248"
-      ],
       "selector": "0x11b384c6",
       "signature": "ProposalPoolEmpty(address,uint256)"
     },
@@ -2476,9 +1925,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:236"
-      ],
       "selector": "0x9e185f69",
       "signature": "ProposalRewardAlreadyBurned(address,uint256,uint256)"
     },
@@ -2491,10 +1937,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:161",
-        "core/src/Mint.sol:233"
-      ],
       "selector": "0xece01b78",
       "signature": "ProposalRewardAlreadyMinted(address,uint256,uint256)"
     },
@@ -2507,9 +1949,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:252"
-      ],
       "selector": "0xf6f9f8c8",
       "signature": "ProposalRewardRoundedToZero(address,uint256,uint256)"
     },
@@ -2522,9 +1961,6 @@
         "IVoteErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Vote.sol:84"
-      ],
       "selector": "0xc1eadb2b",
       "signature": "ProposalVoteAmountsLengthMismatch(uint256,uint256)"
     },
@@ -2537,9 +1973,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:162"
-      ],
       "selector": "0x1444ba17",
       "signature": "ProtocolFeeRatioNotBelowLpRatio(uint256,uint256)"
     },
@@ -2552,9 +1985,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:109"
-      ],
       "selector": "0x1b1fc95c",
       "signature": "RoundNotCurrent(uint256,uint256)"
     },
@@ -2567,9 +1997,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:148"
-      ],
       "selector": "0x652d87c5",
       "signature": "RoundNotEnded(uint256)"
     },
@@ -2582,9 +2009,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:629"
-      ],
       "selector": "0xea74f32b",
       "signature": "RoundNotStarted(uint256,uint256)"
     },
@@ -2597,9 +2021,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:113"
-      ],
       "selector": "0x079c232c",
       "signature": "ShareExceedsRemaining(uint256,uint256)"
     },
@@ -2612,9 +2033,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:145"
-      ],
       "selector": "0xdd461fc3",
       "signature": "SnapshotUriEmpty()"
     },
@@ -2627,9 +2045,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:146"
-      ],
       "selector": "0xf2f9c2c9",
       "signature": "SnapshotUriTooLong(uint256,uint256)"
     },
@@ -2644,10 +2059,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:158",
-        "core/src/Stake.sol:414"
-      ],
       "selector": "0xbbef66e9",
       "signature": "SourceEqualsTarget(uint256)"
     },
@@ -2660,9 +2071,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:675"
-      ],
       "selector": "0xcd329a46",
       "signature": "StakeNotStarted()"
     },
@@ -2675,9 +2083,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:344"
-      ],
       "selector": "0x0fe6aa6e",
       "signature": "SubmitRoundFull(address,uint256,uint256)"
     },
@@ -2690,9 +2095,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:165"
-      ],
       "selector": "0x8a727c00",
       "signature": "SwapFeeRatiosConsumeTheWholeAmount(uint256,uint256)"
     },
@@ -2705,9 +2107,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:753"
-      ],
       "selector": "0xe393d50b",
       "signature": "TargetPromisedWaitingPhasesTooShort(uint256,uint256)"
     },
@@ -2720,9 +2119,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:280"
-      ],
       "selector": "0x5d0ff12d",
       "signature": "TitleEmpty()"
     },
@@ -2735,9 +2131,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:281"
-      ],
       "selector": "0x83dc6558",
       "signature": "TitleTooLong(uint256,uint256)"
     },
@@ -2750,9 +2143,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:246"
-      ],
       "selector": "0x54d67cef",
       "signature": "TokenAlreadyConfigured(address)"
     },
@@ -2765,9 +2155,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:246"
-      ],
       "selector": "0x0d7673b5",
       "signature": "TokenNameEmpty()"
     },
@@ -2780,9 +2167,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:247"
-      ],
       "selector": "0x312f5772",
       "signature": "TokenNameTooLong(uint256,uint256)"
     },
@@ -2795,10 +2179,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:52",
-        "core/src/distributor/AirdropDistributor.sol:99"
-      ],
       "selector": "0xa5be5e0f",
       "signature": "TokenNotConfigured(address)"
     },
@@ -2815,13 +2195,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:163",
-        "core/src/Launch.sol:191",
-        "core/src/Mint.sol:110",
-        "core/src/Mint.sol:144",
-        "core/src/Stake.sol:687"
-      ],
       "selector": "0xddef98d7",
       "signature": "TokenNotRegistered(address)"
     },
@@ -2834,9 +2207,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:124"
-      ],
       "selector": "0x98f23aa3",
       "signature": "TokenSymbolAlreadyExists(bytes32)"
     },
@@ -2849,9 +2219,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:250"
-      ],
       "selector": "0xf09ce013",
       "signature": "TokenSymbolEmpty()"
     },
@@ -2864,9 +2231,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:251"
-      ],
       "selector": "0xb77a560d",
       "signature": "TokenSymbolTooLong(uint256,uint256)"
     },
@@ -2879,9 +2243,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:370"
-      ],
       "selector": "0x39cb81ec",
       "signature": "UnlockRoundNotReached(uint256,uint256)"
     },
@@ -2894,9 +2255,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:695"
-      ],
       "selector": "0xe8e88f47",
       "signature": "UnstakeAlreadyRequested(address,uint256)"
     },
@@ -2909,9 +2267,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:362"
-      ],
       "selector": "0x44357cd8",
       "signature": "UnstakeNotRequested(address,uint256)"
     },
@@ -2924,9 +2279,6 @@
         "IVoteErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Vote.sol:87"
-      ],
       "selector": "0x1b25029d",
       "signature": "VoteDataLengthMismatch(uint256,uint256)"
     },
@@ -2939,9 +2291,6 @@
         "IVoteErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Vote.sol:283"
-      ],
       "selector": "0xb60c38d3",
       "signature": "VoteLimitExceeded(address,uint256,uint256,uint256,uint256)"
     },
@@ -2954,9 +2303,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:254"
-      ],
       "selector": "0xbbaa8875",
       "signature": "ZeroBoostAmount()"
     },
@@ -2969,10 +2315,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Launch.sol:160",
-        "core/src/Launch.sol:190"
-      ],
       "selector": "0x047b9cec",
       "signature": "ZeroCount()"
     },
@@ -2987,10 +2329,6 @@
         "ILaunchErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/LOVE20Token.sol:24",
-        "core/src/Launch.sol:100"
-      ],
       "selector": "0x71702079",
       "signature": "ZeroDistributorAddress()"
     },
@@ -3003,9 +2341,6 @@
         "IVoteErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Vote.sol:92"
-      ],
       "selector": "0xf497ff62",
       "signature": "ZeroGovPower(address,uint256)"
     },
@@ -3018,9 +2353,6 @@
         "ILOVE20TokenErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/LOVE20Token.sol:22"
-      ],
       "selector": "0x9243dc6c",
       "signature": "ZeroInitialSupply()"
     },
@@ -3033,9 +2365,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:951"
-      ],
       "selector": "0xf4791324",
       "signature": "ZeroLiquidityMinted()"
     },
@@ -3048,9 +2377,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:160"
-      ],
       "selector": "0x7d3a91cd",
       "signature": "ZeroLpFeeRatio()"
     },
@@ -3063,9 +2389,6 @@
         "IAirdropDistributorErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/distributor/AirdropDistributor.sol:247"
-      ],
       "selector": "0x9266ee62",
       "signature": "ZeroMerkleRoot()"
     },
@@ -3078,9 +2401,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:221"
-      ],
       "selector": "0xe6e1b13a",
       "signature": "ZeroParentTokenAmount()"
     },
@@ -3093,10 +2413,6 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Mint.sol:226",
-        "core/src/Mint.sol:475"
-      ],
       "selector": "0xceef9857",
       "signature": "ZeroRecipientAddress()"
     },
@@ -3109,9 +2425,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:290"
-      ],
       "selector": "0xeaf673fd",
       "signature": "ZeroTargetAddress()"
     },
@@ -3124,9 +2437,6 @@
         "IStakeErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Stake.sol:220"
-      ],
       "selector": "0x82c4a8c9",
       "signature": "ZeroTokenAmount()"
     },
@@ -3139,9 +2449,6 @@
         "ISubmitErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Submit.sol:101"
-      ],
       "selector": "0xff732877",
       "signature": "ZeroTotalGovPower(address)"
     },
@@ -3154,9 +2461,6 @@
         "IVoteErrors"
       ],
       "repo": "core",
-      "revert_sites": [
-        "core/src/Vote.sol:251"
-      ],
       "selector": "0x0164ed89",
       "signature": "ZeroVoteAmount(address,uint256,uint256)"
     },
@@ -3169,10 +2473,6 @@
         "ITokenActionScopeManagerBaseErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/managers/TokenActionScopeManagerBase.sol:137",
-        "group-chat/src/managers/TokenActionScopeManagerBase.sol:140"
-      ],
       "selector": "0x9c0f73f0",
       "signature": "ActionNotExist(address,uint256)"
     },
@@ -3185,9 +2485,6 @@
         "IGroupAdminErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupAdmin.sol:168"
-      ],
       "selector": "0x2ffd6226",
       "signature": "AdminIdsLimitExceeded(uint256,uint256,uint256)"
     },
@@ -3200,9 +2497,6 @@
         "IManagerBaseErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/managers/ManagerBase.sol:104"
-      ],
       "selector": "0xcd0d3eb5",
       "signature": "AlreadyManaged(uint256)"
     },
@@ -3215,9 +2509,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:764"
-      ],
       "selector": "0x8b4c2330",
       "signature": "BanRejected(uint256,uint256,address)"
     },
@@ -3230,9 +2521,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:770"
-      ],
       "selector": "0x0200c8c5",
       "signature": "BanSourceFailed(uint256,address)"
     },
@@ -3245,11 +2533,6 @@
         "IGovVotedBanSourceErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:356",
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:368",
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:376"
-      ],
       "selector": "0x76befc7f",
       "signature": "BanVoteWeightSourceUnavailable(uint256,address)"
     },
@@ -3262,9 +2545,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:126"
-      ],
       "selector": "0x7dd7c968",
       "signature": "ChatAlreadyActivated(uint256)"
     },
@@ -3277,9 +2557,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:701"
-      ],
       "selector": "0xba67ced4",
       "signature": "ChatNotActivated(uint256)"
     },
@@ -3292,9 +2569,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:238"
-      ],
       "selector": "0x85a5c617",
       "signature": "ContentEmpty()"
     },
@@ -3307,9 +2581,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:241"
-      ],
       "selector": "0x9f588bb4",
       "signature": "ContentTooLong(uint256,uint256)"
     },
@@ -3328,12 +2599,6 @@
         "IGroupMemberErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupAdmin.sol:144",
-        "group-chat/src/GroupChat.sol:845",
-        "group-chat/src/GroupChatBanList.sol:113",
-        "group-chat/src/GroupMember.sol:76"
-      ],
       "selector": "0x1a494813",
       "signature": "DuplicateMemberId(uint256)"
     },
@@ -3354,13 +2619,6 @@
         "IGroupMemberErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupAdmin.sol:198",
-        "group-chat/src/GroupChat.sol:817",
-        "group-chat/src/GroupChatBanList.sol:149",
-        "group-chat/src/GroupMember.sol:95",
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:353"
-      ],
       "selector": "0xfeddf96a",
       "signature": "GroupNotExist(uint256)"
     },
@@ -3373,9 +2631,6 @@
         "IManagerBaseErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/managers/ManagerBase.sol:141"
-      ],
       "selector": "0x4a6464df",
       "signature": "ManagerGroupNameUnavailable()"
     },
@@ -3388,9 +2643,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:712"
-      ],
       "selector": "0x340c79cd",
       "signature": "MentionAllUnauthorized(uint256,uint256)"
     },
@@ -3403,9 +2655,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:384"
-      ],
       "selector": "0xf90c4bc6",
       "signature": "MessageNotFound(uint256,uint256)"
     },
@@ -3424,12 +2673,6 @@
         "IGroupMemberErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupAdmin.sol:190",
-        "group-chat/src/GroupChat.sol:110",
-        "group-chat/src/GroupChatBanList.sol:152",
-        "group-chat/src/GroupMember.sol:98"
-      ],
       "selector": "0x20e5d297",
       "signature": "NotGroupOperator(uint256,uint256)"
     },
@@ -3442,9 +2685,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:99"
-      ],
       "selector": "0x54a55079",
       "signature": "NotGroupOwner(uint256)"
     },
@@ -3459,10 +2699,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:92",
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:166"
-      ],
       "selector": "0x33393244",
       "signature": "NotMemberOwner(uint256)"
     },
@@ -3475,9 +2711,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:829"
-      ],
       "selector": "0x54752274",
       "signature": "PluginNotContract(address)"
     },
@@ -3490,9 +2723,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:234"
-      ],
       "selector": "0x27dcd12b",
       "signature": "PostingNotAllowed(uint256)"
     },
@@ -3505,9 +2735,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:948"
-      ],
       "selector": "0xaeb2440f",
       "signature": "QuotedMessageNotFound(uint256,uint256)"
     },
@@ -3520,9 +2747,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:83"
-      ],
       "selector": "0xed3ba6a6",
       "signature": "Reentrant()"
     },
@@ -3535,9 +2759,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:376"
-      ],
       "selector": "0xea74f32b",
       "signature": "RoundNotStarted(uint256,uint256)"
     },
@@ -3550,9 +2771,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:761"
-      ],
       "selector": "0x425c5f1a",
       "signature": "ScopeRejected(uint256,uint256,address)"
     },
@@ -3565,9 +2783,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:767"
-      ],
       "selector": "0x3b5866a6",
       "signature": "ScopeSourceFailed(uint256,address)"
     },
@@ -3580,9 +2795,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:823"
-      ],
       "selector": "0x05dbf84e",
       "signature": "SourceNotContract(address)"
     },
@@ -3595,9 +2807,6 @@
         "IManagerBaseErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/managers/TokenManagerBase.sol:41"
-      ],
       "selector": "0x518fd31e",
       "signature": "TokenNotLOVE20(address)"
     },
@@ -3610,9 +2819,6 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChat.sol:838"
-      ],
       "selector": "0x3f1035e9",
       "signature": "TooManyMentionedSenderIds(uint256,uint256)"
     },
@@ -3625,9 +2831,6 @@
         "IManagerBaseErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/managers/ManagerBase.sol:74"
-      ],
       "selector": "0x4cf3a76b",
       "signature": "UnexpectedManagerERC721Received(address,address,uint256)"
     },
@@ -3640,10 +2843,6 @@
         "IGovVotedBanSourceErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:217",
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:244"
-      ],
       "selector": "0x4f90f748",
       "signature": "VoteNotFound(uint256,uint256,uint256)"
     },
@@ -3656,9 +2855,6 @@
         "IGovVotedBanSourceErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:173"
-      ],
       "selector": "0x96c2cbe9",
       "signature": "VoteUnchanged(uint256,uint256,uint256)"
     },
@@ -3673,10 +2869,6 @@
         "IGroupChatBanListErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/GroupChatBanList.sol:142",
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:407"
-      ],
       "selector": "0x16f52684",
       "signature": "ZeroTargetSenderId()"
     },
@@ -3689,9 +2881,6 @@
         "IGovVotedBanSourceErrors"
       ],
       "repo": "group-chat",
-      "revert_sites": [
-        "group-chat/src/sources/ban/GovVotedBanSource.sol:185"
-      ],
       "selector": "0xbeffc593",
       "signature": "ZeroVoteWeight(uint256,uint256)"
     },
@@ -3704,9 +2893,6 @@
         "IOrderedHistoryIndexErrors"
       ],
       "repo": "libs",
-      "revert_sites": [
-        "libs/src/OrderedHistoryIndex.sol:26"
-      ],
       "selector": "0xc7a2002f",
       "signature": "InvalidKeyOrder(uint256,uint256)"
     },
@@ -3719,9 +2905,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:560"
-      ],
       "selector": "0xb97c056b",
       "signature": "AmountExceeded(uint256,uint256)"
     },
@@ -3734,9 +2917,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:350"
-      ],
       "selector": "0xbc3088ef",
       "signature": "DeadlineExpired(uint256)"
     },
@@ -3749,9 +2929,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:360"
-      ],
       "selector": "0xcd8207e4",
       "signature": "IdenticalTokens(address)"
     },
@@ -3764,9 +2941,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:933"
-      ],
       "selector": "0xc1a4db95",
       "signature": "InexactTokenTransfer(address,uint256,uint256)"
     },
@@ -3779,9 +2953,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:737"
-      ],
       "selector": "0xa17e11d5",
       "signature": "InsufficientLiquidity(uint256,uint256)"
     },
@@ -3794,9 +2965,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:723"
-      ],
       "selector": "0x5fa062d8",
       "signature": "InsufficientLiquidityShares(uint256,uint256)"
     },
@@ -3809,9 +2977,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:379"
-      ],
       "selector": "0x50a046ad",
       "signature": "InvalidPromisedWaitingPhases(uint256,uint256,uint256)"
     },
@@ -3824,9 +2989,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:372"
-      ],
       "selector": "0xe7aa3ef7",
       "signature": "NativeInputUnsupported(address)"
     },
@@ -3839,9 +3001,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:945"
-      ],
       "selector": "0x8520d710",
       "signature": "NativeRefundFailed()"
     },
@@ -3854,9 +3013,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:106"
-      ],
       "selector": "0xbcabaee4",
       "signature": "NativeTokenSenderRejected(address)"
     },
@@ -3869,9 +3025,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:402"
-      ],
       "selector": "0xeabd8816",
       "signature": "PairMissing(address)"
     },
@@ -3884,12 +3037,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:496",
-        "periphery/src/LOVE20Hub.sol:513",
-        "periphery/src/LOVE20Hub.sol:775",
-        "periphery/src/LOVE20Hub.sol:895"
-      ],
       "selector": "0x97bd8b02",
       "signature": "PairWithoutLiquidity(address,address)"
     },
@@ -3902,10 +3049,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:704",
-        "periphery/src/LOVE20Hub.sol:864"
-      ],
       "selector": "0x9b62eecf",
       "signature": "PromisedWaitingPhasesMismatch(uint256,uint256)"
     },
@@ -3918,9 +3061,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:83"
-      ],
       "selector": "0x1444ba17",
       "signature": "ProtocolFeeRatioNotBelowLpRatio(uint256,uint256)"
     },
@@ -3933,9 +3073,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:86"
-      ],
       "selector": "0x8a727c00",
       "signature": "SwapFeeRatiosConsumeTheWholeAmount(uint256,uint256)"
     },
@@ -3948,9 +3085,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:90"
-      ],
       "selector": "0x42ca8a54",
       "signature": "SwapFeeSumBreaksTheClosedForm(uint256,uint256)"
     },
@@ -3963,9 +3097,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:384"
-      ],
       "selector": "0xddef98d7",
       "signature": "TokenNotRegistered(address)"
     },
@@ -3978,10 +3109,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:252",
-        "periphery/src/LOVE20Hub.sol:304"
-      ],
       "selector": "0x12b8aac2",
       "signature": "WrappedNativeAsToken(address)"
     },
@@ -3994,9 +3121,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:354"
-      ],
       "selector": "0x58689fe5",
       "signature": "ZeroDesiredAmounts()"
     },
@@ -4009,9 +3133,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:81"
-      ],
       "selector": "0x7d3a91cd",
       "signature": "ZeroLpFeeRatio()"
     },
@@ -4024,10 +3145,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:165",
-        "periphery/src/LOVE20Hub.sol:253"
-      ],
       "selector": "0x5b95f03b",
       "signature": "ZeroNativeTokenAmount()"
     },
@@ -4040,10 +3157,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:215",
-        "periphery/src/LOVE20Hub.sol:254"
-      ],
       "selector": "0xceef9857",
       "signature": "ZeroRecipientAddress()"
     },
@@ -4056,10 +3169,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:573",
-        "periphery/src/LOVE20Hub.sol:805"
-      ],
       "selector": "0x0e42b339",
       "signature": "ZeroSwapOutput()"
     },
@@ -4072,9 +3181,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:358"
-      ],
       "selector": "0x09143d0c",
       "signature": "ZeroTokenAAddress()"
     },
@@ -4087,14 +3193,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:119",
-        "periphery/src/LOVE20Hub.sol:164",
-        "periphery/src/LOVE20Hub.sol:251",
-        "periphery/src/LOVE20Hub.sol:303",
-        "periphery/src/LOVE20Hub.sol:317",
-        "periphery/src/LOVE20Hub.sol:332"
-      ],
       "selector": "0x6b093aad",
       "signature": "ZeroTokenAddress()"
     },
@@ -4107,9 +3205,6 @@
         "ILOVE20HubErrors"
       ],
       "repo": "periphery",
-      "revert_sites": [
-        "periphery/src/LOVE20Hub.sol:359"
-      ],
       "selector": "0x6863c1f0",
       "signature": "ZeroTokenBAddress()"
     },
@@ -4122,9 +3217,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:105"
-      ],
       "selector": "0xfa5dbe08",
       "signature": "ArrayLengthMismatch(uint256,uint256)"
     },
@@ -4137,9 +3229,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:152"
-      ],
       "selector": "0xa4d60177",
       "signature": "ERC20AllowanceQueryFailed(address,address,address,bytes32,uint256)"
     },
@@ -4152,9 +3241,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:137"
-      ],
       "selector": "0x649527fb",
       "signature": "ERC20BalanceQueryFailed(address,address,bytes32,uint256)"
     },
@@ -4167,9 +3253,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:58"
-      ],
       "selector": "0x9cb4340e",
       "signature": "ERC20InsufficientAllowance(address,address,address,uint256,uint256)"
     },
@@ -4182,9 +3265,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:53"
-      ],
       "selector": "0xac083e30",
       "signature": "ERC20InsufficientBalance(address,address,uint256,uint256)"
     },
@@ -4197,9 +3277,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:182"
-      ],
       "selector": "0x7ebea543",
       "signature": "ERC20InvalidReturn(address,uint256,address,uint256,bytes32,uint256)"
     },
@@ -4212,9 +3289,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:177"
-      ],
       "selector": "0x9184d70c",
       "signature": "ERC20TransferFailed(address,uint256,address,uint256,bytes32,uint256)"
     },
@@ -4227,9 +3301,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:102"
-      ],
       "selector": "0xc2e5347d",
       "signature": "EmptyBatch()"
     },
@@ -4242,9 +3313,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:30"
-      ],
       "selector": "0xdbe37f79",
       "signature": "NativeTransferFailed(uint256,address,uint256,bytes32,uint256)"
     },
@@ -4257,9 +3325,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:19"
-      ],
       "selector": "0xbc760cfe",
       "signature": "NativeValueMismatch(uint256,uint256)"
     },
@@ -4272,9 +3337,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:127"
-      ],
       "selector": "0x18aca2db",
       "signature": "TokenNotContract(address)"
     },
@@ -4287,9 +3349,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:115"
-      ],
       "selector": "0x9af70448",
       "signature": "ZeroAmount(uint256)"
     },
@@ -4302,9 +3361,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:122"
-      ],
       "selector": "0x3e267f95",
       "signature": "ZeroGasLimit()"
     },
@@ -4317,9 +3373,6 @@
         "IBatchTransferErrors"
       ],
       "repo": "tools",
-      "revert_sites": [
-        "tools/src/BatchTransfer.sol:111"
-      ],
       "selector": "0xef28bd44",
       "signature": "ZeroRecipient(uint256)"
     }
