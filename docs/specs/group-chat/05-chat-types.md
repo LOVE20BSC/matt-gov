@@ -11,7 +11,7 @@
 | 链群行动群 | `GroupActionChatManager` | 最近 `RECENT_ROUNDS` 轮给该行动投过票，或当前参与该 GroupAction |
 | owner 管理型链群 | 无 Manager | 链群 owner 配置的 `scopeSource` 决定；可使用成员名单，或成员名单与具体 GroupAction 归属的任一满足 |
 
-代币社区主群不再把“当前参与该社区任意公共 Action”作为资格条件。链群行动群不再拆分为行动主群和行动治理群，一个 `am` 类型 Manager 同时管理两类旧资格。
+代币社区主群的资格只来自持币余额与治理权。链群行动群由一个 `am` 类型 Manager 管理，当前参与和近期投票共同构成发言资格。
 
 ## 链群行动资格
 
@@ -22,7 +22,7 @@
 3. Executor 模式为 `ExecutorMode.Callback`。
 4. 该 GroupAction 的 `joinTokenAddress(tokenAddress, actionId)` 非零，证明 Executor 已执行该行动的业务初始化。
 
-创建条件不满足统一回滚 `ActionNotExist(tokenAddress, actionId)`。一个 Manager 可以管理多个行动，每个行动只能激活一个群。Manager 不枚举其他 Executor 名下的行动，也不从统一 ActionTarget 目录推断类型。
+创建条件不满足统一回滚 `ActionNotExist(tokenAddress, actionId)`。一个 Manager 可以管理多个行动，每个行动只能激活一个群。Manager 只按构造时绑定的 GroupAction Executor 和该 Executor 已初始化的行动判断资格。
 
 当前参与直接读取该 Executor 在 `currentJoinRound()` 的 `joinInfo(tokenAddress, round, actionId, memberId)`。`groupId`、`ownAmount` 或 `providerAmount` 任一非零即满足。Provider-only 成员也是当前参与成员。加入轮尚未开放时，当前参与分支返回 false，近期投票分支仍独立判断。
 
@@ -32,7 +32,7 @@
 
 `GroupMemberScope` 只检查成员名单。`GroupJoinScopeSource` 同时绑定 `GroupMember` 与具体 `GroupActionExecutor`，成员名单命中或 `IGroupActionIndexes.isGroupMember(groupId, memberId)` 命中任一即可。最后一个 GroupAction 归属退出后，归属分支才返回 false。
 
-不存在 ActionTarget 强制清理，也没有一个公共入口能只清除群聊看到的参与状态而不处理 Executor 仓位。Action 参与资格变化必须来自 GroupAction Executor 的实际加入、追加或退出。
+链群行动群的参与资格直接来自 GroupAction Executor 的 `joinInfo`，并随该 Executor 的实际加入、追加或退出实时变化。GroupService Proposal 的 owner、验证者、合伙人和 Provider 资格只形成奖励领取权，不形成群聊参与权。
 
 ## 黑名单
 

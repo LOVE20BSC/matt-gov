@@ -10,7 +10,7 @@
 | `TokenGovManager` | `tg` | 社区治理群 |
 | `GroupActionChatManager` | `am` | 具体 GroupAction Executor 下的行动群 |
 
-旧 `TokenActionMainManager`、`TokenActionGovManager` 和共同的 `TokenActionScopeManagerBase` 已删除，对应两个部署键也删除。三个 Manager 各自可管理多个 Chat。每个 `(tokenAddress)` 在同一个 Token Manager 内只能激活一次，每个 `(tokenAddress, actionId)` 在绑定的 GroupAction Manager 内只能激活一次，重复激活回 `AlreadyManaged(groupId)`。
+三个 Manager 各自可管理多个 Chat。每个 `(tokenAddress)` 在同一个 Token Manager 内只能激活一次，每个 `(tokenAddress, actionId)` 在绑定的 GroupAction Manager 内只能激活一次，重复激活回 `AlreadyManaged(groupId)`。
 
 ## GroupActionChatManager 绑定
 
@@ -30,7 +30,7 @@ GroupActionChatManager(
 
 `GROUP_ACTION_EXECUTOR_ADDRESS()` 返回构造时固定的 Executor，`RECENT_ROUNDS()` 返回投票资格窗口。部署键为 `GROUP_ACTION_CHAT_MANAGER_ADDRESS`。
 
-激活时校验 `Submit.proposalExecutor(tokenAddress, actionId)` 精确等于该地址、模式为 `Callback`，并以 `joinTokenAddress != 0` 确认 GroupAction Executor 已完成业务初始化。Manager 不为每个行动部署新合约，也不接受其他 Executor 的提案。
+激活时校验 `Submit.proposalExecutor(tokenAddress, actionId)` 精确等于该地址、模式为 `Callback`，并以 `joinTokenAddress != 0` 确认 GroupAction Executor 已完成业务初始化。Manager 不为每个行动部署新合约，也不接受其他 Executor 的提案。链群行动群当前参与的正式入口是绑定 Executor 的 `joinInfo(tokenAddress, currentJoinRound(), actionId, memberId)`；GroupService 角色不提供独立群聊参与关系。
 
 ## Core 依赖
 
@@ -43,6 +43,8 @@ GroupActionChatManager -> GroupActionExecutor -> Mint
 ```
 
 部署脚本在广播前核对地址有代码、接口关系、`RECENT_ROUNDS > 0` 与名称长度下限。`21_check.sh` 在部署后逐项回读。Manager 构造函数不提供初始化、改绑、升级或恢复入口。
+
+本仓部署三个 Manager。移除两个行动 Manager 及共享行动 scope 基类属于迁移记录，当前接口、部署配置和运行规则以本节的三个 Manager 为准。
 
 ## 激活与付款
 

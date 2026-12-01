@@ -14,13 +14,13 @@
 | 链群行动群 | 当前参与 | `joinInfo` 的 `groupId`、`ownAmount` 或 `providerAmount` 任一非零即可发言；Provider-only 成员通过；加入轮未开放时不能凭当前参与通过 |
 | 链群行动群 | 近期投票 | 从当前 Round 向前查 `RECENT_ROUNDS` 轮，Round 1 停止；近期票和当前参与任一满足即可；`RECENT_ROUNDS > 0` 由部署检查保证 |
 | owner 管理型链群 | 成员名单与 GroupAction 归属 | 仅名单型只查成员；组合源在名单命中或具体 Executor 的当前归属命中时通过；最后一个 GroupAction 关系退出后才失去归属分支 |
-| 强制清理 | 旧 ActionTarget 规则 | 不存在 `forceClearJoinState`；活跃接口、测试和导航不再把公共注册表清理作为资格来源 |
+| 当前参与 | GroupAction 的 `joinInfo` | 链群行动群直接按绑定 Executor 当前轮的 `joinInfo` 判定；加入、追加和退出会实时改变发言资格，GroupService 角色不会创建 Action 群参与关系 |
 | 黑名单 | 管理者与治理票 | 人工名单和治理票独立；支持票严格超过反对票 `10` 倍且达到总治理权 `0.3%`；settledWeight、改票、撤票、刷新和 stale 状态按现有规则运行 |
 | 黑名单权重 | 两类权重源 | 社区 Manager 使用成员当前治理权；GroupAction Manager 使用成员当前轮实际投给该行动的票数；三个 Manager 的分母都是当前轮社区总治理权 |
 | Manager | 激活、付款、NFT 持有 | 调用者支付，Manager 持有；失败整笔回滚；重复管理回 `AlreadyManaged`；付款者不能取得管理权 |
 | Manager | 分页与映射 | Token/action 分页返回窗口和真实总数；groupId、token、action 三向映射一致；一个 Manager 可管理多个 Chat |
 | Manager | 名称 | `tm` / `tg` / `am` 名称符合规则，8 次重名重试后回 `ManagerGroupNameUnavailable` |
 | 部署 | Vote 与 Executor 依赖 | Token Manager 从 Vote 派生 Stake、Launch、Phase；GroupAction Manager 另从 Vote 派生 Submit，并精确核对 GroupAction Executor；`GROUP_ACTION_CHAT_MANAGER_ADDRESS` 与 `RECENT_ROUNDS` 部署后回读一致 |
-| 部署 | 合约数量与配置 | 只部署三个 Manager；不存在旧 action main、action gov 或 action scope Manager；名称长度、内容上限、提及上限、依赖代码与地址关系由部署脚本检查 |
+| 部署 | 合约数量与配置 | 部署 `TokenMainManager`、`TokenGovManager` 与 `GroupActionChatManager`；名称长度、内容上限、提及上限、依赖代码与地址关系由部署脚本检查 |
 
 运行 `forge test`，并执行部署脚本测试、地址回读、ABI 差异检查与 `git diff --check`。活跃规格残留扫描应只允许历史 ADR、变更记录和明确的删除说明命中旧名称。
