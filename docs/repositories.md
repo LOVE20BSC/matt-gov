@@ -23,7 +23,7 @@
 | `libs` | 跨仓库共享的 Solidity 原语（有序历史索引、集合、按轮历史与分页） | 无 | 活跃；由 `core` 固定为子模块，`action`、`group-chat` 经上游嵌套依赖使用 |
 | `compatibility` | 外部 WETH 与 Uniswap V2 兼容 DEX 测试 | 外部 WETH、Factory、Pair、Router 和本地 Uniswap V2 参考实现 | 进行中；PancakeSwap 兼容性验证已完成（BSC 主网与测试网），已建立 Git 仓库 |
 | `dex` | 独立部署的 Uniswap V2（`Factory`、`Pair`、`Router02`），上游源码零修改、永久关闭协议抽成 | 固定提交的上游 Uniswap `v2-core`/`v2-periphery`/`solidity-lib` 子模块 | 活跃 |
-| `action` | `ActionTarget`、LP、GroupAction 和 GroupService Executor | `core`（`libs`、OpenZeppelin 经 `core` 传递） | 活跃；ActionTarget、LP、GroupAction、GroupService 均已迁移并完成测试 |
+| `action` | LP、GroupAction 和 GroupService 等应用 Executor | `core`（`libs`、OpenZeppelin 经 `core` 传递） | 活跃；当前 Executor 正在按直接绑定 Proposal Executor 的接口迁移 |
 | `group-chat` | 群聊业务 | `action`（`core`、`libs`、OpenZeppelin 经 `action` 传递） | 活跃；群聊业务已实现并提交 |
 | `interface-test` | BSC 前端开发、集成和验收 | `core`、`action`、`group-chat` | 规划中；日常修改入口 |
 | `interface` | BSC 前端正式发布 | 验收后的 `interface-test` | 规划中；只接受人工同步 |
@@ -43,7 +43,7 @@
 
 ### 提案与发射回调的跨仓影响
 
-- `core` 定义创建、推举、投票和发射的回调接口。`action` 继承提案回调接口，按 ActionTarget 的创建数据格式绑定 Executor。`compatibility` 的 Core 探针使用相同接口。[Core 回调约定](specs/core/01-common-rules.md#回调接口) · [ActionTarget 的创建数据](specs/action/01-action-target.md#创建与回调)
+- `core` 定义创建、推举、投票和发射的回调接口。Proposal 直接保存 Executor 地址与模式，Callback Executor 实现提案回调。`action` 的三个内置 Executor 直接实现该接口，但其他应用可以独立实现自己的业务接口。[Core 回调约定](specs/core/01-common-rules.md#回调接口) · [Action Executor 接口](specs/action/00-executor-interface.md)
 - `periphery` 跟随 `core`，`group-chat` 跟随 `action`。接口定稿后安排 `anvil` 的合约编排和 ABI 导出，以及 `interface-dev-dsh` 的接口同步和调用验收。
 
 ### 外围仓库的划分规则

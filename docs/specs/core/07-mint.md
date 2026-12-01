@@ -66,17 +66,17 @@ totalRewardReserved += govReward + proposalReward
 
 ## Proposal 结算
 
-`mintProposalReward` 将某个 Proposal 的激励一次性铸给其 Target 指定的 `recipient`。
+`mintProposalReward` 将某个 Proposal 的激励一次性铸给其 Executor 指定的 `recipient`。
 
-只允许该 Proposal 已记录的 Target 调用。每个 token、Round、Proposal 共享一个结算状态，初始为 `Unsettled`，铸造后为 `Minted`，逐项销毁后为 `Burned`。
+只允许该 Proposal 已记录的 Executor 调用。每个 token、Round、Proposal 共享一个结算状态，初始为 `Unsettled`，铸造后为 `Minted`，逐项销毁后为 `Burned`。
 
-铸造权只由「票数达标 + 是 target」两点决定，与提案是否被执行无关：`NoCallback` 的 target 可为 EOA，协议不校验它与提案主题相关，也不读取任何执行状态。投票者投的是内容，收款的是 target，两者之间没有链上约束。
+铸造权只由「票数达标 + 是 executor」两点决定，与提案是否被执行无关：`NoCallback` 的 executor 可为 EOA，协议不校验它与提案主题相关，也不读取任何执行状态。投票者投的是内容，收款的是 executor，两者之间没有链上约束。
 
 校验顺序：
 
 | 条件 | 回滚 |
 | --- | --- |
-| 读取 `(target, targetMode) = ISubmit(SUBMIT_ADDRESS).proposalTarget(tokenAddress, proposalId)`；`msg.sender != target` | `NotProposalTarget(msg.sender, target)` |
+| 读取 `(executor, executorMode) = ISubmit(SUBMIT_ADDRESS).proposalExecutor(tokenAddress, proposalId)`；`msg.sender != executor` | `NotProposalExecutor(msg.sender, executor)` |
 | `recipient == address(0)` | `ZeroRecipientAddress()` |
 | 代币未由 Launch 登记 | `TokenNotRegistered(tokenAddress)` |
 | `round == 0` 或 `Phase.currentPhase() <= round` | `RoundNotEnded(round)` |
@@ -100,7 +100,7 @@ totalRewardReserved += govReward + proposalReward
 
 先具体后整轮：同一 Proposal 同时满足两组条件时报门槛，否则调用方会被轮级错误引去查整轮，而实际该提案本身就不够票。必须在除法前判零，否则会 panic。
 
-代币铸给 `recipient`，`totalRewardMinted` 按实际铸造量累计，并以 `ProposalRewardMinted` 留痕。行动类 Target 可以指定绑定的 Executor 收款，详见 [行动铸造链路](../action/07-minting.md#铸造链路)。
+代币铸给 `recipient`，`totalRewardMinted` 按实际铸造量累计，并以 `ProposalRewardMinted` 留痕。行动类 Executor 可以指定绑定的 Executor 收款，详见 [行动铸造链路](../action/07-minting.md#铸造链路)。
 
 ### 逐项销毁
 
@@ -200,7 +200,7 @@ B_i / V_i ≤ min(C × M / B, 1 / s_i)
 
 单轮、批量、查询和激励参数接口均见 [`IMint.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IMint.sol)。
 
-`proposalRewardSettlement` 和 `govRewardByMemberId` 都使用首票冻结的池值。轮内实投票数与投票记录里的加速份额可继续增加，轮末冻结。零票轮的激励为零。两个查询均先检查对象存在性，分别读取 `Submit.proposalTarget` 和 `MemberNFT.ownerOf`。
+`proposalRewardSettlement` 和 `govRewardByMemberId` 都使用首票冻结的池值。轮内实投票数与投票记录里的加速份额可继续增加，轮末冻结。零票轮的激励为零。两个查询均先检查对象存在性，分别读取 `Submit.proposalExecutor` 和 `MemberNFT.ownerOf`。
 
 `proposalRewardSettlement` 返回单个 Proposal 的 `amount` 及结算状态：
 
@@ -222,7 +222,7 @@ B_i / V_i ≤ min(C × M / B, 1 / s_i)
 
 | 来源 | 可能出现的 selector | 说明 |
 | --- | --- | --- |
-| `ISubmit.proposalTarget` | `ProposalNotFound(address,uint256)` | `mintProposalReward` 的授权与存在性前置、`proposalRewardSettlement` 的查询前置 |
+| `ISubmit.proposalExecutor` | `ProposalNotFound(address,uint256)` | `mintProposalReward` 的授权与存在性前置、`proposalRewardSettlement` 的查询前置 |
 | `IMemberNFT.ownerOf` | `ERC721NonexistentToken(uint256)` | `onlyMemberOwner` 与 `govRewardByMemberId` 的查询前置 |
 | `ILOVE20Token.mint` | `MaxSupplyExceeded(uint256,uint256)`、`ERC20InvalidReceiver(address)` | `recipient` 已在入口判零；最大铸币上限由代币合约兜底 |
 | `ILaunch.addLaunchCount` | `TokenNotRegistered(address)`、`LaunchCountLimitExceeded(address,uint256,uint256)` | 结算入口已核对登记，`count` 已按剩余 `MAX_LAUNCH_COUNT` 削平 |

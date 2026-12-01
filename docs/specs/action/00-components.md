@@ -4,10 +4,9 @@
 
 | 组件 | 职责 |
 | --- | --- |
-| ActionTarget | 行动类型的统一 Proposal Target，负责映射、回调和加入状态 |
-| LP Executor | LP 时间权重和内部激励分配 |
-| GroupAction Executor | 链群归属、参与历史、验证者申请与验证 |
-| GroupService Executor | 聚合 GroupAction 激励并分配服务激励 |
+| LP Executor | Proposal Executor、LP 参与状态、时间权重和成员奖励分配 |
+| GroupAction Executor | Proposal Executor、链群归属、参与历史、验证者申请与验证 |
+| GroupService Executor | Proposal Executor，聚合 GroupAction 成果并分配服务角色奖励 |
 
 ## Core 依赖
 
@@ -22,6 +21,14 @@
 
 `GroupActionStorage` / `GroupServiceStorage` 是纯声明的布局库：只定义 `Layout`、常量与槽位切分，不承载业务逻辑、不参与链接部署；边界与例外见 [GroupAction Executor 的部署体积与拆分](05-group-action-executor.md#部署体积与拆分)。
 
-Core 向 Target 传递提案上下文和本次回调的数据。ActionTarget 查找并调用 Executor，验证者申请、链群、LP、托管和服务分配由各 Executor 处理。主体与术语见 [组织上下文](../../../CONTEXT.md)。
+Core 在提案创建时保存 Executor 地址与模式。`Callback` 时，Core 直接调用该 Executor 的创建、推举和投票回调；`NoCallback` 只把该地址作为提案奖励的铸造授权地址。验证者申请、链群、LP、托管和服务分配由各 Executor 自己处理。主体与术语见 [组织上下文](../../../CONTEXT.md)。
 
-加入态与「成员 → 行动」跨类型索引的唯一所有者是 ActionTarget，Executor 不得自建「是否加入」副本。与行动类型无关的参与判定走 ActionTarget，某一行动类型的专属关系（如链群归属）走该 Executor。
+每个 Executor 自己维护参与关系、退出规则和业务索引。协议不要求所有 Executor 具有统一成员表、统一 `join` 或统一退出，也不提供跨 Executor 的行动目录和公共清理入口。当前三个内置 Executor 复用 `ExecutorBase`，这是同一开发者的实现选择，不是接入要求。
+
+## 内置 Executor 构造
+
+| Executor | 构造参数 | 业务依赖 |
+| --- | --- | --- |
+| `LpExecutor` | `mintAddress` | 从 Mint 派生 Submit、Vote、Stake、MemberNFT、Phase 和 Pair Factory |
+| `GroupActionExecutor` | `mintAddress` | 从 Mint 派生 Submit、Vote、Stake、MemberNFT 与 Phase |
+| `GroupServiceExecutor` | `groupActionExecutorAddress` | 从 GroupAction Executor 的 `MINT_ADDRESS()` 派生 Mint 及其余依赖 |

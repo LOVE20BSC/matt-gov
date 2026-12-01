@@ -4,7 +4,7 @@
 
 ## 配置与接口
 
-部署依赖通过构造函数绑定，且只收 ActionTarget：Stake 经 `ActionTarget.VOTE_ADDRESS()` 的 `STAKE_ADDRESS()` 反查，MemberNFT、Phase 与 Pair Factory 再从 Stake 派生（`MEMBER_NFT_ADDRESS()`、`PHASE_ADDRESS()`、`PAIR_FACTORY_ADDRESS()`）。每个行动的配置由创建回调解析，不进入构造函数。
+构造函数为 `LpExecutor(address mintAddress)`。Mint、Submit、Vote、Stake、MemberNFT 与 Phase 在部署交易内从 Mint 的依赖图读取并缓存，Pair Factory 从 Stake 派生。每个行动的配置由创建回调解析，不进入构造函数。
 
 完整 ABI 见 [`ILpExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/ILpExecutor.sol)。
 
@@ -12,15 +12,15 @@
 
 创建回调先校验调用者，再依次校验配置长度、地址编码、`joinTokenAddress` 非零、交易对登记和 `minGovRatio`。
 
-写操作要求调用者持有 memberId；加入/追加金额为正，首次加入满足 `minGovRatio`。LP 从调用者转入 Executor，撤回时转给当前持有人。首次加入时调用 `ActionTarget.registerJoinState`；全额撤回与 `exit` 都调用 `ActionTarget.clearJoinState`；失败全部回滚。激励接口见 [行动铸造](07-minting.md#铸造链路)。
+写操作要求调用者持有 memberId；加入/追加金额为正，首次加入满足 `minGovRatio`。LP 从调用者转入 Executor，撤回或退出时转给当前持有人。Executor 自己以 LP 余额判断当前参与和首次加入，不写入跨行动类型的公共注册表。
 
-**每次加入都重判行动归属**：`registerJoinState` 只在首次加入调用，后续 `join` 不再经过它，ActionTarget 的绑定校验因此不为再次加入兜底。若行动不是本 Executor 创建，非首次加入会跳过该回调，直接走到零地址 join token 的 `safeTransferFrom`，只靠 OpenZeppelin 的 `extcodesize` 检查偶然回滚。为此 `join` 在金额校验之后、`currentJoinRound()` 之前先判本 Executor 的创建记录：`createdRound == 0` 回滚 `ActionNotCreated(tokenAddress, actionId)`，首次与非首次加入一视同仁；该记录由创建回调一次写入且不删除，首次认定仍只读 `isJoined`，不自建副本。
+**每次加入都重判行动归属**：`join` 在金额校验之后、`currentJoinRound()` 之前先判本 Executor 的创建记录。`createdRound == 0` 回滚 `ActionNotCreated(tokenAddress, actionId)`，首次与非首次加入一视同仁。
 
-**配置写入的唯一性由 ActionTarget 承担**：创建回调对同一 `(tokenAddress, actionId)` 只成功一次（重复回滚 `AlreadyCreated`），因此本 Executor 的 `joinTokenAddress`、比例等配置在每个行动上只写一次，不需要自己的「已配置」状态位。
+**配置写入的唯一性由 Executor 自己承担**：创建回调对同一 `(tokenAddress, actionId)` 只成功一次，因此 `joinTokenAddress`、比例等配置在每个行动上只写一次。
 
 校验与回滚：
 
-构造函数没有重复初始化入口；ActionTarget、Stake 及从 Stake 派生的 MemberNFT、Phase、Pair Factory 有代码由 `DeployAction` 广播前校验；`21_check.sh` 回读 `STAKE_ADDRESS()`、`MEMBER_NFT_ADDRESS()`、`PHASE_ADDRESS()` 并与 core 地址文件复核，`PAIR_FACTORY_ADDRESS()` 与 Stake 的工厂地址一致。
+构造函数没有重复初始化入口；Mint、Stake 及派生依赖有代码由 `DeployAction` 广播前校验；`21_check.sh` 回读 `MINT_ADDRESS()`、`STAKE_ADDRESS()`、`MEMBER_NFT_ADDRESS()`、`PHASE_ADDRESS()`，并核对 `PAIR_FACTORY_ADDRESS()` 与 Stake 的工厂地址一致。
 
 | 条件 | 回滚错误 |
 | --- | --- |
@@ -35,14 +35,14 @@
 | 撤回金额大于当前余额 | `WithdrawAmountExceeded(amount, joined)` |
 | 首次加入且 `govRatio < minGovRatio` | `InsufficientGovRatio(minGovRatio, govRatio)` |
 | `exit` 时该成员没有加入记录 | `NotJoined(tokenAddress, actionId, memberId)` |
-| 加入轮低于该行动创建轮 | `JoinNotOpen(tokenAddress, actionId, currentRound, createdRound)`（ActionTarget 抛出） |
+| 加入轮低于该行动创建轮 | `JoinNotOpen(tokenAddress, actionId, currentRound, createdRound)` |
 | 行动未创建（`createdRound == 0`） | `ActionNotCreated(tokenAddress, actionId)`：`join` 在参数校验之后、轮次之前先判本 Executor 的创建记录；成员结算同判 |
 | 结算轮次低于该行动创建轮（行动已创建） | `RoundBeforeActionCreated(round, createdRound)` |
 | 结算轮次大于当前铸币轮（铸币阶段未开始时任何轮次都不在有效阶段） | `RoundAfterMintWindow(round, mintRound)` |
 | 同一成员同一轮重复结算 | `RewardAlreadyMinted(tokenAddress, actionId, memberId, round)` |
-| 非 ActionTarget 调用回调 | `NotActionTarget(caller)` |
+| 创建或推举回调不是 Submit，投票回调不是 Vote | `NotSubmit(caller)` / `NotVote(caller)` |
 
-加入轮的下界是该行动的创建轮（不小于 `1`），比按 Phase 推导的下界更严格：加入的下界由 ActionTarget 的 `JoinNotOpen` 承担，结算的下界由本 Executor 按创建轮校验。结算的第一段先判行动是否存在（`createdRound == 0` 回滚 `ActionNotCreated`），第二段才判轮次是否早于创建轮（`RoundBeforeActionCreated`），两段不合并。
+加入轮的下界是该行动的创建轮（不小于 `1`）。`join` 先判行动是否存在，再判加入窗口。结算的第一段先判行动是否存在（`createdRound == 0` 回滚 `ActionNotCreated`），第二段才判轮次是否早于创建轮（`RoundBeforeActionCreated`），两段不合并。
 
 ## 时间权重
 
@@ -71,9 +71,9 @@ deductionByRound -= deductionReduction
 
 所有右侧均使用撤回前值。减少成员扣减和总扣减的数量必须相同；全额撤回时公式自然取尽剩余扣减，不留余数。部分撤回保留原加入区块/金额数组作为记录，不逐笔缩放；数组之和不再代表当前余额。
 
-全额撤回（`amount == joinedAmount`）与 `exit` 一样按退出处理：清空当前 Round 的上述数组与扣减、把该成员余额记录为零，调用 `ActionTarget.clearJoinState`，不删除过去 Round。事件按事实拆分：只要清仓路径执行（全额撤回或 `exit`），统一发两条——`LpWithdrawn(tokenAddress, actionId, memberId, round, amount)` 记录金额事实，`LpExited(tokenAddress, actionId, memberId, round)` 记录生命周期事实，`exit` 的 `LpWithdrawn.amount` 为本次返还金额；部分撤回只发 `LpWithdrawn`、不发 `LpExited`。加入态清理由 ActionTarget 的 `JoinStateCleared` 统一留痕。清仓顺序固定为：清自身状态 → 退款转账 → 发 `LpWithdrawn` → 回调 `ActionTarget.clearJoinState`（发 `JoinStateCleared(forced=false)`）→ 发 `LpExited`；`LpExited` 是无金额终态标记，必须最后发（见[事件规范 §4.4](../../event-standards.md#44-正常退出与注册表兜底清理)）。
+全额撤回（`amount == joinedAmount`）与 `exit` 一样按退出处理：清空当前 Round 的上述数组与扣减、把该成员余额记录为零，不删除过去 Round。事件按事实拆分：只要清仓路径执行（全额撤回或 `exit`），统一发 `LpWithdrawn(tokenAddress, actionId, memberId, round, amount)` 与 `LpExited(tokenAddress, actionId, memberId, round)`；部分撤回只发 `LpWithdrawn`。`LpExited` 是无金额终态标记，在退款与 `LpWithdrawn` 后发出。
 
-**可用性依赖**：`clearJoinState` 内部读 `Phase.currentPhase()` 推导清理轮，因此全额撤回与 `exit` 这两个资金出口都依赖 Phase 可调用。Phase 故障时整笔回滚（原子性保证不会出现「钱已退、注册表未清」的半截状态），但成员暂时无法通过这两条路径取回资金；这是抵押/退出路径与注册表唯一所有者耦合的已知代价，登记而不改结构。
+全额撤回与 `exit` 不再调用其他行动合约。清仓、退款和事件在同一笔 Executor 交易内完成，任一步失败整笔回滚。
 
 例（最小单位）：余额 7、扣减 3，撤回 2 后扣减减少 0，剩余余额 5、扣减 3；再 `exit` 取尽剩余扣减 3。
 
@@ -95,7 +95,7 @@ burnReward = theoreticalReward - mintReward
 
 乘数为 0 时关闭上限并返回理论激励；上限启用且社区总治理权为 0 时该成员理论激励全部销毁。未参与的轮次查询返回零。结算量为零（`mintAmount` 与 `burnAmount` 均为 0）时按成因三分：有效参与总量或行动激励为零（轮级）回滚 `MemberRewardPoolEmpty(tokenAddress, round)`；成员自身有效额为 0 回滚 `ZeroEffectiveJoinAmount(tokenAddress, actionId, memberId)`；分子非零但取整为零回滚 `MemberRewardRoundedToZero(tokenAddress, round, memberId)`。三者都不置位已结算、不发事件，不拉取整笔激励，可待行动激励就绪后重试；有销毁量即允许结算。销毁调用 Token.burn，不修改 Core 的取消预留账本。销毁量带成员归属，因此并入该成员 `MemberRewardMinted.burnAmount`，不单独立事件；纯销毁情形下 `mintAmount = 0` 而 `burnAmount > 0`，`minted` 仍为 true。
 
-成员结算按 [统一铸造链路](07-minting.md#铸造链路) 进行：整笔预期数量读 `ActionTarget.actionReward`（未铸造时返回理论可铸造数量），大于零且未铸造时经 `ActionTarget.mintActionReward` 取得该整笔激励再内部分配；该轮有效参与总量（`joinedAmountByActionId - deductionByRound`）为零或预期数量为零时，成员结算无产出，回滚 `MemberRewardPoolEmpty(tokenAddress, round)`；成员自身有效额为 0 时回滚 `ZeroEffectiveJoinAmount(tokenAddress, actionId, memberId)`；分子非零但逐项取整为零时回滚 `MemberRewardRoundedToZero(tokenAddress, round, memberId)`（均不拉取整笔激励、不记已结算）。轮次已到铸币轮而有效参与总量仍为零时，该轮没有任何有效分配路径：结算一律回滚 `MemberRewardPoolEmpty(tokenAddress, round)`，整笔激励停留在未结算状态，预留不释放（没有销毁入口）。未到铸币轮的轮次结算回滚（见上表），查询返回零值。
+成员结算按 [统一铸造链路](07-minting.md#铸造链路) 进行：首次有效成员领取前，Executor 作为 Proposal 授权 Executor 调用 Mint 的结果查询与铸造入口；首次有效领取时才调用 `mintProposalReward` 铸造整笔提案奖励，再内部分配。该轮有效参与总量为零或预期数量为零时回滚 `MemberRewardPoolEmpty(tokenAddress, round)`；成员自身有效额为 0 时回滚 `ZeroEffectiveJoinAmount(tokenAddress, actionId, memberId)`；分子非零但逐项取整为零时回滚 `MemberRewardRoundedToZero(tokenAddress, round, memberId)`，这些失败均不提前铸造整笔奖励。未到铸币轮的轮次结算回滚，查询返回零值。
 
 来源：旧 `LOVE20TKM/extension-lp/src/ExtensionLp.sol`、`LOVE20TKM/extension-lp/src/ExtensionLpFactoryV2.sol` 和 `LOVE20TKM/extension/src/ExtensionBaseRewardTokenJoin.sol`。部分撤回、全额撤回自动退出与取消退出等待是 BSC 新增/变更，不声称旧 V2 已具备。验收见 [Action 验收](08-testing.md)。
 
@@ -110,5 +110,5 @@ burnReward = theoreticalReward - mintReward
 ## 错误卷补记（2026-11，X-09）
 
 - `E-LP-02`：`govRatioMultiplier` 没有上界校验，安全性依赖 `Math.mulDiv` 不溢出：任意乘数只会放大分母、压低 `govRatio`，不会放大成员份额；链下不得假定乘数已被限制在某个范围。
-- `E-LP-03`：`registerJoinState`（可回 `JoinNotOpen`）排在全部账本写入之后，整笔回滚保证无残留；这是「账本先写、状态后写」的自定义顺序，按此登记。
+- `E-LP-03`：首次加入的 `JoinNotOpen` 检查排在账本写入之前，避免未开放轮次产生参与记录。
 - `E-LP-04`：同一「无余额」状态在 `withdraw(amount > 0)` 报 `WithdrawAmountExceeded(amount, 0)`、在 `exit` 报 `NotJoined(...)`；两个入口语义不同（显式撤回 / 整体退出），保留双错误。

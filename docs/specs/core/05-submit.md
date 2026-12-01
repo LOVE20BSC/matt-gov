@@ -21,27 +21,27 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 | --- | --- |
 | `title` | 非空标题 |
 | `details` | 可空正文 |
-| `target` | 非零激励接收地址 |
-| `targetMode` | `NoCallback` 或 `Callback` |
+| `executor` | 非零 Proposal Executor 地址，也是提案奖励铸造的授权地址 |
+| `executorMode` | `NoCallback` 或 `Callback` |
 | `creationData` | 提案创建时提供的一段 `bytes`，可以传 `0x` |
 
 `ProposalBody` 既是 `submitNewProposal` 的入参，也是 `ProposalInfo` 的组成部分；两者同名同字段，不设第二套参数结构。
 
-| target | NoCallback | Callback |
+| Executor 地址 | NoCallback | Callback |
 | --- | --- | --- |
-| 非零 EOA | 合法，不回调 | 拒绝 |
+| 非零普通地址（无代码） | 合法，不回调 | 拒绝 |
 | 非零合约 | 合法，不回调 | 创建、推举、投票都回调，数据为空时也回调 |
 | 零地址 | 拒绝 | 拒绝 |
 
-显式销毁可由专用 Target 合约接收后执行，不能用零 Target 隐式销毁。
+显式销毁可由专用 Executor 合约接收后执行，不能用零 Executor 隐式销毁。
 
-`target` 同时是提案激励的唯一铸造主体：`Mint.mintProposalReward` 只接受该地址调用，铸造规则见 [Mint 的 Proposal 结算](07-mint.md#proposal-结算)。`Callback` 模式要求它是合约，`NoCallback` 模式允许 EOA。
+`executor` 同时是提案激励的唯一铸造授权地址：`Mint.mintProposalReward` 只接受该地址调用，铸造规则见 [Mint 的 Proposal 结算](07-mint.md#proposal-结算)。`Callback` 模式要求它是合约，`NoCallback` 模式允许 EOA。用户指定的 `NoCallback` 地址不要求在链上关联提案主题，也不要求执行过提案。
 
 结构体见 [`ISubmit.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/ISubmit.sol)。
 
-`submitNewProposal` 在一笔交易内完成「创建 + 推举」两步：先保存 Proposal，再写入当前 Round 的推举状态，最后执行创建与推举回调。调用者须持有 `memberId` 且满足 `canSubmit`，并因此消耗本 Round 的推举名额；回调执行时 Proposal 与推举状态都已完整写入，不能通过融合转出来源质押。创建后内容和 Target 不变，重名标题不等于重复 Proposal。
+`submitNewProposal` 在一笔交易内完成「创建 + 推举」两步：先保存 Proposal，再写入当前 Round 的推举状态，最后执行创建与推举回调。调用者须持有 `memberId` 且满足 `canSubmit`，并因此消耗本 Round 的推举名额；回调执行时 Proposal 与推举状态都已完整写入，不能通过融合转出来源质押。创建后内容和 Executor 不变，重名标题不等于重复 Proposal。
 
-`creationData` 随提案正文保存。`submitData` 由本次推举者提供，可以每轮传不同的内容。`Callback` 模式下，创建回调收到 `creationData`，推举回调收到 `submitData`。两者的业务编码均由 Target 定义，无附加数据时传 `0x`。
+`creationData` 随提案正文保存。`submitData` 由本次推举者提供，可以每轮传不同的内容。`Callback` 模式下，创建回调收到 `creationData`，推举回调收到 `submitData`。两者的业务编码均由 Executor 定义，无附加数据时传 `0x`。
 
 ## 接口
 
@@ -53,7 +53,7 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 
 | 类 | 函数 | 用途 |
 | --- | --- | --- |
-| 分页 | `proposalIds`、`proposalIdsByAuthor`、`submitInfos` 及对应的 `ByTarget` 查询 | 按 `(offset, limit, reverse)` 遍历集合，返回当页与集合真实总数 |
+| 分页 | `proposalIds`、`proposalIdsByAuthor`、`submitInfos` 及对应的 `ByExecutor` 查询 | 按 `(offset, limit, reverse)` 遍历集合，返回当页与集合真实总数 |
 | 按 id 批量取详情 | `proposalInfosByProposalIds` | 按显式 ID 数组批量读，返回数组与入参下标一一对应 |
 | 单键 | `isSubmitted`、`proposalIdBySubmitterId`、`submitterIdByProposalId` | 按键取布尔或单个标量 |
 
@@ -70,15 +70,15 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 | 查询 | 作用域 | 返回 |
 | --- | --- | --- |
 | `proposalIds(tokenAddress, offset, limit, reverse)` | 某社区的全部 Proposal，按创建顺序 | `(proposalIdList, totalCount)` |
-| `proposalIdsByTarget` | 某社区指向指定 Target 的 Proposal，按创建顺序 | `(proposalIdList, totalCount)` |
+| `proposalIdsByExecutor` | 某社区指向指定 Executor 的 Proposal，按创建顺序 | `(proposalIdList, totalCount)` |
 | `proposalIdsByAuthor(tokenAddress, author, offset, limit, reverse)` | 某成员创建的 Proposal，按创建顺序 | `(proposalIdList, totalCount)` |
-| `proposalIdsByAuthorByTarget` | 某成员创建且指向指定 Target 的 Proposal，按创建顺序 | `(proposalIdList, totalCount)` |
+| `proposalIdsByAuthorByExecutor` | 某成员创建且指向指定 Executor 的 Proposal，按创建顺序 | `(proposalIdList, totalCount)` |
 | `submitInfos(tokenAddress, round, offset, limit, reverse)` | 某社区某 Round 的推举记录，按推举顺序 | `(submitInfoList, totalCount)` |
-| `submitInfosByTarget` | 某社区某 Round 内指向指定 Target 的提案推举记录，按推举顺序 | `(submitInfoList, totalCount)` |
+| `submitInfosByExecutor` | 某社区某 Round 内指向指定 Executor 的提案推举记录，按推举顺序 | `(submitInfoList, totalCount)` |
 
 提案详情可通过 [`proposalInfosByProposalIds`](#按-id-批量取详情) 按 ID 读取。每条推举记录含 `submitterId` 与 `proposalId`。某个 Round 尚无推举时，推举分页返回空数组与总数 `0`。
 
-`ByTarget` 按 Proposal 创建时保存的 Target 地址匹配，两种 Target Mode 均可命中。筛选后的集合决定总数和分页范围。未知 Target 或没有匹配记录时返回空数组与总数 `0`。
+`ByExecutor` 按 Proposal 创建时保存的 Executor 地址匹配，两种 Executor Mode 均可命中。筛选后的集合决定总数和分页范围。未知 Executor 或没有匹配记录时返回空数组与总数 `0`。
 
 分页返回定长数据。`ProposalBody` 的 `title` 和 `details` 各可达 1024 字节，`creationData` 可达 16 KiB。把它们放进分页会让单页成本随内容体量变化。调用方可以按需 [按 id 批量取详情](#按-id-批量取详情)。
 
@@ -96,7 +96,7 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 
 单值索引布局用于新部署。按推举者查询时，新布局在索引值的第一槽读取提案 ID。旧 `SubmitInfo` 的第一槽存推举者 ID，第二槽才存提案 ID。
 
-`proposalTarget(tokenAddress, proposalId)` 返回该 Proposal 的 `target` 与 `targetMode`，未分配过的 ID 回滚 `ProposalNotFound(tokenAddress, proposalId)`。Vote 只需这两个字段即可判断是否回调，读取成本与正文大小无关。
+`proposalExecutor(tokenAddress, proposalId)` 返回该 Proposal 的 `executor` 与 `executorMode`，未分配过的 ID 回滚 `ProposalNotFound(tokenAddress, proposalId)`。Vote 只需这两个字段即可判断是否回调，读取成本与正文大小无关。
 
 ## 推举
 
@@ -115,16 +115,16 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 `submitNewProposal` 的创建段与推举段在同一笔内依次执行，任一步回滚整笔。按下列顺序校验：
 
 1. **鉴权**：`memberId` 存在且 `ownerOf(memberId) == msg.sender`（鉴权 modifier；不存在由 MemberNFT 回滚，非持有人回滚 `NotMemberOwner(memberId)`）
-2. **参数校验**：先校验 `title` 非空与 `title`、`details`、`creationData` 的字节上限，再校验 `target` 非零且 `Callback` 模式下有合约代码
+2. **参数校验**：先校验 `title` 非空与 `title`、`details`、`creationData` 的字节上限，再校验 `executor` 非零且 `Callback` 模式下有合约代码
 3. **门槛**。社区总治理权为零回滚 `ZeroTotalGovPower`，成员治理权低于门槛回滚 `InsufficientGovPower`。
 4. **本轮名额**：同一成员同社区同 Round 尚未推举过（`MemberAlreadySubmitted(tokenAddress, round, memberId)`），且社区本 Round 已推举数小于 1,000（`SubmitRoundFull(tokenAddress, round, 1000)`）
-5. 分配 `proposalId`，写入 `ProposalInfo` 以及按作者、按 Target、按作者和 Target 联合查询的索引
+5. 分配 `proposalId`，写入 `ProposalInfo` 以及按作者、按 Executor、按作者和 Executor 联合查询的索引
 6. 发出 `ProposalCreated` 事件
-7. 写入全轮及按 Target 的推举记录列表、按 `proposalId` 取推举者的映射、按 `submitterId` 取 Proposal 的映射
+7. 写入全轮及按 Executor 的推举记录列表、按 `proposalId` 取推举者的映射、按 `submitterId` 取 Proposal 的映射
 8. 发出 `ProposalSubmitted` 事件
 9. 本社区本轮首笔推举时调用 `Phase.sync()`
-10. `Callback` 时回调 `IProposalTarget.onProposalCreated`
-11. `Callback` 时回调 `IProposalTarget.onProposalSubmitted`
+10. `Callback` 时回调 `IProposalExecutor.onProposalCreated`
+11. `Callback` 时回调 `IProposalExecutor.onProposalSubmitted`
 
 `submitNewProposal` 不会命中 `ProposalAlreadySubmitted(tokenAddress, round, proposalId)`：`proposalId` 在本笔内新分配，此前不存在任何推举记录，该判定只对 `submit` 可达。
 
@@ -135,10 +135,10 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 3. **门槛**。社区总治理权为零回滚 `ZeroTotalGovPower`，成员治理权低于门槛回滚 `InsufficientGovPower`。
 4. **提案去重**：同一 Proposal 同轮尚未推举（`ProposalAlreadySubmitted(tokenAddress, round, proposalId)`）
 5. **本轮名额**：同一成员同社区同 Round 尚未推举其他 Proposal（`MemberAlreadySubmitted(tokenAddress, round, memberId)`），且社区本 Round 已推举数小于 1,000（`SubmitRoundFull(tokenAddress, round, 1000)`）
-6. 写入全轮及按 Target 的推举记录列表、按 `proposalId` 取推举者的映射、按 `submitterId` 取 Proposal 的映射
+6. 写入全轮及按 Executor 的推举记录列表、按 `proposalId` 取推举者的映射、按 `submitterId` 取 Proposal 的映射
 7. 发出 `ProposalSubmitted` 事件
 8. 本社区本轮首笔推举时调用 `Phase.sync()`
-9. `Callback` 时回调 `IProposalTarget.onProposalSubmitted`
+9. `Callback` 时回调 `IProposalExecutor.onProposalSubmitted`
 
 构造函数校验：`0 < submitMinRatio <= 1e18` 由 DeployCore 广播前校验，`PHASE_ADDRESS`、`STAKE_ADDRESS`、`MEMBER_NFT_ADDRESS` 有代码由 DeployCore 部署后校验；两者均由 21_check 独立复核；构造函数只保存入参，不做静态校验。
 
@@ -160,8 +160,8 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 | `TitleTooLong(uint256 length, uint256 maxLength)` | `title` 字节数超过 `MAX_TITLE_LENGTH`（1024） |
 | `DetailsTooLong(uint256 length, uint256 maxLength)` | `details` 字节数超过 `MAX_DETAILS_LENGTH`（1024） |
 | `CreationDataTooLarge` | `creationData` 字节数超过 `MAX_CREATION_DATA_BYTES`（16 KiB） |
-| `ZeroTargetAddress()` | `submitNewProposal` 的 `target` 为零 |
-| `CallbackTargetNotContract(address target)` | `targetMode == Callback` 且 `target.code.length == 0` |
+| `ZeroExecutorAddress()` | `submitNewProposal` 的 `executor` 为零 |
+| `CallbackExecutorNotContract(address executor)` | `executorMode == Callback` 且 `executor.code.length == 0` |
 | `NotMemberOwner(uint256 memberId)` | `ownerOf(memberId) != msg.sender`；`memberId` 不存在时由 MemberNFT 回滚 `ERC721NonexistentToken` |
 | `ProposalNotFound(address tokenAddress, uint256 proposalId)` | `proposalInfosByProposalIds` 传入未分配过的 ID；`submit` 的 `proposalId` 不存在 |
 | `ZeroTotalGovPower(address tokenAddress)` | 社区总治理权为零，无法计算推举门槛；两个入口共用 |
@@ -170,9 +170,9 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 | `ProposalAlreadySubmitted(address tokenAddress, uint256 round, uint256 proposalId)` | `submit` 中同一 Proposal 同轮重复推举 |
 | `MemberAlreadySubmitted(address tokenAddress, uint256 round, uint256 memberId)` | 同一成员同社区同轮已推举过；两个入口共用 |
 
-## Target 回调
+## Executor 回调
 
-回调接口见 [`IProposalTarget.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IProposalTarget.sol)。
+回调接口见 [`IProposalExecutor.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IProposalExecutor.sol)。
 
 创建与推举在同一笔交易内完成时，先写提案和推举账本，再依次调用 `onProposalCreated` 和 `onProposalSubmitted`。推举回调的 `round` 与该笔推举记录一致。`Callback` 模式即使数据为 `0x` 也调用对应回调。任一回调失败都回滚整笔。
 

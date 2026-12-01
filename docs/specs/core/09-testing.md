@@ -4,9 +4,9 @@
 
 事件和错误定义分别位于 [`IMemberNFT.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IMemberNFT.sol)、[`IPhase.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IPhase.sol)、[`IStake.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IStake.sol)、[`ISubmit.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/ISubmit.sol)、[`IVote.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IVote.sol)、[`IMint.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/IMint.sol)、[`ILaunch.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/ILaunch.sol)、[`IAirdropDistributor.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/distributor/IAirdropDistributor.sol) 和 [`ILOVE20Token.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/ILOVE20Token.sol)。
 
-必须拒绝无效成员或非来源控制者、零 Target/Distributor、非法模式、投票数据与提案数量不匹配、重复 Proposal/推举、投票超额、Round 未结束、重复铸造、跨铸造和销毁的重复结算、待解锁时追加或融合、解锁期不足、跨社区次数操作、次数不足或超上限。Mint 的销毁入口允许同向重试，累计额度只改一次。未冻结专用 selector 的拒绝条件不能冒充已确定 ABI。
+必须拒绝无效成员或非来源控制者、零 Executor/Distributor、非法模式、投票数据与提案数量不匹配、重复 Proposal/推举、投票超额、Round 未结束、重复铸造、跨铸造和销毁的重复结算、待解锁时追加或融合、解锁期不足、跨社区次数操作、次数不足或超上限。Mint 的销毁入口允许同向重试，累计额度只改一次。未冻结专用 selector 的拒绝条件不能冒充已确定 ABI。
 
-批量治理激励中任一 Round 无效，以及 Pair、Router、Target、distributor 回调等外部调用失败时，整笔交易回滚。
+批量治理激励中任一 Round 无效，以及 Pair、Router、Executor、distributor 回调等外部调用失败时，整笔交易回滚。
 
 ## 验收矩阵
 
@@ -49,13 +49,13 @@
 | Stake | 上限收缩：手续费销毁或本金提取后已质押超限 | 上限变小后已有加速余额被祖父化、不强制减仓；新的 `stakeBoost` 因单人上限不足回 `BoostCapExceeded(..., 0)`；对应 `StakeTest.testSupplyBurnShrinksCapAndGrandfathersExistingBoost` |
 | Stake | 加速余额融合的上限校验（仅源带加速且目标合并前非空时） | 目标为空仓时豁免：空目标接收已超限的带加速仓位成功，合并后仍处于祖父状态且不能再新增；目标有 LP 无加速、源带加速且融合后超限时回 `BoostCapExceeded(tokenAddress, targetMemberId, targetBoostShares, targetCap)`；目标非空且融合后在额度内时成功；源不带加速时即使目标已被祖父化到上限之上也允许融合；对应 `StakeTest.testMergeIntoEmptyTargetAllowsOverCapBoost`、`testMergeWithBoostRevertsWhenTargetHasLiquidityOnly`、`testMergeWithBoostSucceedsWithinTargetCap`、`testMergeWithoutBoostSucceedsWhenTargetIsAboveCap`、`testMergeWithBoostRevertsWhenTargetIsAboveCap` |
 | Stake | 加速余额融合后的聚合守恒 | 源不带加速、目标已在额度内时融合前后 `totalBoostShares` 不变；对应 `StakeTest.testMergePreservesAggregate` |
-| [Proposal](05-submit.md) / [Vote](06-vote.md) | 零 Target、三类回调失败 | 拒绝并整体回滚 |
+| [Proposal](05-submit.md) / [Vote](06-vote.md) | 零 Executor、三类回调失败 | 拒绝并整体回滚 |
 | Proposal | `proposalIds`/`proposalIdsByAuthor`/`submitInfos` 分页：`offset` 越界、`limit` 超剩余、`reverse`、只取总数 | 三个查询都按 `(offset, limit, reverse)` 按页返回并给出真实总数，越界返回空数组且不回滚，`reverse` 时从新到旧；`proposalIds`/`proposalIdsByAuthor` 只回 `proposalId`；`limit = 0` 只回总数 |
-| Proposal | 按 Target、按作者与 Target、按 Round 与 Target 分页 | 按匹配后的集合计数和分页。提案列表按创建顺序，推举列表按当轮推举顺序。跨轮推举已有提案只更新当轮推举列表。对应 `SubmitTest.testProposalAndSubmitPaginationByTarget` |
+| Proposal | 按 Executor、按作者与 Executor、按 Round 与 Executor 分页 | 按匹配后的集合计数和分页。提案列表按创建顺序，推举列表按当轮推举顺序。跨轮推举已有提案只更新当轮推举列表。对应 `SubmitTest.testProposalAndSubmitPaginationByExecutor` |
 | Proposal | `proposalInfosByProposalIds(requestedProposalIds)` 批量：未分配 ID、批量缺项、批量大小 | 回 `ProposalInfo` 数组，与入参下标一一对应，无长度上限；任一 ID 未分配回滚 `ProposalNotFound`，不静默补空 |
 | Proposal | `submitInfos` 记录内容与轮次边界：同轮多笔推举、无推举的 Round、未开始的 Round | 每条记录同时含 `submitterId` 与 `proposalId`；无推举或未开始的 Round 返回空数组与 `0` 而不回滚 |
 | Proposal | 两条方向单键：`proposalIdBySubmitterId` 与 `submitterIdByProposalId` 互为逆、回 `0` 的三种情形 | 已推举时两条互为逆映射；未分配过的 `proposalId`、已分配但本轮未推举、本轮未推举的成员都回 `0` 而不回滚 |
-| Proposal | `submitNewProposal` 创建后立即推举：事件顺序、回调顺序、本轮名额、`Phase.sync` | 同一笔内先 `ProposalCreated` 后 `ProposalSubmitted`，先 `onProposalCreated` 后 `onProposalSubmitted`；写入推举状态与 Target 索引并占用本 Round 名额；本轮首笔推举触发 `sync` |
+| Proposal | `submitNewProposal` 创建后立即推举：事件顺序、回调顺序、本轮名额、`Phase.sync` | 同一笔内先 `ProposalCreated` 后 `ProposalSubmitted`，先 `onProposalCreated` 后 `onProposalSubmitted`；写入推举状态与 Executor 索引并占用本 Round 名额；本轮首笔推举触发 `sync` |
 | Proposal | 首次与后续推举携带独立数据 | 创建回调收到正文的 `creationData`。首次和后续推举回调各自收到本次 `submitData` 和账本记下的轮次。回调失败时撤销本次写入 |
 | Proposal | 本轮首笔推举与 `Phase.sync` 的跨合约顺序 | `ProposalSubmitted` 的日志下标小于同笔 `PhaseSynchronized`；对应 `SubmitTest.testFirstSubmitPrecedesPhaseSync` |
 | Proposal | 鉴权、参数、存在性与门槛的顺序 | 非持有人 + 非法参数 → `NotMemberOwner`；非法参数 + 不满足门槛 → 精确参数错误；`submit` 不存在 `proposalId` + 不满足门槛 → `ProposalNotFound`；对应 `testSubmitNewProposalChecksAuthBeforeParameters`、`testSubmitNewProposalChecksParametersBeforeThreshold`、`testSubmitChecksAuthBeforeProposalExistence`、`testSubmitChecksProposalExistenceBeforeThreshold` |
@@ -69,7 +69,7 @@
 | Mint | 零额结算的错误优先级 | 提案低于门槛且提案池为零时，优先回滚 `ProposalBelowThreshold`。错误中的 `voteAmount` 可区分零票与有票但未达标。整轮零票或提案池取整为零时回滚 `ProposalPoolEmpty`。通过门槛且池值为正但单项份额取整为零时回滚 `ProposalRewardRoundedToZero`。门槛为零、池值为正时，零票提案也触发此错误。对应 `MintTest.testBelowThresholdOutranksAnEmptyPool`、`testZeroProposalRewardMustRevert` 和 `testProposalRewardRoundedToZeroMustRevert` |
 | Vote / Mint | 投票时快照为 50，随后追加 30；再次投票或不投票；NFT 转移 | 不投票仍按 50，再投票按 80、总量仅加 30；结算和转移不重算；Vote 快照由 `VoteTest` 覆盖，Mint 结算由 `MintTest.testGovernanceQueryMatchesMintAndBoost` 覆盖 |
 | Vote | 同轮增加治理权后再次投票 | 治理权从 100 增至 120 时，之前投出的 70 票照原数记录，还可投 50 票，投 51 票会回滚。对应 `VoteTest.testMoreGovPowerRaisesTheRoundLimitWithoutChangingVotesCast`。 |
-| Vote | 按 Target 和按成员与 Target 查询本轮有票提案 | 每个列表按首次投票顺序记录匹配提案。重复投票累加票数，提案只出现一次。成员查询的票数与提案 ID 逐项对齐。对应 `VoteTest.testVotedProposalIdsByTarget`、`testVotedProposalIdsByMemberIdByTarget` |
+| Vote | 按 Executor 和按成员与 Executor 查询本轮有票提案 | 每个列表按首次投票顺序记录匹配提案。重复投票累加票数，提案只出现一次。成员查询的票数与提案 ID 逐项对齐。对应 `VoteTest.testVotedProposalIdsByExecutor`、`testVotedProposalIdsByMemberIdByExecutor` |
 | Vote | `VoteCast` 的票数与加速锚点：同轮第二名投票人、两名有加速的成员、逐条折叠 | 单条日志同时给出本次增量、成员本轮后置累计、本轮后置总量与成员/全局加速快照；同一事件内各数值字段取值两两可区分；逐条折叠 `VoteCast` 得到的成员累计与轮总量等于事件携带的后置值，并与 `voteAmountByMemberId` / `totalVoteAmount` 一致；对应 `VoteTest.testVoteCastEventCarriesTheExactPayload`、`testVoteCastCumulativeAnchorsMatchTheFold` |
 | Mint | 销毁和铸造事件的累计值 | `ProposalRewardBurned` 和 `RewardBurned` 共用销毁累计值，两条铸造事件共用铸造累计值。对应 `MintEvents.t.sol` |
 | [Mint](07-mint.md) | 向上取整、跨多个阈值、社区上限 | 余数保留，新增次数不超上限，仅 Mint 可 `addLaunchCount`；对应 `testLaunchCreditMustUseActualPreMintSupply`、`testLaunchThresholdMustRoundUp`、`testLaunchCapRetainsUnconvertedCredit` |

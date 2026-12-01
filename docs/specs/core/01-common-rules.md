@@ -5,7 +5,7 @@
 - 业务主键为 MemberNFT 的 `memberId`；`author`、`submitterId`、`voterId` 均记录该身份，钱包地址仅作控制者或调用者。
 - **减少 / 处分收敛，单向增加开放。** 处分、削减、迁移成员资产、权益或业务状态（解锁、提取、融合源侧、投票、推举、铸造激励）一律校验 `MemberNFT.ownerOf(memberId) == msg.sender`；只向某个 `memberId` **单向增加**资产或权益的入口不要求调用者持有该 NFT，但必须调用 `ownerOf(memberId)` 校验存在（不存在时由 `MemberNFT` 回滚 `ERC721NonexistentToken`）。当前开放的单向增加只有三处：`Stake.stakeLiquidity`、`Stake.stakeBoost`、`Stake.mergeStake` 的目标侧（见下方「无许可增项」）。
 - NFT 转移不改写历史质押、投票、发射、快照、已结算激励或事件。当前质押、未铸造激励、未用发射次数和解锁提取权由新持有人控制，解锁倒计时不重置。
-- Proposal Target 和首批代币 distributor 是明确的地址型角色；群聊权限属于 Group Chat 内部事务，见 [组织上下文](../../../CONTEXT.md)。
+- Proposal Executor 和首批代币 distributor 是明确的地址型角色。Proposal Executor 是提案奖励铸造的授权地址，分配业务时由 Executor 自身记录 MemberNFT 主体；群聊权限属于 Group Chat 内部事务，见 [组织上下文](../../../CONTEXT.md)。
 - ERC721 的 `approve`/`setApprovalForAll` 只授予转移权，不授予业务权：所有**减少 / 处分**类成员入口一律校验 `ownerOf(memberId) == msg.sender`，被授权方不能代为解锁、提取、投票、推举或铸造激励。多签或托管合约须以自身地址作为调用者。单向增加类入口按上一条处理，被授权方同样不能借 `approve` 获得处分权——它本来就只能增加。
 - `memberId` 不存在时，`ownerOf` 直接回滚 `ERC721NonexistentToken(memberId)`，不会落到各合约的 `NotMemberOwner`。该错误对任意调用者可见，但 `memberId` 由 ERC721Enumerable 公开可枚举，不构成信息泄漏；链下按「不存在 → OZ 错误，非持有人 → `NotMemberOwner`」分类。**只验存在的入口（`stakeLiquidity` / `stakeBoost` / `mergeStake` 目标侧）不会产生 `NotMemberOwner`，其不存在分支只有 `ERC721NonexistentToken`。**
 - 跨合约读取会把上游错误原样穿透：`Mint.mintProposalReward` 对不存在的提案回滚 `Submit.ProposalNotFound(tokenAddress, proposalId)`，`Stake` 对无代码或返回空数据的依赖得到空 revert。链下分类须同时识别本合约错误与上游来源。
@@ -49,9 +49,9 @@
 
 ## 回调接口
 
-`IProposalTarget`（`onProposalCreated` / `onProposalSubmitted` / `onProposalVoted`）与 `ILaunchDistributor`（`onTokenLaunched`）由 core 调用、由外部实现，core 侧不校验实现方。**实现方必须在每个回调入口的第一道判定校验调用者**：提案回调只接受 `Submit` 或 `Vote`，发射回调只接受 `Launch`。漏掉这一条，任何人都能伪造「已创建 / 已推举 / 已投票 / 已发射」直接改写该实现的状态。
+`IProposalExecutor`（`onProposalCreated` / `onProposalSubmitted` / `onProposalVoted`）与 `ILaunchDistributor`（`onTokenLaunched`）由 core 调用、由外部实现。提案只有 `ExecutorMode.Callback` 时接收三项回调，且 Submit 在创建时要求该地址是合约；`NoCallback` 只把 Executor 作为奖励铸造授权地址，可以是不带代码的普通地址。**实现方必须在每个回调入口的第一道判定校验调用者**：提案回调只接受 `Submit` 或 `Vote`，发射回调只接受 `Launch`。漏掉这一条，任何人都能伪造「已创建 / 已推举 / 已投票 / 已发射」直接改写该实现的状态。
 
-core 不校验是有意分工：core 无法预知实现集合，且回调是通知而非授权。
+Core 不维护 Executor 白名单，也不要求不同 Executor 共享业务接口。Core 无法预知实现集合，回调只表示 Core 操作执行成功，不表示应用已经完成业务目标。
 
 每次回调接收一段 `bytes`，空数据用 `0x` 表示。业务编码由接收方定义。批量投票的 `bytes[]` 逐项对应提案。发射、创建和推举分别传入该操作的数据。
 

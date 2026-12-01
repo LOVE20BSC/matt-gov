@@ -26,11 +26,11 @@ Provider 提供的是额度：Provider 授予、追加或收回额度，成员�
 ## 撤回与退出
 
 - 自有资产与各 Provider 额度资产可同时存在，撤回只能撤回自己那份：`withdraw` 只减少自有账本，由成员当前持有人调用；`withdrawProviderQuota` 只撤回指定链群内该 Provider 的未使用额度，由该 Provider 当前持有人调用，不影响任何参与量。两者不互相抵扣，也不影响其他来源；成员总参与量（自有 + 全部 Provider）归零时才自动退出行动。LP 的部分撤回规则见 [LP Executor](04-lp-executor.md#部分撤回)。
-- `withdrawProviderQuota` 代币始终返还该 Provider 当前持有人，成员参与量与加入状态都不变。Provider 侧只有 `removeProviderQuota` 减少参与量：已投入部分随整笔授权一并撤回，撤回后成员总参与量为零时，合约自动完成成员退出、清除链群归属并调用 `ActionTarget.clearJoinState`。
+- `withdrawProviderQuota` 代币始终返还该 Provider 当前持有人，成员参与量不变。Provider 侧只有 `removeProviderQuota` 减少参与量：已投入部分随整笔授权一并撤回，撤回后成员总参与量为零时，GroupAction Executor 自动完成成员退出并清理自己维护的链群归属。
 - 成员 `exit` 结清全部来源：自有资产返还成员当前持有人；Provider 来源**不转出合约**，按资金归属恢复为该 Provider 对该成员的可用额度（已投入 → 可用额度），成员日后可用同一额度再次加入，Provider 仍可随时用 `removeProviderQuota` 取回。代币量只由 `GroupActionJoined` 与 `GroupActionWithdrawn` 承载：`exit` 对自有金额发一条 `GroupActionWithdrawn`（`providerId = 0`），对每个有余额的 Provider 发一条 `ProviderQuotaRestored`；`GroupActionExited` 只表示成员退出这一状态变化（带链群 `groupId`），不带金额；单笔 `withdraw` 发一条 `GroupActionWithdrawn`。Provider 来源在 `exit` 中恢复为可用额度、不是转账，由 `ProviderQuotaRestored` 记录。`withdrawProviderQuota` 只撤回未使用额度、不改参与量，只发 `ProviderQuotaRemoved`（`quotaTotal` 为后置授权额度）。
 - 同一成员已归属其他链群回 `AlreadyInOtherGroup(memberId, existingGroupId, requestedGroupId)`；未加入时退出回 `NotJoined(tokenAddress, actionId, memberId)`。
 - 加入阶段内撤回更新当轮参与权；阶段结束后不得回写该 Round 历史。
-- 正常加入/退出与应急清理见 [ActionTarget](01-action-target.md)，资金处理由 Executor 完成。
+- 不同 Executor 分别定义正常加入和退出规则。GroupAction 的资产与链群归属都由自身处理，不存在跨 Executor 的注册表或强制清理入口。
 
 ## Provider 额度接口
 

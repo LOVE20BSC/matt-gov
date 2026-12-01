@@ -1,29 +1,26 @@
 # Group Chat 验收
 
-本表是实现必须覆盖的最小场景，运行证据按 [组织验收](../../acceptance.md) 记录。
+本表列出当前实现必须覆盖的场景。运行证据由 group-chat 仓库提供。
 
 | 范围 | 场景 | 预期 |
 | --- | --- | --- |
-| 核心 | 一 NFT 一 Chat、激活、转移 | owner 实时变化，历史不回写 |
-| 身份 | 默认映射、地址发言、地址黑名单/投票 | ABI、状态、索引和专属事件完全删除，不仅是运行时拒绝 |
-| 身份 | 缺失成员/管理员 | post 缺失 senderId → `ERC721NonexistentToken`；非 owner → `NotMemberOwner(senderId)`；`GroupMember`/`GroupAdmin` 缺失成员/管理员 → `ERC721NonexistentToken`；GovVoted voter 非 owner → `NotMemberOwner(voterId)`；缺失链群 → `GroupNotExist(groupId)` |
-| 身份 | 链群权限、重复 ID | 链群 owner 非 owner → `NotGroupOwner(groupId)`；owner/admin 复合鉴权 → `NotGroupOperator(groupId, operatorId)`；数组内重复成员 → `DuplicateMemberId(memberId)`；缺失链群进成员/黑名单写入口 → `GroupNotExist(groupId)` |
-| 委托 | 机制整体移除 | `GroupChatDelegate` 与 `IGroupChatDelegate` 文件、`GROUP_DELEGATE_ADDRESS` getter、`setDelegateId`/`delegatedGroupIds` 等入口与事件均已删除；配置与管理员入口只接受链群 owner，负向用例覆盖 `setPostingAllowed` 与 `addAdmins`，其余入口共享 `onlyGroupOwner` 并由 `check_caller_auth.sh` 校验；`TestBase` 不再有委托夹具 |
-| 发言 | 鉴权先于群聊状态、scope/ban、before/after | 非持有人先回鉴权错误；未激活的合法持有者回 `ChatNotActivated(groupId)`；scope/ban 拒绝回带 `groupId`/`senderId`/`source` 的 `ScopeRejected`/`BanRejected`；源失败回带 `groupId`/`source` 的 `ScopeSourceFailed`/`BanSourceFailed`；before 回滚，after 失败保留消息并发出 `errorHash`/`errorLength`/`errorSelector`，重入的内部失败 `Reentrant` 由该 selector 断言 |
-| 消息 | 提及、mentionAll、引用、ID | 规则和索引一致 |
-| 查询 | Round、sender、mention、分页 | 空值、越界与 reverse 符合标准分页契约，越界和 `limit = 0` 都返回真实 totalCount；单条缺失消息回 `MessageNotFound(groupId, messageId)`；swap-and-pop 集合的 `reverse` 按「当前存储顺序」而非插入序，对应 `testT123B_banListReverseWalksCurrentStorageOrder`、`testT135B_votedSenderIdsReverseWalksCurrentStorageOrder`、`testT135C_votersBySenderIdReverseWalksCurrentStorageOrder`，`memberIds` 见 `testT133B_adminCanAddAndRemoveMemberIds` |
-| 预检查 | `canPost` 原因枚举 | 返回 `PostRejectionReason`，缺失 sender 为 `SenderNotExist`，不以 selector 作数据 |
-| 部署期 | 构造参数与依赖绑定 | 依赖有代码、`Phase.ORIGIN_PHASE_BLOCKS() > 0`、`MAX_NAME_LENGTH` 名称空间下限（广播前按「当前最长类型码 2 字节 + 5」预检 7，`testT181` 锁定该假设与四个 Manager 的实际 `TYPE_CODE()` 一致）、MemberNFT 根代币与 `LOVE20_TOKEN_ADDRESS` 一致、`ActionTarget` 根绑定及 submit/vote/stake/launch 与 core 一致，均由部署脚本广播前校验；`21_check.sh` 部署后按各 Manager 的 `TYPE_CODE()` 复核名称空间、复核 `MAX_CONTENT_LENGTH` / `MAX_MENTIONED_SENDER_IDS` 非零及其余绑定，失败时一键入口回滚地址文件；广播前校验失败则不广播 |
-| 查询 | Phase 重新标定后的历史消息 Round | 旧消息 round 与分轮索引不变，新帖按新参数计算（`testT050B`） |
-| 类型 | 五类资格和黑名单权重 | 使用对应 memberId 和快照来源 |
-| 链群 | 成员名单、Executor 归属、forceClearJoinState | 最后关系退出才失去归属；forceClearJoinState 只清 ActionTarget 注册表，不改链群归属与 Executor 仓位 |
-| Manager | 激活付款、费用不一致、NFT 接收、重复激活 | 调用者支付，Manager 持有；失败整体回滚；一个 Manager 管理多个 Chat；构造参数与依赖由部署脚本校验，合约不检查 |
-| Manager | 首币符号以 `Test` 开头时的链群名称 | 名称按生成结果原样铸造，长度预算与查重不受首币符号影响；对应 `TypedManagersTest.testT115_tokenMainManagerIgnoresFirstTokenSymbol`、`testT120_firstTokenSymbolDoesNotChangeNameBudget`、`testT125_actionPayloadBoundary`、`testT128_tokenManagerIgnoresFirstTokenSymbolAtMinimumNameLength` |
-| Manager | 转出 NFT、approve、重配、付费者接管 | 不新增这些入口，普通 owner Chat 不受此限制 |
-| 权限边界 | 配置/管理员仅 owner，成员/黑名单 owner 或 admin | 配置与管理员入口拒绝 admin；成员与人工黑名单接受有效 admin；发言豁免 scope/ban 仅 owner；mentionAll 接受 owner 与 admin |
-| 黑名单 | 当前行动 Vote Round、全社区分母、权重归零刷新 | 不使用创建 Round；保留 settledWeight、改票/撤票/刷新；未翻名单时只有投票事件；撤票与刷新归零发 `SenderBanVoteCleared`（`prevSupportBan`/`prevSettledWeight`），不再用 `settledWeight=0` 的 `SenderBanVoteCast` |
-| 黑名单 | 权重按当前治理轮读取 | 两类社区 Manager 的 `voteWeight` 取成员治理权。两类行动 Manager 的 `voteWeight` 取成员给该提案的实投票数。四类 Manager 的 `totalVoteWeight` 都取社区总治理权。轮次由 `IPhase.currentPhase()` 提供，阶段合约地址取自 `IStake.PHASE_ADDRESS()`。 |
-| 黑名单 | 管理员身份不绕过封禁 | admin 的成员 NFT 被 ban 后发言回 `BanRejected(groupId, senderId, source)`；以链群 NFT 发言仍可（`testT121B`） |
-| 持币 | 首币余额 0、1、2 个最小单位 | 0 不满足持币分支，1、2 满足；其他资格分支照常 |
+| 身份 | 一 MemberNFT 一 Chat、转移 | owner 实时变化，历史消息和黑名单快照不回写 |
+| 删除项 | 默认身份、地址主体、群内委托 | 对应 ABI、状态、索引、事件与错误均不存在 |
+| 发言 | 鉴权、激活、scope、ban、插件 | 鉴权失败先回所有权错误；scope/ban 拒绝或失败可定位 source；before 失败回滚，after 失败保留消息 |
+| 查询 | Round、sender、mention、分页 | 越界返回空页和真实总数，`limit = 0` 只取总数，reverse 按当前存储顺序 |
+| 社区主群 | 余额与治理权 | 余额 `0` 不满足，`1` 个最小单位满足；正治理权也满足；不要求参与任何 Action |
+| 治理群 | 治理权 | 当前治理权大于零才满足 |
+| 链群行动群 | 精确 Executor 绑定 | 只接受 `proposalExecutor == GROUP_ACTION_EXECUTOR_ADDRESS` 且模式为 `Callback`、`joinTokenAddress != 0` 的行动；其他行动统一回 `ActionNotExist` |
+| 链群行动群 | 当前参与 | `joinInfo` 的 `groupId`、`ownAmount` 或 `providerAmount` 任一非零即可发言；Provider-only 成员通过；加入轮未开放时不能凭当前参与通过 |
+| 链群行动群 | 近期投票 | 从当前 Round 向前查 `RECENT_ROUNDS` 轮，Round 1 停止；近期票和当前参与任一满足即可；`RECENT_ROUNDS > 0` 由部署检查保证 |
+| owner 管理型链群 | 成员名单与 GroupAction 归属 | 仅名单型只查成员；组合源在名单命中或具体 Executor 的当前归属命中时通过；最后一个 GroupAction 关系退出后才失去归属分支 |
+| 强制清理 | 旧 ActionTarget 规则 | 不存在 `forceClearJoinState`；活跃接口、测试和导航不再把公共注册表清理作为资格来源 |
+| 黑名单 | 管理者与治理票 | 人工名单和治理票独立；支持票严格超过反对票 `10` 倍且达到总治理权 `0.3%`；settledWeight、改票、撤票、刷新和 stale 状态按现有规则运行 |
+| 黑名单权重 | 两类权重源 | 社区 Manager 使用成员当前治理权；GroupAction Manager 使用成员当前轮实际投给该行动的票数；三个 Manager 的分母都是当前轮社区总治理权 |
+| Manager | 激活、付款、NFT 持有 | 调用者支付，Manager 持有；失败整笔回滚；重复管理回 `AlreadyManaged`；付款者不能取得管理权 |
+| Manager | 分页与映射 | Token/action 分页返回窗口和真实总数；groupId、token、action 三向映射一致；一个 Manager 可管理多个 Chat |
+| Manager | 名称 | `tm` / `tg` / `am` 名称符合规则，8 次重名重试后回 `ManagerGroupNameUnavailable` |
+| 部署 | Vote 与 Executor 依赖 | Token Manager 从 Vote 派生 Stake、Launch、Phase；GroupAction Manager 另从 Vote 派生 Submit，并精确核对 GroupAction Executor；`GROUP_ACTION_CHAT_MANAGER_ADDRESS` 与 `RECENT_ROUNDS` 部署后回读一致 |
+| 部署 | 合约数量与配置 | 只部署三个 Manager；不存在旧 action main、action gov 或 action scope Manager；名称长度、内容上限、提及上限、依赖代码与地址关系由部署脚本检查 |
 
-以 [源码基线](README.md#已核对来源) 做保留行为的差异回归；身份映射、已确认 BSC 依赖、托管链群命名 v2（[Manager](06-manager.md)）和构造校验分层（dev-standards §5.7）是允许差异。旧测试因调用 ABI 变化而适配，不重新定义支付、消息、分页或失败处理。`forge test` 覆盖运行期行为；部署期静态校验由 `DeployGroupChat.t.sol` 与 `deploy_scripts_test.py` 覆盖；链上运行证据按 [组织验收](../../acceptance.md) 记录。
+运行 `forge test`，并执行部署脚本测试、地址回读、ABI 差异检查与 `git diff --check`。活跃规格残留扫描应只允许历史 ADR、变更记录和明确的删除说明命中旧名称。

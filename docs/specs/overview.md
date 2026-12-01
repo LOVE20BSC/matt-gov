@@ -8,7 +8,7 @@ LOVE20 是基于可验证共识行动的社群铸币协议。它通过 MemberNFT
 | --- | --- |
 | Token Tree | WETH → 首个 LOVE20 代币 → 子币 |
 | Core | MemberNFT、Stake、Phase、Submit、Vote、Mint、Launch |
-| Action | ActionTarget、LP、GroupAction、GroupService Executor |
+| Action | LP、GroupAction、GroupService 等应用自行维护的 Proposal Executor |
 | Group Chat | 群聊配置、消息、资格和成员管理 |
 
 具体规则只看对应模块规格；本文件不定义 ABI、默认参数或新的边界。
@@ -25,8 +25,8 @@ LOVE20 是基于可验证共识行动的社群铸币协议。它通过 MemberNFT
 1. `Launch` 构造函数绑定依赖并创建首个代币，首批代币发送到首币的 distributor（本仓库的 `AirdropDistributor`）；空投份额由 LOVE20TKM 销毁活动确定，见 [AirdropDistributor](core/10-airdrop-distributor.md)。
 2. 用户空投铸造或取得首币后铸造 MemberNFT。
 3. MemberNFT 持有人质押、创建/推举 Proposal 并投票。
-4. Round 结束后，Mint 只准备一次；Target 或成员按冻结结果铸造激励。
-5. Action Executor 在自己的阶段开放参与、验证和行动激励结算。
+4. Round 结束后，Mint 只准备一次；Proposal Executor 或成员按冻结结果触发铸造。
+5. 每个 Action Executor 按自己的规则开放参与、验证和行动激励结算。
 6. Group Chat 使用 MemberNFT 身份发言，资格和黑名单由规则模块判断。
 
 ## 入口

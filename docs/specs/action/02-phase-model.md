@@ -1,6 +1,6 @@
 # 行动阶段与 Round
 
-所有行动有投票、加入、铸币流程；加入阶段包括加入、退出及资产/参与状态变化。各 Executor 从 `Phase.currentPhase()` 计算业务 Round，不把当前 Phase 号直接当作所有阶段的 Round。
+Action Executor 共享 Core 投票轴，但参与、验证和铸币生命周期由各自定义。LP 与 GroupAction 有加入轴，GroupService 没有独立加入或退出轴。各 Executor 从 `Phase.currentPhase()` 计算所需业务 Round，不把当前 Phase 号直接当作所有阶段的 Round。
 
 ## 阶段映射
 
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | LP（三阶段） | p | p - 1 | 无独立验证阶段 | p - 2 |
 | GroupAction（四阶段） | p | p - 1 | p - 2 | p - 3 |
-| GroupService（四阶段） | p | p - 1 | p - 2，复用行动结果 | p - 3 |
+| GroupService | p | 无独立加入轴 | p - 2，复用行动结果 | p - 3 |
 
 计算结果小于 1 时，阶段尚未开始，查询和操作回滚 `RoundNotStarted(1, 0)`（`requiredRound` 为 1，`currentRound` 为推导出的 0），不得返回 0。结果有效只表示阶段已开始，实际参与或铸币条件仍由 Executor 校验。获得票的 Proposal 在全局 Phase 增加一后开放加入；此时加入 Round 为当前全局 Phase 减一。
 
@@ -20,14 +20,13 @@
 
 | 范围 | 受此边界约束的查询 |
 | --- | --- |
-| ActionTarget | `isJoinedByRound`、`memberIdsByActionId` |
 | 三个 Executor 的通用参与量 | `joinedAmountByActionId`、`joinedAmountByMemberId` |
 | GroupAction 参与历史 | `joinInfo`、`joinedAmountByGroupId`、`groupIdsByRound`、`memberIdsByGroupId`、`providerAmountsByMemberId`、`verificationInfosByRound` |
 | GroupAction 激活质押历史 | `totalActivationStakeByRound`、`activationStakeByGroupIdByRound`（快照键为激活/停用时的 `phase - 1`） |
 
 实现分层：`GroupActionRoundAxis`（join/verify/mint）与 `LpRoundAxis`（join/mint）只做 `phase → round` 纯换算，入参是 Phase 地址、不 import 错误接口。未开始守卫由消费方承担：Executor 基座的 `currentVoteRound`/`currentJoinRound`/`currentMintRound` 是 ABI 查询入口；业务模块内部用到时，`GroupActionManager.currentJoinRound` 与 `GroupActionVerify.currentVerifyRound` 是共享实现，其他模块以 `internal` 内联复用。两条路径回滚同一载荷 `RoundNotStarted(1, 0)`。
 
-**轴库分层**：加入轮（`phase < 2 ? 0 : phase − 1`）只在中立库 `ActionRoundAxis` 定义一次。`GroupActionRoundAxis` 与 `LpRoundAxis` 的 `joinRound` 都委托它，`ActionTarget` 也直接调用它，不存在内联副本或第三份同式。类型轴只保留各自类型专属的偏移：`GroupActionRoundAxis` 的 `verifyRound`（`phase − 2`）与 `mintRound`（`phase − 3`）、`LpRoundAxis` 的 `mintRound`（`phase − 2`）；这些偏移按业务类型本就不同，不合并。底座共用合约不依赖带业务类型名字的库。
+**轴库分层**：加入轮（`phase < 2 ? 0 : phase − 1`）由内置 Executor 共用的 `ActionRoundAxis` 定义。`GroupActionRoundAxis` 与 `LpRoundAxis` 的加入查询委托它。类型轴只保留各自类型专属的偏移：`GroupActionRoundAxis` 的 `verifyRound`（`phase − 2`）与 `mintRound`（`phase − 3`）、`LpRoundAxis` 的 `mintRound`（`phase − 2`）。这些偏移按业务类型不同，不合并。
 
 冷启动示例：
 
@@ -50,10 +49,10 @@
 
 ## 轴库与哨兵
 
-- 加入轮由 `ActionRoundAxis.joinRound` 唯一定义（`phase < 2` 时为 `0`）；`ExecutorBase._joinRound()` 是它的单一实现点（非 `virtual`，三个 Executor 不再 override），`ActionTarget._joinRound()` 与 `GroupActionManager` 两处直接调用也走同一函数。`GroupActionRoundAxis` / `LpRoundAxis` **不含** `joinRound`。铸币轮由三个类型轴派生（GroupAction `phase < 4`、GroupService `phase < 4`、LP `phase < 3` 时为 `0`）。`0` 是「阶段未开始」的唯一哨兵，真实轮次从 `1` 起。
+- 加入轮由 `ActionRoundAxis.joinRound` 唯一定义（`phase < 2` 时为 `0`）；`ExecutorBase._joinRound()` 是内置 Executor 的单一实现点，GroupAction 的加入模块读取同一函数。铸币轮由各类型轴派生（GroupAction `phase < 4`、GroupService `phase < 4`、LP `phase < 3` 时为 `0`）。`0` 是「阶段未开始」的唯一哨兵，真实轮次从 `1` 起。
 - 哨兵有两种消费方式：守卫式（调用方先判 `== 0` 并报 `RoundNotStarted(1, 0)`）与透传式（原样返回 0 交给下游比较）。铸币面已统一为守卫式；加入面仍为透传式，但 `round == 0` 在加入入口不可达。
 - 同一 `round` 在各 Executor 的可结算时点相差一个 Phase（LP 三阶段、GroupAction/GroupService 四阶段），链下必须按 Executor 分窗口取数，不能按统一 `mintRound` 聚合。
-- `ActionTarget` 的加入轮同样走 `ActionRoundAxis.joinRound`（经自身 `_joinRound()`），`registerJoinState` 不再内联 `currentPhase() - 1`；与 `ExecutorBase` 的单一实现同一来源。
+- LP 与 GroupAction 的加入入口直接读取本 Executor 的创建记录，并在当前投票轮不大于创建轮时回滚 `JoinNotOpen`。GroupService 没有加入入口，只保留基座查询面的兼容性。
 
 ## 错误卷补记（2026-11，X-09）
 
