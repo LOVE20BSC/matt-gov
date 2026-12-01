@@ -28,7 +28,7 @@
 | `<Subject>Exceeded` | `MaxSupplyExceeded(requested, remaining)`、`GroupCapacityExceeded(groupId, actual, limit)`、`LaunchCountLimitExceeded(tokenAddress, requested, remaining)` | 数值/额度/数量上限 |
 | `Too<Size>` | `ContentTooLong(length, maxLength)`、`TooManyRecipients(count, maxCount)` | 长度/基数等尺寸语义 |
 | `Not<Role>Owner/Operator` | `NotMemberOwner(memberId)`、`NotGroupOperator(groupId, operatorId)` | 角色鉴权 |
-| `Already<State>` | `AlreadyJoined(tokenAddress, actionId, memberId)`、`ChatAlreadyActivated(groupId)` | 重复状态/操作 |
+| `Already<State>` | `AlreadyInOtherGroup(memberId, existingGroupId, requestedGroupId)`、`ChatAlreadyActivated(groupId)` | 重复状态/操作 |
 | `*NotContract` | `SourceNotContract(address)`、`PluginNotContract(address)` | 依赖无代码（合约内字段级或模块级） |
 | `*Unavailable` / `*Failed` | `BanVoteWeightSourceUnavailable(groupId, source)` | 外部依赖失败 |
 | `*Rejected` | `ScopeRejected(groupId, senderId, source)` | 策略拒绝 |

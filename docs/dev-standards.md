@@ -164,7 +164,7 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 - 带键账本优先用 `internal` 状态和显式 getter，使对外读取独立于存储布局。`public` 映射可以用具名键生成 getter，值名按接口的返回字段决定。两种写法都要核对编译生成的 ABI，确保函数名、参数名和返回形态与冻结接口逐字段一致。
 - `init` 与构造函数的参数名与对应 getter、参数表一致；状态变量按 naming-standards §八 大写或在 `_` 命名空间，参数不带 `_` 后缀。
 - 错误名、参数与 selector 不轻改；只有无法表达语义、产生歧义或造成安全问题时才修改。
-- Core 统一使用 `Proposal`；Action 层对已绑定 Executor 的 Proposal ID 统一以 Action ID 称呼——通用别名 `actionId`，带业务前缀时用 `<业务名>ActionId`（如服务提案的 `serviceActionId`）；共享的 `IProposalTarget` 回调和未绑定场景（如 `UnboundProposal`）保留 `proposalId`。
+- Core 统一使用 `Proposal`；Action 层对已绑定 Executor 的 Proposal ID 统一以 Action ID 称呼——通用别名 `actionId`，带业务前缀时用 `<业务名>ActionId`（如服务提案的 `serviceActionId`）。`IProposalExecutor` 回调参数仍使用 `proposalId`。
 - 按成员身份筛选的接口统一用 `ByMemberId`，不再用 `ByAccount`。
 - **汇总总量用 `total*`，不用 `global*`，不限定社区范围**。`total` 表明查询结果是多个数值的加总，可以按社区、链群、行动、成员或角色筛选。例如 `totalActionFinalScore` 汇总单个行动的分数，`totalGeneratedActionRewardByGroupId` 汇总某链群跨行动的激励，`totalGeneratedActionRewardByVerifierId` 汇总某验证者跨行动的激励。应按实际加总对象判断，不要只因参数含 Action ID 或 Proposal ID 就省略 `total`。需要按轮记录累计增减时，用 `total*Added` / `total*Removed` 区分流量与当前存量。LP 账本仍区分 `lastFeeLp` / `lastWithdrawableLp` 存储基准、`totalStake()` 返回的查询时现值和事件里的后置总账，不强行同名。
 - **比例参数统一 `1e18` 精度**：以 `1e18` 表示 100%；纯比值（如 `withdrawable : fee`）以 `1e18` 表示 1:1。命名用 `*_RATIO` / `*_THRESHOLD`；不得再用千分比、百分比、万分比等刻度。阈值比较一律交叉相乘（如 `a * 1e18 >= b * threshold`），避免先除后比引入截断；当交叉相乘可能溢出时，改用 `Math.mulDiv` 计算 `ceil` 门槛后再比较（数学等价）。历史 `*_PER_THOUSAND` 属旧命名，随该模块下一次接口变更改为 `*_RATIO` 并重定标，不为改名单开提交；新接口不得沿用。
