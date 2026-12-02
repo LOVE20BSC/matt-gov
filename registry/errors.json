@@ -475,12 +475,14 @@
       "signature": "InvalidVoteDataLength(uint256,uint256)"
     },
     {
-      "declarations": 1,
+      "declarations": 2,
       "files": [
-        "action/src/interfaces/IActionExecutor.sol"
+        "action/src/interfaces/IGroupActionJoin.sol",
+        "action/src/interfaces/ILpExecutor.sol"
       ],
       "interfaces": [
-        "IActionExecutorErrors"
+        "IGroupActionJoinErrors",
+        "ILpExecutorErrors"
       ],
       "repo": "action",
       "selector": "0x81013803",
@@ -3389,9 +3391,9 @@
     }
   ],
   "summary": {
-    "declarations": 296,
+    "declarations": 297,
     "repos": {
-      "action": 106,
+      "action": 107,
       "core": 104,
       "group-chat": 45,
       "libs": 1,

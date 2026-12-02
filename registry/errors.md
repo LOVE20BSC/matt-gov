@@ -46,7 +46,7 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `InvalidRatioForPublicVerifier(uint256)` | `0x790182dd` | `IGroupServiceExecutorErrors` | 1 |
 | action | `InvalidVerifierPunishmentRatio(uint256)` | `0x85b55622` | `IGroupActionExecutorErrors` | 1 |
 | action | `InvalidVoteDataLength(uint256,uint256)` | `0x29a6cba7` | `IGroupActionExecutorErrors` | 1 |
-| action | `JoinNotOpen(address,uint256,uint256,uint256)` | `0x81013803` | `IActionExecutorErrors` | 1 |
+| action | `JoinNotOpen(address,uint256,uint256,uint256)` | `0x81013803` | `IGroupActionJoinErrors`, `ILpExecutorErrors` | 2 |
 | action | `MemberRewardPoolEmpty(address,uint256)` | `0x86b94627` | `IActionExecutorErrors` | 1 |
 | action | `MemberRewardRoundedToZero(address,uint256,uint256)` | `0xd632d7c1` | `IActionExecutorErrors` | 1 |
 | action | `NoActiveApplication(uint256)` | `0xcda5095d` | `IGroupActionVerifyErrors` | 1 |
@@ -275,4 +275,4 @@ Revert site locations are not committed (they drift on every refactor); run with
 | tools | `ZeroGasLimit()` | `0x3e267f95` | `IBatchTransferErrors` | 1 |
 | tools | `ZeroRecipient(uint256)` | `0xef28bd44` | `IBatchTransferErrors` | 1 |
 
-Total: 296 declarations, 248 unique signatures.
+Total: 297 declarations, 248 unique signatures.
