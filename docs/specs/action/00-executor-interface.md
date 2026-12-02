@@ -21,7 +21,9 @@ Core 不要求 Executor 完成提案业务。回调成功只表示该次 Core �
 - 当前投票、加入和铸造轮次。GroupAction 与 GroupService 另提供当前验证轮。
 - `MemberRewardMinted` 成员级事件，以及成员结算错误、轮次错误和已创建守卫。
 
-共享接口不定义公共 `join`、公共 `exit` 或公共参与金额语义。各 Executor 在自己的接口中定义参与、退出、查询和领取方式。
+三个内置 Executor 都以 `IActionExecutor` 作为基础接口。`LpExecutor` 与 `GroupActionExecutor` 另共享 [`IActionParticipation`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IActionParticipation.sol) 的四项参与接口能力。该接口可单文件复制给调用方；复制完整的业务接口时，还需连同该接口文件声明的 imports 一并复制。
+
+`tokenAddress` 定位行动所在社区，`joinTokenAddress` 是该行动使用的参与代币，GroupAction 可以采用流动性凭证。`joinedAmountByActionId` 和 `joinedAmountByMemberId` 分别表示该参与代币最小单位计的指定轮次行动总量和成员量。GroupAction 的成员量包含已投入的 Provider 额度，LP 返回 LP 凭证毛量，有效参与量需扣除按参与时长计算的扣减量，见 [LP Executor](04-lp-executor.md#时间权重)。`GroupService` 的 `actionTokenAddress` 定位来源社区代币，前端用来源社区的 `tokenAddress` 与来源 `actionId` 在来源 GroupAction Executor 查 `joinTokenAddress`。创建链群行动时，参与资产须有合约代码并能返回 `totalSupply()`。ERC-20 的 `decimals()` 是可选元数据。前端可按读到的精度换算展示及估值。精度无法确认时，保留原始最小单位，避免用默认精度计算估值或 APY。
 
 | Executor | 参与模型 |
 | --- | --- |
