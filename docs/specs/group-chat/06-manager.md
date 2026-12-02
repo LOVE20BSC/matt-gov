@@ -46,6 +46,8 @@ GroupActionChatManager -> GroupActionExecutor -> Mint
 
 部署脚本在广播前核对地址有代码、接口关系、`RECENT_ROUNDS > 0` 与名称长度下限。`DeployGroupChat.s.sol` 直接核对三个 Manager 的 `VOTE_ADDRESS()`，并核对 GroupAction Manager 的 `SUBMIT_ADDRESS() == IVote(VOTE_ADDRESS()).SUBMIT_ADDRESS()`。`group-chat/test/DeployGroupChat.t.sol::testT193_managerExposesActualVoteAndSubmitBindings` 和独立只读的 `21_check.sh` 从实际部署地址重复该绑定验证。Manager 构造函数不提供初始化、改绑、升级或恢复入口。
 
+部署预检还以 `LOVE20_TOKEN_ADDRESS` 和 proposal ID `0` 对 `SUBMIT_ADDRESS` 执行 `proposalExecutor(address,uint256)`，要求回滚数据精确等于 `ISubmitErrors.ProposalNotFound(address,uint256)` payload。`21_check.sh` 独立执行同一 probe，直接读取 JSON-RPC `error.data`，不扫描诊断文本。该 probe 用于识别新 Core 入口及其零 ID 行为，不证明生产字节码，也不覆盖所有调用响应。
+
 本仓部署三个 Manager。移除两个行动 Manager 及共享行动 scope 基类属于迁移记录，当前接口、部署配置和运行规则以本节的三个 Manager 为准。
 
 ## 激活与付款

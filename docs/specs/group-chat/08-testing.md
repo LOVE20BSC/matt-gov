@@ -21,6 +21,7 @@
 | Manager | 分页与映射 | Token/action 分页返回窗口和真实总数；groupId、token、action 三向映射一致；一个 Manager 可管理多个 Chat |
 | Manager | 名称 | `tm` / `tg` / `am` 名称符合规则，8 次重名重试后回 `ManagerGroupNameUnavailable` |
 | 部署 | Vote、Submit 与 Executor 依赖 | 三个 Manager 都公开实际 `VOTE_ADDRESS()`；GroupAction Manager 另公开从 Vote 派生的 `SUBMIT_ADDRESS()`，并精确核对 GroupAction Executor。`TypedManagers.t.sol` 直接断言三个 Vote getter 与 Action Manager Submit getter，`DeployGroupChat.t.sol::testT193_managerExposesActualVoteAndSubmitBindings`、`DeployGroupChat.s.sol` 与 `21_check.sh` 直接验证部署地址；`GROUP_ACTION_CHAT_MANAGER_ADDRESS` 与 `RECENT_ROUNDS` 部署后回读一致 |
+| 部署 | Core Submit probe | `DeployGroupChat.t.sol::testT194` 至 `testT196` 覆盖 typed、legacy-return 与 missing-method。`deploy_scripts_test.py` 使用本地 JSON-RPC mock body，直接读取 `error.data`，覆盖非空 68 字节 payload 精确通过，以及诊断文本命中、data 错误、空、缺失和调用成功拒绝；失败输出不得回显 RPC URL |
 | 部署 | 合约数量与配置 | 部署 `TokenMainManager`、`TokenGovManager` 与 `GroupActionChatManager`；名称长度、内容上限、提及上限、依赖代码与地址关系由部署脚本检查 |
 
 运行 `forge test`，并执行部署脚本测试、地址回读、ABI 差异检查与 `git diff --check`。活跃规格残留扫描应只允许历史 ADR、变更记录和明确的删除说明命中旧名称。
