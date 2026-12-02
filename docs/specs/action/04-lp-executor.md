@@ -8,15 +8,15 @@
 
 完整 ABI 见 [`ILpExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/ILpExecutor.sol)。
 
-内层创建配置传 `abi.encode(LpCreationParams(...))`，含 `joinTokenAddress`、`govRatioMultiplier` 和 `minGovRatio`，共 96 字节。创建成功时，`LpActionCreated` 记录完整配置，`ActionRegistered` 记录 Executor 绑定。LP 必须是已配置 Pair Factory 登记的交易对，允许选择未包含激励代币的交易对。两个治理比例使用 `1e18` 精度，`minGovRatio <= 1e18`。LP 投票传 `0x`。
+内层创建配置传 `abi.encode(LpCreationParams(...))`，含 `joinTokenAddress`、`govRatioMultiplier` 和 `minGovRatio`，共 96 字节。创建成功时，`LpActionCreated` 记录完整配置。LP 必须是已配置 Pair Factory 登记的交易对，允许选择未包含激励代币的交易对。两个治理比例使用 `1e18` 精度，`minGovRatio <= 1e18`。LP 投票传 `0x`。
 
-创建回调先校验调用者，再依次校验配置长度、地址编码、`joinTokenAddress` 非零、交易对登记和 `minGovRatio`。
+创建回调先校验调用者为 Submit，再以本 Executor 的持久创建记录拒绝重复创建；首次创建依次校验配置长度、地址编码、`joinTokenAddress` 非零、交易对登记和 `minGovRatio`。
 
 写操作要求调用者持有 memberId；加入/追加金额为正，首次加入满足 `minGovRatio`。LP 从调用者转入 Executor，撤回或退出时转给当前持有人。Executor 自己以 LP 余额判断当前参与和首次加入，不写入跨行动类型的公共注册表。
 
 **每次加入都重判行动归属**：`join` 在金额校验之后、`currentJoinRound()` 之前先判本 Executor 的创建记录。`createdRound == 0` 回滚 `ActionNotCreated(tokenAddress, actionId)`，首次与非首次加入一视同仁。
 
-**配置写入的唯一性由 Executor 自己承担**：创建回调对同一 `(tokenAddress, actionId)` 只成功一次，因此 `joinTokenAddress`、比例等配置在每个行动上只写一次。
+**配置写入的唯一性由 Executor 自己承担**：创建回调先完成 Submit 鉴权，再检查本 Executor 的持久创建记录。同一 `(tokenAddress, actionId)` 的重复创建回滚 `AlreadyCreated(tokenAddress, actionId)`，该检查早于长度、地址编码与业务配置校验，因此新 payload 非法也不会改变重复创建的错误。`joinTokenAddress`、比例等配置只写一次。
 
 校验与回滚：
 

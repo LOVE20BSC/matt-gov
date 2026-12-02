@@ -19,11 +19,11 @@ Core 不要求 Executor 完成提案业务。回调成功只表示该次 Core �
 
 - `MINT_ADDRESS()`、`SUBMIT_ADDRESS()`、`VOTE_ADDRESS()`、`STAKE_ADDRESS()`、`MEMBER_NFT_ADDRESS()`、`PHASE_ADDRESS()`。
 - 当前投票、加入和铸造轮次。GroupAction 与 GroupService 另提供当前验证轮。
-- `MemberRewardMinted` 成员级事件，以及成员结算错误、轮次错误和已创建守卫。
+- `MemberRewardMinted` 成员级事件，以及成员结算错误、轮次错误和 `AlreadyCreated(address tokenAddress, uint256 actionId)` 已创建守卫。
 
 三个内置 Executor 都以 `IActionExecutor` 作为基础接口。`LpExecutor` 与 `GroupActionExecutor` 另共享 [`IActionParticipation`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IActionParticipation.sol) 的四项参与接口能力。该接口可单文件复制给调用方；复制完整的业务接口时，还需连同该接口文件声明的 imports 一并复制。
 
-`tokenAddress` 定位行动所在社区，`joinTokenAddress` 是该行动使用的参与代币，GroupAction 可以采用流动性凭证。`joinedAmountByActionId` 和 `joinedAmountByMemberId` 分别表示该参与代币最小单位计的指定轮次行动总量和成员量。GroupAction 的成员量包含已投入的 Provider 额度，LP 返回 LP 凭证毛量，有效参与量需扣除按参与时长计算的扣减量，见 [LP Executor](04-lp-executor.md#时间权重)。`GroupService` 的 `actionTokenAddress` 定位来源社区代币，前端用来源社区的 `tokenAddress` 与来源 `actionId` 在来源 GroupAction Executor 查 `joinTokenAddress`。创建链群行动时，参与资产须有合约代码并能返回 `totalSupply()`。ERC-20 的 `decimals()` 是可选元数据。前端可按读到的精度换算展示及估值。精度无法确认时，保留原始最小单位，避免用默认精度计算估值或 APY。
+`tokenAddress` 定位行动所在社区，`joinTokenAddress` 是该行动使用的参与代币，GroupAction 可以采用流动性凭证。`joinedAmountByActionId` 和 `joinedAmountByMemberId` 分别表示该参与代币最小单位计的指定轮次行动总量和成员量。GroupAction 的成员量包含已投入的 Provider 额度，LP 返回 LP 凭证毛量，有效参与量需扣除按参与时长计算的扣减量，见 [LP Executor](04-lp-executor.md#时间权重)。`GroupService` 的 `actionTokenAddress` 定位来源社区代币。`IGroupServiceExecutor` 直接声明的兼容读取中，`joinedAmountByActionId` 和 `joinedAmountByMemberId` 返回来源社区激活质押，后者的 `memberId` 对应来源 `groupId`；`joinTokenAddress` 是来源社区代币本身，不代表来源链群的参与资产。前端要发现来源 GroupAction 的非同代币参与资产（例如 LP Pair），必须用来源社区 `tokenAddress` 与来源 `actionId` 调用来源 `GroupActionExecutor.joinTokenAddress`。创建链群行动时，参与资产须有合约代码并能返回 `totalSupply()`。ERC-20 的 `decimals()` 是可选元数据。前端可按读到的精度换算展示及估值。精度无法确认时，保留原始最小单位，避免用默认精度计算估值或 APY。
 
 | Executor | 参与模型 |
 | --- | --- |
@@ -33,7 +33,7 @@ Core 不要求 Executor 完成提案业务。回调成功只表示该次 Core �
 
 ## 回调鉴权
 
-三个内置 Executor 的提案回调只接受绑定 Core 合约的调用：创建和推举回调接受 Submit，投票回调接受 Vote。未由该 Executor 创建的行动，业务入口回滚 `ActionNotCreated(tokenAddress, actionId)`。创建回调本身以本 Executor 的持久创建记录拒绝重复创建。
+三个内置 Executor 的提案回调只接受绑定 Core 合约的调用：创建和推举回调接受 Submit，投票回调接受 Vote。创建回调先完成 Submit 鉴权，再以本 Executor 的持久创建记录拒绝重复创建。三个 Executor 对同一 `(tokenAddress, actionId)` 的第二次创建回调都回滚 `AlreadyCreated(tokenAddress, actionId)`；该判定早于创建数据长度、地址编码和业务配置校验，因此重复创建不会因新 payload 非法而改报配置错误。只有实际调用创建记录守卫的业务入口才会回滚 `ActionNotCreated(tokenAddress, actionId)`，例如 LP 与 GroupAction 的 `join`；未加入的 LP/GroupAction `exit` 回 `NotJoined(tokenAddress, actionId, memberId)`，GroupService `setRecipients` 对未创建的来源行动回 `UnknownSourceAction(sourceTokenAddress, sourceActionId)`。各入口的错误顺序和完整边界见 [行动参与](03-participation.md)。
 
 `ExecutorBase` 从 Mint 读取 Submit、Vote、Stake、MemberNFT 和 Phase 地址并缓存。部署后不存在初始化或改绑入口，地址由部署脚本核对。
 

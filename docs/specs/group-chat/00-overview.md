@@ -8,7 +8,7 @@ Group Chat 是公开链上群聊，保存配置、消息和查询索引；不管
 
 - GroupNFT 依赖统一为 Core MemberNFT；业务主体一律为 memberId。
 - 删除 `postAsDefaultSender`、GroupDefaults 依赖、地址黑名单目标、地址投票者、地址/ID 双轨批量接口及其状态、索引、错误和事件。
-- 事件按统一规范重命名：`Activate` → `GroupChatActivated`、`Set*` → `*Changed`、`PostMessage` → `MessagePosted` 等，详见 [事件](07-events-errors.md#事件)。
+- 事件按统一规范重命名：`Activate` → `GroupChatActivated`、`Set*` → `*Changed`、`PostMessage` → `MessagePosted` 等，详见 [事件、错误与安全](07-events-errors.md)。
 - 非身份地址继续存在：ERC20/合约地址、付款地址、owner 快照、调用者审计字段、ERC721 接收回调参数不能误删。
 - 删除链群内 NFT 委托（`GroupChatDelegate` 与 `GROUP_DELEGATE_ADDRESS`），授权只认 NFT 当前持有人，见 [ADR-005](../../adr/005-remove-group-chat-delegation.md)。
 - 按已确认的 BSC 边界接入 Phase 和具体应用 Executor。群聊不再依赖 ActionTarget；GroupAction 行动群由 Manager 精确绑定一个 GroupAction Executor。

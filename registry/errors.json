@@ -39,6 +39,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IActionExecutor.sol"
+      ],
+      "interfaces": [
+        "IActionExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0xca699de2",
+      "signature": "AlreadyCreated(address,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupActionJoin.sol"
       ],
       "interfaces": [
@@ -3377,16 +3389,16 @@
     }
   ],
   "summary": {
-    "declarations": 295,
+    "declarations": 296,
     "repos": {
-      "action": 105,
+      "action": 106,
       "core": 104,
       "group-chat": 45,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 266,
-    "unique_signatures": 247
+    "signatures": 267,
+    "unique_signatures": 248
   }
 }

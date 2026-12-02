@@ -9,7 +9,7 @@
 | 自有资产 | 参与成员自己的代币，归其 MemberNFT；来源键 `providerId = 0` |
 | Provider 额度资产 | Provider MemberNFT 提供，归 Provider；按 `tokenAddress + actionId + memberId + providerId` 独立记账 |
 
-`join` 的资产来源由 `providerId` 决定：`0` 表示成员自有代币，非零表示从该 Provider 已存入合约的额度中扣减。同一成员可在同一行动上混合多个来源，重复 `join` 按来源分别追加；成员总参与量、行动总参与量和链群总参与量都包含全部来源。
+只有 LP 与 GroupAction 提供 `join`，GroupService 没有加入入口。GroupAction `join` 的资产来源由 `providerId` 决定：`0` 表示成员自有代币，非零表示从该 Provider 已存入合约的额度中扣减。同一成员可在同一行动上混合多个来源，重复 `join` 按来源分别追加；成员总参与量、行动总参与量和链群总参与量都包含全部来源。`ownAmount = 0` 且 `providerAmount > 0` 的 Provider-only 成员仍是当前参与成员，参与索引与 Group Chat 资格不要求自有金额。
 
 Provider 提供的是额度：Provider 授予、追加或收回额度，成员在额度内自行决定使用多少（部分或全部）。额度授予即存入合约，只有被 `join` 使用的部分才进入行动，未使用的额度始终留在合约内可退还给 Provider。
 
@@ -25,7 +25,7 @@ Provider 提供的是额度：Provider 授予、追加或收回额度，成员�
 
 ## 撤回与退出
 
-- 自有资产与各 Provider 额度资产可同时存在，撤回只能撤回自己那份：`withdraw` 只减少自有账本，由成员当前持有人调用；`withdrawProviderQuota` 只撤回指定链群内该 Provider 的未使用额度，由该 Provider 当前持有人调用，不影响任何参与量。两者不互相抵扣，也不影响其他来源；成员总参与量（自有 + 全部 Provider）归零时才自动退出行动。LP 的部分撤回规则见 [LP Executor](04-lp-executor.md#部分撤回)。
+- 自有资产与各 Provider 额度资产可同时存在，撤回只能撤回自己那份：`withdraw` 只减少自有账本，由成员当前持有人调用；`withdrawProviderQuota` 只撤回指定链群内该 Provider 的未使用额度，由该 Provider 当前持有人调用，不影响任何参与量。两者不互相抵扣，也不影响其他来源；成员总参与量（自有 + 全部 Provider）归零时才自动退出行动。LP 的部分撤回规则见 [LP Executor](04-lp-executor.md#部分撤回与退出)。
 - `withdrawProviderQuota` 代币始终返还该 Provider 当前持有人，成员参与量不变。Provider 侧只有 `removeProviderQuota` 减少参与量：已投入部分随整笔授权一并撤回，撤回后成员总参与量为零时，GroupAction Executor 自动完成成员退出并清理自己维护的链群归属。
 - 成员 `exit` 结清全部来源：自有资产返还成员当前持有人；Provider 来源**不转出合约**，按资金归属恢复为该 Provider 对该成员的可用额度（已投入 → 可用额度），成员日后可用同一额度再次加入，Provider 仍可随时用 `removeProviderQuota` 取回。代币量只由 `GroupActionJoined` 与 `GroupActionWithdrawn` 承载：`exit` 对自有金额发一条 `GroupActionWithdrawn`（`providerId = 0`），对每个有余额的 Provider 发一条 `ProviderQuotaRestored`；`GroupActionExited` 只表示成员退出这一状态变化（带链群 `groupId`），不带金额；单笔 `withdraw` 发一条 `GroupActionWithdrawn`。Provider 来源在 `exit` 中恢复为可用额度、不是转账，由 `ProviderQuotaRestored` 记录。`withdrawProviderQuota` 只撤回未使用额度、不改参与量，只发 `ProviderQuotaRemoved`（`quotaTotal` 为后置授权额度）。
 - 同一成员已归属其他链群回 `AlreadyInOtherGroup(memberId, existingGroupId, requestedGroupId)`；未加入时退出回 `NotJoined(tokenAddress, actionId, memberId)`。
@@ -44,7 +44,7 @@ Provider 额度接口见 [`IGroupActionJoin.sol`](https://github.com/LOVE20BSC/a
 
 额度入口按三态分开：`groupId == 0` 报 `ZeroGroupId()`（参数缺省），链群非零但身份不存在报 `GroupNotExist(groupId)`；两者不再归一，链下可据此区分「漏传参数」与「链群已被删除」。`removeProviderQuota` 的空 `memberIds` 在链群存在时是空操作。
 
-**错误落点（加入）**：行动尚未创建时，`join` 首先判定链群身份/激活状态，对外回 `GroupNotActive(groupId)`，而不是 `ActionNotCreated(tokenAddress, actionId)`——链群身份挂在行动上，行动未创建时链群也不存在。这是有意的错误落点，链下按 `GroupNotActive` 处理即可；GroupAction 侧的 `ActionNotCreated` 只由成员结算、链群激活与验证者申请路径报出（LP 与服务 `join` 另有本执行器侧的创建记录判定）。
+**未知行动的本地错误边界**：LP `join` 在金额校验后、轮次校验前读取本 Executor 的创建记录，未创建回 `ActionNotCreated(tokenAddress, actionId)`。GroupAction `join` 的可观测顺序为 `onlyMemberOwner`（先解析 `ownerOf(memberId)`）→ `amount == 0` 回 `ZeroParticipationAmount()` → `groupId == 0` 回 `ZeroGroupId()` → 本地 `createdRound` 为 `0` 回 `ActionNotCreated(tokenAddress, actionId)` → 加入窗口未开回 `JoinNotOpen(tokenAddress, actionId, currentPhase, createdRound)` → 链群身份不存在回 `GroupNotExist(groupId)` → 成员已归属其他链群回 `AlreadyInOtherGroup(memberId, joinedGroupId, groupId)` → 链群未激活回 `GroupNotActive(groupId)`。因此 `(tokenAddress, actionId)` 未创建时，即使传入的 `groupId` 不存在或对应链群未激活，也先命中 `ActionNotCreated`，不会改报 `GroupNotExist` 或 `GroupNotActive`；`GroupNotExist` 与 `GroupNotActive` 只在该行动已创建且加入窗口已开启后可达。成员结算、链群激活和验证者申请等其他 GroupAction 业务路径同样对未创建行动回 `ActionNotCreated(tokenAddress, actionId)`。GroupService 没有 `join`，`setRecipients` 引用未创建来源行动时回 `UnknownSourceAction(sourceTokenAddress, sourceActionId)`。GroupActionChatManager 把无效、非行动、错 Executor、错模式或未初始化行动统一回 `ActionNotExist(tokenAddress, actionId)`。这些错误分属不同模块，链下不得把一个 selector 当成全部未知行动的统一响应。
 
 `withdrawProviderQuota` 金额须满足 `0 < amount <= 该链群内该 Provider 的可用额度（授权 − 已用）`，不影响任何参与量、自有或其他 Provider 账本。Provider 身份不授予成员 `exit` 权限，也不授予成员管理 Provider 额度的权限。历史零值按 RoundHistory 记录；无历史额度返回 0，空名单返回等长空数组。`providerQuotas` 按标准分页返回某 Provider 在某个链群的授权表（成员、授权额度、已使用额度与真实总数）：授权额度只由 Provider 动作变动——授予追加、`removeProviderQuota` 清零、`withdrawProviderQuota` 减去撤回的未使用额度；已使用额度取该成员在当前所属链群的已投入量（成员已不在该链群时为 0），可用额度 = 授权额度 − 已使用额度；名单保留到授权额度归零。`providerAmountsByMemberId` 按标准分页返回某成员在 `round` 轮有余额的来源及其金额（RoundHistory 懒继承：无记录继承最近历史）；成员在某轮的参与记录由 `joinInfo` 返回（`JoinInfo`：`joinedRound`、`groupId`、`ownAmount`、`providerAmount`）；`joinedAmountByMemberId` 给出聚合总量，`joinInfo` 不重复计算。
 

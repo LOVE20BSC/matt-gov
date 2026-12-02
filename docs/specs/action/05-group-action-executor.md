@@ -6,7 +6,7 @@ GroupAction 使用 MemberNFT 身份，`groupId` 是链群主体的 `memberId`，
 
 旧 `LOVE20TKM/extension-group/src/GroupManager.sol` / `LOVE20TKM/extension-group/src/GroupJoin.sol` 的 extension 地址改为 `tokenAddress + actionId`；不为每个 Proposal 部署 Executor。构造函数为 `GroupActionExecutor(address mintAddress)`，`ExecutorBase` 从 Mint 读取 Submit、Vote、Stake、MemberNFT 与 Phase 并缓存。依赖有代码与派生值由 `DeployAction` 广播前校验，`21_check.sh` 回读 `MINT_ADDRESS()` 与 `VOTE_ADDRESS()`。构造函数没有 splits 等验证阶段配置：验证者按每轮投票选出唯一当选者。Executor 自己调用 Mint 完成提案奖励结算。
 
-**创建写入的唯一性与部署期不变量**：创建回调对同一 `(tokenAddress, actionId)` 只可能成功一次，Executor 自己以 `createdRound` 拒绝重复创建。`activationStakeAmount`、验证信息模板与 `createdRound` 等行动配置只写一次。Core 不维护 Executor 白名单，提案创建者选择本 Executor 并承担相应业务风险。
+**创建写入的唯一性与部署期不变量**：创建回调先完成 Submit 鉴权，再检查本 Executor 的持久创建记录。同一 `(tokenAddress, actionId)` 的重复创建回滚 `AlreadyCreated(tokenAddress, actionId)`，该检查早于创建数据解码和业务配置校验，因此新 payload 非法也不会把重复创建误报为配置错误。`activationStakeAmount`、验证信息模板与 `createdRound` 等行动配置只写一次。Core 不维护 Executor 白名单，提案创建者选择本 Executor 并承担相应业务风险。
 
 参与、链群配置和历史查询接口见 [`IGroupActionExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupActionExecutor.sol)。
 
@@ -14,7 +14,7 @@ GroupAction 使用 MemberNFT 身份，`groupId` 是链群主体的 `memberId`，
 
 `GroupActionManager` 负责行动建立、链群的激活与停用、链群配置变更，以及链群集合、质押和描述快照的查询。`onProposalCreated` 写入创建配置和创建轮，供加入、验证与结算读取。
 
-内层创建配置传 `abi.encode(GroupActionCreationParams(...))`。鉴权后先验证编码，无法解码成该结构时回滚 `InvalidGroupActionCreationData`。参与代币必须实现 ERC20 的 `totalSupply`。`maxJoinAmountRatio` 和 `activationMinGovRatio` 最高为 `1e18`，`verifierPunishmentRatio` 必须严格位于 `(0, 1e18)`。`verifierStakeAmount = 0` 表示申请免押金。创建成功时，`GroupActionCreated` 记录完整配置及验证模板，`ActionRegistered` 记录 Executor 绑定。
+内层创建配置传 `abi.encode(GroupActionCreationParams(...))`。鉴权与重复创建守卫后验证编码，无法解码成该结构时回滚 `InvalidGroupActionCreationData`。参与代币的 `totalSupply()` 调用回滚时报告 `InvalidJoinTokenAddress(joinTokenAddress)`；调用成功但返回值无法按 `uint256` 进行 ABI 解码时，在解码阶段回滚，不承诺统一转为该错误。`maxJoinAmountRatio` 和 `activationMinGovRatio` 最高为 `1e18`，`verifierPunishmentRatio` 必须严格位于 `(0, 1e18)`。`verifierStakeAmount = 0` 表示申请免押金。创建成功时，`GroupActionCreated` 记录完整配置及验证模板。
 
 创建成功时只解码一次。创建出错时单独复验编码，编码有效则原样传出创建失败的原因，包括 Phase 的错误。
 
@@ -29,7 +29,7 @@ GroupAction 使用 MemberNFT 身份，`groupId` 是链群主体的 `memberId`，
 
 成员在加入或追加时可写入验证值。项数须匹配模板，最多 16 项，每项最多 1024 字节。`GroupActionJoined.verificationValues` 为空数组表示本次未提供新值，索引器应延续既有值。
 
-管理操作要求持有 groupId；自有参与操作要求持有 memberId。`activateGroup` 只接受本 Executor 已创建的行动（`createdRound != 0`）：创建回调之前 `activationStakeAmount` 仍为零、gov-ratio 下限未设，放行会让链群零押金入场并绕开下限；未创建时回滚 `ActionNotCreated(tokenAddress, actionId)`。`groupId` 即链群主体的 memberId，同一成员在同一行动上至多激活一个链群：行动内是否激活用 `isGroupActive(tokenAddress, actionId, groupId)` 直查，不设行动维度的按 owner 激活列表与质押查询。跨行动的社区级判定与聚合保留（主体为 memberId，与全员身份模型一致）：`hasActiveGroups(tokenAddress, memberId)` 一次判定该成员（自身作为链群主体）在该社区是否存在激活行动（GroupService 加入资格判据）；**第二个形参名为 `memberId`，实为链群主体，即 `groupId`**——读时按水合理解，不要当成普通成员 id，`stakedByMemberId(tokenAddress, memberId)` 返回其全部激活链群的累计质押（各行动 `activationStakeAmount(tokenAddress, actionId)` 可能不同且激活行动数未知，不展开为按行动遍历）。同一行动中成员只能归属一个 Group，追加不得改链群；换链群须先正常退出。`join` 的资产来源由 `providerId` 决定：`0` 表示成员自有代币，非零表示从该 Provider 已存入合约的额度中扣减。同一成员可在同一行动上混合多个来源，重复 `join` 按来源分别追加；`joinInfo` 分列 `ownAmount` 与 `providerAmount`（总量为其和）、`joinedAmountByMemberId` 与 `joinedAmountByGroupId` 汇总全部来源。`withdraw` 只减少自有账本，`withdrawProviderQuota` 只撤回指定链群内该 Provider 的未使用额度（可部分），两者不互相抵扣；成员总参与量（自有 + 全部 Provider）归零时自动退出（自有 `withdraw` 或 `removeProviderQuota` 触发）。`withdrawProviderQuota` 由该 Provider 当前持有人调用，代币返还该 Provider 当前持有人；Provider 身份不授予成员 `exit` 或额度管理权限。成员调用 `exit` 时结清全部来源：自有资产返还成员，Provider 来源恢复为该 Provider 对该成员的可用额度、不转出合约（Provider 仍可用 `removeProviderQuota` 取回）。代币量只由 `GroupActionJoined` 与 `GroupActionWithdrawn` 承载：`exit` 对自有金额发一条 `GroupActionWithdrawn`（`providerId = 0`），对每个有余额的 Provider 发一条 `ProviderQuotaRestored`；`GroupActionExited` 只表示退出状态（带链群 `groupId`）、不带金额。无参与记录返回全零的 `JoinInfo`，历史集合无记录返回空数组。
+管理操作要求持有 groupId；自有参与操作要求持有 memberId。`activateGroup` 只接受本 Executor 已创建的行动（`createdRound != 0`）：创建回调之前 `activationStakeAmount` 仍为零、gov-ratio 下限未设，放行会让链群零押金入场并绕开下限；未创建时回滚 `ActionNotCreated(tokenAddress, actionId)`。`groupId` 即链群主体的 memberId，同一成员在同一行动上至多激活一个链群：行动内是否激活用 `isGroupActive(tokenAddress, actionId, groupId)` 直查，不设行动维度的按 owner 激活列表与质押查询。跨行动的社区级判定与聚合保留（主体为 memberId，与全员身份模型一致）：`hasActiveGroups(tokenAddress, memberId)` 一次判定该成员（自身作为链群主体）在该社区是否存在激活行动；**第二个形参名为 `memberId`，实为链群主体，即 `groupId`**——读时按水合理解，不要当成普通成员 id，`stakedByMemberId(tokenAddress, memberId)` 返回其全部激活链群的累计质押（各行动 `activationStakeAmount(tokenAddress, actionId)` 可能不同且激活行动数未知，不展开为按行动遍历）。该查询不构成 GroupService 加入或成员资格判据。同一行动中成员只能归属一个 Group，追加不得改链群；换链群须先正常退出。`join` 的资产来源由 `providerId` 决定：`0` 表示成员自有代币，非零表示从该 Provider 已存入合约的额度中扣减。同一成员可在同一行动上混合多个来源，重复 `join` 按来源分别追加；`joinInfo` 分列 `ownAmount` 与 `providerAmount`（总量为其和）、`joinedAmountByMemberId` 与 `joinedAmountByGroupId` 汇总全部来源。Provider-only 参与（`ownAmount = 0`、`providerAmount > 0`）也计入当前参与与 Group Chat 资格。`withdraw` 只减少自有账本，`withdrawProviderQuota` 只撤回指定链群内该 Provider 的未使用额度（可部分），两者不互相抵扣；成员总参与量（自有 + 全部 Provider）归零时自动退出（自有 `withdraw` 或 `removeProviderQuota` 触发）。`withdrawProviderQuota` 由该 Provider 当前持有人调用，代币返还该 Provider 当前持有人；Provider 身份不授予成员 `exit` 或额度管理权限。成员调用 `exit` 时结清全部来源：自有资产返还成员，Provider 来源恢复为该 Provider 对该成员的可用额度、不转出合约（Provider 仍可用 `removeProviderQuota` 取回）。代币量只由 `GroupActionJoined` 与 `GroupActionWithdrawn` 承载：`exit` 对自有金额发一条 `GroupActionWithdrawn`（`providerId = 0`），对每个有余额的 Provider 发一条 `ProviderQuotaRestored`；`GroupActionExited` 只表示退出状态（带链群 `groupId`）、不带金额。无参与记录返回全零的 `JoinInfo`，历史集合无记录返回空数组。
 
 **激活质押随链群 NFT 转移**：`activateGroup` 收取的 `activationStakeAmount` 在 `deactivateGroup` 时退还给 `groupId` 的**当前持有人**，不是原付款人。**同轮不可停用**（`DeactivationLockedInActivatedRound`）：`activatedRound` 记录激活时的**投票轮**，激活当轮不可停用，之后任意轮次可停用并取回押金。激活的**唯一前置条件是该行动已创建**（`createdRound != 0`），不要求加入轮已开始。
 
@@ -132,7 +132,7 @@ Executor 先按 [统一铸造链路](07-minting.md#铸造链路) 取得整笔激
 - 三个协议级上界是**编译期常量**，不进构造函数、不设 getter：原始分上限 100（`ScoreLimitExceeded(index, score, 100)`）、单个验证批次项数上限 100（`VerificationBatchTooLarge(count, 100)`）、描述字段 1024 字节（`DescriptionTooLong(length, 1024)`）。它们对所有部署、所有社区、所有行动一致，属协议语义的一部分；本协议没有管理员身份（构造函数不保存部署者、不授予特权），做成配置项同样写入即不可改，只会增加部署参数与错配面。
 - 参与代币量只由 `GroupActionJoined` 与 `GroupActionWithdrawn` 记录（Provider 额度恢复另发 `ProviderQuotaRestored`）：`GroupActionJoined` 带 `amount`、来源键 `providerId` 与 `verificationValues`；`GroupActionWithdrawn` 自有撤回为 `providerId = 0`，Provider 撤回带其 `providerId`；`GroupActionExited` 带 `groupId`、不带金额。
 - 链群配置事件：三个事件的 `round` 都是**投票轮**（`IPhase.currentPhase()`，与 `descriptionByRound` 的快照键同轴），不是加入轮。`activateGroup` 发 `GroupActivated`，携带激活押金 `stakeAmount` 与 4 项初始链群级配置（`maxCapacity`、`minJoinAmount`、`maxJoinAmount`、`maxAccounts`）及 `description`；`setGroupConfig` 发 `GroupConfigChanged`，按新组→旧组携带上述 4 项与 `description` / `prevDescription`；`deactivateGroup` 发 `GroupDeactivated`。旧值不是布尔取反可推，必须逐项携带。`GroupActivated` / `GroupDeactivated` 只带本次增减的 `stakeAmount`；`activationStakeAmountByActionId`、`totalActivationStakeAmount`、`activationStakeAmountByMemberId` 按增量折叠、不设后置锚点（低频两点族），`joinedAmountByActionId` 同理。`deactivatedRound` 取最后一条 `GroupDeactivated.round`；其后出现 `GroupActivated` 即按清零语义取 0。见[事件规范 §7.2](../../event-standards.md#72-action)。
-- Provider 额度事件的顺序：`addProviderQuota` / `removeProviderQuota` 在配额状态写入后立即 emit `ProviderQuotaAdded` / `ProviderQuotaRemoved`，转账/退款紧随其后；同笔交易内失败整体回滚，事件不会与资金分离。这不属于[事件规范 §4.4](../../event-standards.md#44-正常退出与注册表兜底清理)的退出四步。
+- Provider 额度事件的顺序：`addProviderQuota` / `removeProviderQuota` 在配额状态写入后立即 emit `ProviderQuotaAdded` / `ProviderQuotaRemoved`，转账/退款紧随其后；同笔交易内失败整体回滚，事件不会与资金分离。这不属于[事件规范 §4.4](../../event-standards.md#44-正常退出与仓位生命周期)的退出四步。
 - 代币划转按资金类别各自留痕：参与量走 `GroupActionJoined`/`GroupActionWithdrawn`，Provider 额度恢复走 `ProviderQuotaRestored`，链群激活质押走 `GroupActivated`/`GroupDeactivated`，验证者押金走 `VerifierStakeDeposited`/`VerifierStakeRefunded`；状态类事件不带金额。
 - **无锁入口** `submitOriginScores` 与 `setGroupConfig` 仅调用 Phase、Stake、MemberNFT 和 joinToken 的只读接口。评分完成时只记录该轮 `generatedActionReward`，不在验证阶段铸造。若将来加入外部资金操作或回调，须在同批变更中加锁。`setRecipients` 适用同一规则。见 [服务 Executor](06-service-executor.md)。
 - **CEI 被退款切开但锁成立**：`exit` 与 `removeProviderQuota` 的状态清理与退款转账之间不是严格「先写完状态再外呼」（退款在中间），但两入口均带 `nonReentrant`，且 ERC20 转账无回调，不存在可利用的重入窗口；登记为已知形状，不重排代码。
@@ -207,7 +207,7 @@ Executor 是单例，全部逻辑落在一个地址上会超过 EIP-170 的 24,5
 
 **创建轮单一来源**：`createdRound` 由 GroupAction Executor 的创建回调写入共享 Layout，Manager、Join 与 Verify 模块读取同一条记录。行动存在、加入窗口和结算下界都由它校验。
 
-**`joinTokenAddress` 校验**：创建回调要求 `joinTokenAddress` 是合约且实现 `totalSupply()`，否则回滚 `InvalidJoinTokenAddress(address)`；`maxJoinAmount` 因此不会读到无法解码的代币。错误声明在 `IGroupActionExecutorErrors`。
+**`joinTokenAddress` 校验**：`joinTokenAddress` 必须是合约。`totalSupply()` 调用回滚时报告 `InvalidJoinTokenAddress(joinTokenAddress)`。调用成功但返回值无法按 `uint256` 进行 ABI 解码时在解码阶段回滚，不承诺统一转为该错误。错误声明在 `IGroupActionExecutorErrors`。
 
 **错误契约**：成员身份严格查表（`ownerOf` 失败即回滚，`ERC721NonexistentToken` 被翻译直言）；链群身份容错（`ownerOrZero` 把「非本链群成员」折成 `0`，不区分「不存在」与「不属于我」）。
 

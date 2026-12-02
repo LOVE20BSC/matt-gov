@@ -1,6 +1,6 @@
 # LOVE20BSC 事件规范
 
-状态：v1.1（2026-10-27 裁决：§3.4 依赖序 + E1–E4、§4.4 固定退出顺序、§6.1 族槽位表改为强制）
+状态：v1.2（2026-12-02 对齐直接 Proposal Executor、无 ActionTarget 注册表与三个 Manager）
 适用范围：`core`、`action`、`group-chat` 生产合约；`libs` 无事件；`dex` 为 UniswapV2 上游源码，明确排除。
 配套材料：逐事件迁移记录见 `.scratch/events-spec/01-gap-table.md`，领域覆盖矩阵见 `.scratch/events-spec/02-coverage-matrix.md`。
 
@@ -75,12 +75,12 @@
 3. 每个事件必须在自身状态写入完成后 emit，payload 必须反映 emit 时点已提交的状态；携带累计值时必须等于按日志顺序折叠的结果。
 4. 发射顺序必须确定，并由测试断言；批量入口有入参顺序时按入参顺序。
 5. 若事件 A 的 payload 依赖事实 B 造成的状态（累计值、余额、费率、份额、注册表状态等），B 必须先于 A。这是**依赖序**，不是父子序。
-6. 同一状态所有者、同一业务对象的生命周期事件，默认父事实先于子事实；跨合约、跨状态所有者的事实按依赖序，不按父子序。结算类的两个汇总事件是例外，按 E5 / E6 在明细之后收尾。`Mint`、`Launch`、`ActionTarget`、`GroupActionJoin` 的跨所有者序列都属这一类。
+6. 同一状态所有者、同一业务对象的生命周期事件，默认父事实先于子事实；跨合约、跨状态所有者的事实按依赖序，不按父子序。结算类的两个汇总事件是例外，按 E5 / E6 在明细之后收尾。`Mint`、`Launch`、Proposal Executor 回调与 `GroupActionJoin` 的跨所有者序列都属这一类。
 7. 允许的逆序（封闭清单；仅放宽事件顺序，不放宽状态写入、原子性和 payload 正确性）：
    - **E1** 创建事件的主对象地址由同一 tx 的 `CREATE`/`CREATE2` 产生：主对象构造/初始事件 → 创建事件；创建事件在登记完成后立即 emit。
    - **E2** 事件字段只能由外部调用返回或调用后状态确定：外部调用 → 其子事件 → 依赖事件；不得预测或重复计算。
    - **E3** 标准回调（ERC-721 / ERC-1155 / ERC-777）：状态写入与回调不可拆分时，业务事件可在回调后 emit；重入产生的事件可交错。若要严格顺序，必须另设重入锁并单独论证。
-   - **E4** 无金额终态标记 `*Exited`：全部金额、退款、注册表清理事实之后 emit；带金额的 `*Withdrawn` 不是终态标记，按依赖序发射。
+   - **E4** 无金额终态标记 `*Exited`：同一退出路径的全部金额、退款或 Provider 额度恢复事实之后 emit；带金额的 `*Withdrawn` 不是终态标记，按依赖序发射。
    - **E5** 服务结算的聚合字段由逐笔分配循环的结果确定：逐笔 `RecipientPaid` / `ProviderPaid` → 聚合 `ServiceRewardsDistributed`（`verifierReward` / `ownerReward` / `ownerRemaining` 依赖逐笔转账结果）。
    - **E6** 结算类聚合事件排在明细之后：`MemberRewardMinted` 在 burn 与两笔转账完成后、`ServiceRewardsDistributed` 之前 emit，与 E5 构成同一结算尾部的两条相邻汇总。理由：(1) 原子交易内不存在状态不一致——整笔回滚，日志同生同灭；(2) 语义完整性——聚合事件声明的是「已结算」，只有在 burn 与转账完成后才成立，提前发射等于宣布一个当时不成立的事实；(3) 可用性——明细在前、汇总结尾，消费方可单遍累加明细并与汇总对账，无需跨交易缓冲，且 `ServiceRewardsDistributed` 本身依赖二次分配结果必须收尾，两个汇总相邻成段更整齐。
 8. 每个事件的顺序约定（含上述逆序）必须有测试；累计值必须断言 `cumulative == fold`。
@@ -118,8 +118,6 @@
 - 事件必须声明在发射者的 interface 中，不得只声明在实现合约里。
 - 外部库可以 emit，当且仅当：被状态所有者 DELEGATECALL；事件声明在状态所有者的 interface；库不被多个语义不同的状态所有者共享（共享则必须是同 schema 同语义的共享类）。运行时 emitter 必须是状态所有者，测试必须断言 emitter 地址。
 - 不满足上述条件的库不得 emit；库内产生的事实由调用合约负责 emit。
-- 注册表兜底清理 `forceClearJoinState` 由 ActionTarget 自己发射，见 §4.4。
-
 ### 4.2 共享事件类
 
 多个合约可以发射同一个事件类，前提是：
@@ -128,7 +126,7 @@
 - 声明在共享 interface；
 - 规范列出全部发射者。
 
-共享类不违反「一条事实一个发射者」：每个运行时事实仍只有一个发射者。当前共享类：`MemberRewardMinted`（GroupActionExecutor、GroupServiceExecutor、LpExecutor；`mintAmount` = 为该成员铸造的总额，service 实收拆分由 `ServiceRewardsDistributed`（owner / 验证者）与逐笔 `RecipientPaid` / `ProviderPaid` 承担）、`TokenGroupActivated`（TokenMainManager、TokenGovManager）、`TokenActionGroupActivated`（TokenActionMainManager、TokenActionGovManager）。
+共享类不违反「一条事实一个发射者」：每个运行时事实仍只有一个发射者。当前共享类只有两个：`MemberRewardMinted`（GroupActionExecutor、GroupServiceExecutor、LpExecutor；`mintAmount` = 为该成员铸造的总额，service 实收拆分由 `ServiceRewardsDistributed`（owner / 验证者）与逐笔 `RecipientPaid` / `ProviderPaid` 承担）与 `TokenGroupActivated`（TokenMainManager、TokenGovManager）。`GroupActionChatActivated` 只由 GroupActionChatManager 发射，不是共享类。
 
 共享类使用**未限定**的 `tokenAddress` / `actionId`：它们指发射者所属域的对象——`GroupServiceExecutor` 发射时是 service 代币与 service 行动，其余发射者是行动代币与行动 id。消费方必须先按发射者确定域，不得跨域混用；这也是共享类不能按 §6.2 拆成 `serviceTokenAddress` 的原因（拆了就变成两个事件类）。
 
@@ -144,32 +142,22 @@
 - 直接调用者 `msg.sender` 仅在确有必要时另设 `caller` 字段；actor 与 caller 不得共用一个字段名。
 - 当 actor 就是主对象的所有者、且主对象 id 已 indexed（例如链群 owner 对 `GroupActivated` / `GroupConfigChanged`），actor 由对象所有权隐含，不再单列字段。
 
-### 4.4 正常退出与注册表兜底清理
+### 4.4 正常退出与仓位生命周期
 
-正常退出必须经由 executor 完成，顺序固定为：
+正常退出必须经由持有该业务状态的 Executor 完成，顺序固定为：
 
 1. executor 清理自身仓位状态（份额、扣减、加入记录）；
 2. 退款/转账给成员，并在转账后立即 emit 带金额的 `*Withdrawn`（若有）；
-3. 回调 `ActionTarget.clearJoinState`，ActionTarget 发 `JoinStateCleared(forced=false)`；
-4. executor 发 `*Exited`。
+3. 对恢复为 Provider 可用额度的每个来源 emit `ProviderQuotaRestored`（若有）；
+4. executor 最后发无金额的 `*Exited`。
 
-`*Withdrawn` 必须早于 `JoinStateCleared`：索引器把 `JoinStateCleared` 当作「成员已离开」的信号，金额事实若排在它之后，朴素折叠会丢掉这笔金额。
+`*Withdrawn` 与 `ProviderQuotaRestored` 必须早于 `*Exited`。索引器把 `*Exited` 当作该次成员退出路径的终态标记；金额事实若排在它之后，朴素折叠会把它们归到不存在的后续状态。
 
-没有对应事实的步骤为空步，但相对顺序不变：`GroupServiceExecutor` 无自身仓位也无退款，只有第 3、4 步；`LpExecutor` 四步齐全。
+没有对应事实的步骤为空步，但相对顺序不变。LP 的 `exit` 先发一条 `LpWithdrawn`，再发 `LpExited`。GroupAction 的 `exit` 先对自有金额发 `GroupActionWithdrawn(providerId = 0)`，对每个有余额的 Provider 发 `ProviderQuotaRestored`，最后发 `GroupActionExited`。GroupService 没有加入、退出或成员仓位，因此不发射服务加入/退出事件。
 
 `*Exited` 是**终态标记，最后发、不带金额**。带金额的 `*Withdrawn` 是普通事实，位置由第 2 步固定，不是终态标记；`GroupDeactivated` 带 `stakeAmount` 且可逆，按普通状态迁移处理，不套 `*Exited` 规则。
 
 `addProviderQuota` / `removeProviderQuota` 不属于本条四步：`ProviderQuotaAdded` / `ProviderQuotaRemoved` 在配额状态写入后立即 emit，转账/退款紧随其后；同笔交易内任一失败整体回滚，事件不会与资金分离。
-
-兜底清理函数 `forceClearJoinState`（原 `forceExit`）只在 executor 故障时使用，**只清 ActionTarget 的注册表**：
-
-1. 必须只允许 member owner 调用；成员不在注册表时幂等返回。
-2. 只清空成员的行动注册表，并 emit `JoinStateCleared(forced=true)`。
-3. **不得回调 executor**：调用这个函数本身就意味着 executor 已不可信；任何回调都可能被故障合约阻断或吞掉 gas，反而使注册表无法清理。
-4. 不结算资金、不 emit `*Exited`；executor 侧仓位保持原样，由用户走 executor 自己的退出路径（若仍可用）。
-5. 索引器必须把「注册表状态」与「executor 仓位」视为两个对象：`JoinStateCleared(forced=true)` 只代表行动清单已清理，不代表仓位已关闭。
-
-`forced` 保留为布尔字段：`true` = owner 兜底清理，`false` = executor 正常退出。
 
 ---
 
@@ -194,15 +182,14 @@
 
 跨合约同名不同义应当拆分（建议，非强制，理由见 §5.1.1）。当前迁移包含：
 
-- `Joined` / `Exited` / `Withdrawn` → `GroupActionJoined` / `LpJoined` / `ServiceJoined` 等域前缀。
-- `Activate` → `GroupChatActivated` / `TokenGroupActivated` / `TokenActionGroupActivated`。
+- `Joined` / `Exited` / `Withdrawn` → `GroupActionJoined` / `LpJoined` / `GroupActionExited` / `LpExited` 等域前缀。
+- `Activate` → `GroupChatActivated` / `TokenGroupActivated` / `GroupActionChatActivated`。
 - `SetSenderIdBan` → `AdminSenderBanChanged`（管理员封禁列表）/ `GovSenderBanChanged`（治理投票结果）。
-- `Exited` 在 LP 与 Service 之间的 topic0 冲突随域前缀消除。
+- `Exited` 在 LP 与 GroupAction 之间的 topic0 冲突随域前缀消除。
 
 ### 5.3 创建事实
 
-- ActionTarget 的注册表事实为 `ActionRegistered`。
-- 域对象创建事实为 `GroupActionCreated` / `ServiceActionCreated` / `LpActionCreated`，由 executor 在 `onProposalCreated` 发射，携带初始配置全量。
+- 域对象创建事实为 `GroupActionCreated` / `ServiceActionCreated` / `LpActionCreated`，由 Proposal Executor 在 `onProposalCreated` 发射，携带初始配置全量。
 - 创世与普通发起拆分：`GenesisTokenCreated` + `TokenLaunched`；事件内不放哨兵值。
 
 ### 5.4 标准事件
@@ -240,11 +227,9 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | core.stake | 根键 → round → memberId 链（0–2 个）→ 角色地址（`caller` → `memberOwner`）→ 数值（单字段维度的 `prev*` 紧邻其新值；整条源记录迁移的旧值组排在数值之后） | `LiquidityStaked`、`BoostStaked`、`PromisedWaitingPhasesIncreased`、`Unstaked`、`StakeWithdrawn`、`FeesSettled`、`FeeReclassified`、`StakesMerged` |
 | core.proposal | 根键 → round → 对象/actor id 链（1–2 个）→ 地址 → 枚举 → bytes → 文本 | `ProposalCreated`、`ProposalSubmitted`、`VoteCast` |
 | core.distributor | 根键 → 对象/角色地址或配置值 → 数值 | `AirdropConfigured`、`AirdropClaimed`、`AirdropSnapshotUriUpdated` |
-| action.registry | 根键 → actionId → round → executor | `ActionRegistered` |
 | action.config | 根键 → actionId → 配置地址 → 配置数值 → 文本数组 | `GroupActionCreated`、`ServiceActionCreated`、`LpActionCreated` |
 | action.group | 根键 → actionId → round → groupId → 配置值 → 旧值 | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged` |
-| action.participation | 根键 → actionId → memberId → round → groupId → providerId → 数值/布尔 → 文本数组 | `GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited`、`LpJoined`、`LpWithdrawn`、`LpExited`、`ServiceJoined`、`ServiceExited`、`JoinStateRegistered`、`JoinStateCleared`、`MemberRewardMinted` |
-| action.round | 根键 → actionId → round → 数值 | `ActionRewardMinted` |
+| action.participation | 根键 → actionId → memberId → round → groupId → providerId → 数值/布尔 → 文本数组 | `GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited`、`LpJoined`、`LpWithdrawn`、`LpExited`、`MemberRewardMinted` |
 | action.quota | 根键 → actionId → groupId → providerId → memberId → 数值 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
 | action.verification | 根键 → actionId → 主体 id（`memberId`/`groupId`/`voterId`/`verifierId`）→ round → `applicationId`/`verifierId` → 次级 id（被投的验证者 / 上一申请）→ 数值/布尔 → 文本/数组 | `OriginScoresSubmitted`、`VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationPunished`、`VerifierApplicationStopped`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`ApplicationVoteRecorded` |
 | action.recipients | 根键 → sourceActionId → round → groupId → 新表 → 旧表 | `RecipientsChanged` |
@@ -253,7 +238,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | gc.ban-vote | 根键 → targetSenderId → voterId → 布尔 → 数值 | `SenderBanVoteCast`、`SenderBanVoteCleared`、`GovSenderBanChanged` |
 | gc.message | 根键 → messageId → senderId → sender → round → 引用 messageId → 数值/布尔 → content | `MessagePosted`、`SenderMentioned` |
 | gc.plugin | 根键 → messageId → round → pluginAddress → 错误指纹 | `AfterPostPluginFailed` |
-| gc.link | 根键 → 对象 id → actor | `TokenGroupActivated`、`TokenActionGroupActivated` |
+| gc.link | 根键 → 对象 id → actor | `TokenGroupActivated`、`GroupActionChatActivated` |
 | periphery.hub | 根键 `tokenAddress` → 主对象 `memberId` → actor → 数值 | `HubLiquidityStakedWithToken`、`HubLiquidityStakedWithNative` |
 | periphery.pair | 根键 `pairAddress` → 主对象 `to` → actor → 数值 | `HubLiquidityAddedWithToken`、`HubLiquidityAddedWithNative` |
 
@@ -284,7 +269,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - core / action：根键为 `tokenAddress`（发射者自身即根对象时省略，见 §6.1）；父链按域携带 `round`、`memberId`、`proposalId`、`actionId`、`groupId`。
 - 跨 token 的服务事件使用限定角色名：`sourceTokenAddress` / `sourceActionId`、`serviceTokenAddress` / `serviceActionId`、`actionTokenAddress`；这些是根键的限定形式，不构成新的根键。
 - group-chat：根键为全局唯一、递增、不复用的 `groupId`。
-- token/action ↔ group 的唯一链路是 `TokenGroupActivated` 与 `TokenActionGroupActivated`；群名与所有者在 core `MemberMinted`。
+- token ↔ community group 的链路是 `TokenGroupActivated`；token + action ↔ action group 的链路是 `GroupActionChatActivated`；群名与所有者在 core `MemberMinted`。
 - 规范维护「对象 → 根键 → 链路事件」表；跨仓对象必须能用 `groupId` 无歧义关联。
 
 ### 6.3 indexed
@@ -292,7 +277,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - 每个事件最多 3 个 indexed。
 - `round` 是协议轮次键，可以 indexed；`block.timestamp` / `block.number` 不 indexed、也不进入 payload。
 - 分配优先级：根键 → 主对象 id 链 → actor。主对象键占满时，actor 降为非 indexed 字段。
-- 纯链路事件（`TokenActionGroupActivated`）的 3 个槽给链路键；actor 入 payload。
+- 纯链路事件（`GroupActionChatActivated`）的 3 个槽给 `tokenAddress`、`actionId`、`groupId`；`operator` 入 payload。`TokenGroupActivated` 的三个槽给 `tokenAddress`、`groupId`、`operator`。
 - `string` / `bytes` / 动态数组绝不 indexed；禁止 anonymous event。
 - actor 与主对象 id 应当 indexed；同组事件必须在迁移中对齐（`VerifierApplicationStopped`、`StakesMerged`）。
 - `gc.management` 族的 actor 在只剩一个槽时按「对象标识形态」择一：对象标识是 **id** 时第三个槽给 actor **地址**（`AdminChanged`、`MemberStatusChanged`、`AdminSenderBanChanged`）；对象标识是**地址**时第三个槽给 actor **id**（`ScopeSourceChanged`、`BanSourceChanged`、`BeforePostPluginChanged`、`AfterPostPluginChanged`）；对象只有根键时 id 与地址都 indexed（`PostingAllowedChanged`、`GroupChatActivated`；后者的 `ownerId` 是 actor id 且恒等于 `groupId`）。这样每个事件至少提供一个对象键和一个 actor 的可过滤形式——钱包按地址订阅、协议按 id 对账各取所需。
@@ -379,7 +364,7 @@ v1 基线：
 
 当前派生缓存清单与推导来源见 `.scratch/events-spec/01-gap-table.md` §7，包括 Launch credit、Stake LP 基准、pair 地址、Phase 观测、holder 集合、手续费结算除数、`govRatioAtMint`、验证排名、provider 索引、join block/amount、mint nonce、ban operator 状态、admin 有效性与消息索引。
 
-以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`JoinStateRegistered` 的持有人集合顺序（只保证集合相等）、`OriginScoresSubmitted.scores[]` 与 `memberId` 的逐项绑定（只保证同批同轮）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按来源行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减、`GroupActionVerify` 的 `hasPreviousApplication` 身份对（由申请事件全集推导）。
+以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`OriginScoresSubmitted.scores[]` 与 `memberId` 的逐项绑定（只保证同批同轮）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按来源行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减、`GroupActionVerify` 的 `hasPreviousApplication` 身份对（由申请事件全集推导）。
 
 **同 payload 内的恒等冗余优先删除，不登记为派生缓存**：若某字段恒等于同一事件 payload 中另外两个字段的乘积或比值，它不构成独立事实，携带即冗余，删除后折叠能力不下降。`LiquidityStaked` 的成员后置治理权即属此类——它恒等于同事件的 `liquidityShares × promisedWaitingPhases`（`Stake._govPowerOf` 的实现），因此不设 `govPower` 字段；`BoostStaked` 的 payload 里没有 `liquidityShares`，同名字段不可由本事件推导，故保留。这与 §6.7「旧值由新值恒等可推时可以省略」同源，区别只在省略的是同 payload 内的派生量而非旧值。
 
@@ -429,23 +414,21 @@ v1 基线：
 
 | 对象 | 状态迁移 | 事件类 |
 |---|---|---|
-| ActionRegistry | 注册/绑定 executor | `ActionRegistered` |
 | ActionConfig | GroupAction / Service / LP 初始化 | `GroupActionCreated`、`ServiceActionCreated`、`LpActionCreated` |
 | GroupConfig | 激活、停用、配置变更 | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged` |
-| JoinState | 注册表注册/清除、加入、提取、退出 | `JoinStateRegistered`、`JoinStateCleared`、`GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited`、`LpJoined`、`LpWithdrawn`、`LpExited`、`ServiceJoined`、`ServiceExited` |
+| Participation | LP / GroupAction 的加入、提取与退出 | `LpJoined`、`LpWithdrawn`、`LpExited`、`GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited` |
 | ProviderQuota | 配额增加、移除、退出恢复 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
 | Verification | 申请、描述更新、停止、处罚、取消、质押、退款、原始分、投票 | `VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationStopped`、`VerifierApplicationPunished`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`OriginScoresSubmitted`、`ApplicationVoteRecorded` |
-| Recipients | 设置收款表、分发 | `RecipientsChanged`、`RecipientPaid` |
-| Rewards | 行动激励、成员激励、服务分发与销毁 | `ActionRewardMinted`、`MemberRewardMinted`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
-| JoinStateFallback | owner 兜底清理注册表（不回调 executor、不结算资金） | `JoinStateCleared(forced=true)` |
+| Recipients | 设置收款表、服务分账 | `RecipientsChanged`、`RecipientPaid`、`ProviderPaid` |
+| Rewards | Core 提案奖励、Executor 成员/角色结算、服务分发与销毁 | `ProposalRewardMinted`、`MemberRewardMinted`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
 
-`LpExecutor` 的清仓迁移必须统一：只要 `_clearJoinState` 执行（全额 `withdraw` 或 `exit`），必须同时产出 `LpWithdrawn`（金额事实）与 `LpExited`（生命周期事实），顺序按 §4.4。
+`LpExecutor` 的清仓必须统一：只要本地加入状态被清除（全额 `withdraw` 或 `exit`），必须同时产出 `LpWithdrawn`（金额事实）与 `LpExited`（生命周期事实），顺序按 §4.4。GroupAction 的 `exit` 同样必须先发全部金额或额度恢复事实，再发 `GroupActionExited`。
 
 `GroupDeactivated` 是**可逆**的 active→inactive 状态迁移：`activateGroup` 允许对已停用的群重新激活并把 `deactivatedRound` 重置为 0。它不是终态，不适用 E4 的 `*Exited` 规则；索引器按最后一次 `GroupActivated` / `GroupDeactivated` 折叠 `active`，不得把停用当永久关闭。`deactivatedRound` 的折叠规则：取最后一条 `GroupDeactivated.round`；若其后还有 `GroupActivated`，按该事件隐含的清零语义取 0。
 
 `GroupActivated` / `GroupDeactivated` 只携带本次增减的 `stakeAmount`。因果链上的三个聚合量（`activationStakeAmountByActionId`、`totalActivationStakeAmount`、`activationStakeAmountByMemberId`）按增量折叠，不设后置锚点：这是「每群一次写入 + 低频停用/重启」的两点族，不是每轮高频聚合，增量不会因配置变更失配。
 
-`GroupActionCreated` / `ServiceActionCreated` / `LpActionCreated` 的 `round` 取上游 `ActionTarget.ActionRegistered` 的创建轮，不在创建事件里另设锚点。
+`GroupActionCreated` / `ServiceActionCreated` / `LpActionCreated` 只承载初始配置。创建轮由 Core `ProposalCreated.round` 与各 Executor 的持久创建记录共同确定；不存在独立的 action 注册事件。
 
 
 ### 7.3 Group-chat
@@ -457,14 +440,13 @@ v1 基线：
 | AdminSet | 管理员增删、快照刷新 | `AdminChanged` |
 | MemberSet | 成员状态 | `MemberStatusChanged` |
 | BanSet | 管理员封禁、投票、撤票/归零、结果封禁 | `AdminSenderBanChanged`、`SenderBanVoteCast`、`SenderBanVoteCleared`、`GovSenderBanChanged`（带 `totalVoteWeight` / `supportWeight` / `opposeWeight` 完整快照）；两套集合（人工/治理）按 `banSource` 生效 |
-| ManagerLink | token → group、token+action → group | `TokenGroupActivated`、`TokenActionGroupActivated` |
+| ManagerLink | token → group、token+action → group | `TokenGroupActivated`、`GroupActionChatActivated` |
 | GroupName | 群名铸造 | core `MemberMinted`（跨仓链路） |
 
 ### 7.4 跨仓折叠
 
-- **群对象**：`MemberMinted`（`memberId` 即 `groupId`，携带名称/所有者）+ 两条链路事件 + `GroupActivated`（组配置）+ `GroupChatActivated`（聊天配置）+ 后续 `*Changed`，折叠结果必须等于三仓 view 的并集。
+- **群对象**：`MemberMinted`（`memberId` 即 `groupId`，携带名称/所有者）+ 对应的 `TokenGroupActivated` 或 `GroupActionChatActivated` 链路事件 + `GroupActivated`（组配置）+ `GroupChatActivated`（聊天配置）+ 后续 `*Changed`，折叠结果必须等于三仓 view 的并集。
 - **管理员有效性**：`AdminChanged`（快照旧/新 + membership）+ core ERC-721 `Transfer`（owner 变化）。
-- **兜底清理**：`JoinStateCleared(forced=true)` 只代表 ActionTarget 注册表清理；不回调 executor、不要求 executor 事件；executor 仓位由自身退出路径处理。
 - **质押的两层折叠**：`periphery.hub` 的质押事实（本次备齐量、退回量、`caller`）与同一 tx hash 的 core `LiquidityStaked` / `BoostStaked`（份额、治理权、等待期、各种 `total*`）叠加后才还原完整业务投影。任一层单独都不完整：Hub 不知道份额，core 不知道双边入参形态。判定标准是 §3.3 的折叠完整性，按「同一 `tokenAddress` + `memberId` 的 Hub 事实 + core 事实」联合折叠，不要求任一层自足。
 - **组 LP 无第二层**：`periphery.pair` 的组 LP 事实不写任何 core 账本，`prepared − remaining` 恒等于 Router 实际入池量（同 tx 内 Router / Pair 的 `Transfer` 与 `Mint` 日志可对账）。它因此是**单层完整**的：拿到这一条日志即可还原该次组 LP 的备齐量与退回量。
 - 其余对象的折叠不变量见 `.scratch/events-spec/02-coverage-matrix.md` §4。
@@ -501,7 +483,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
    - E1：`TokenMinted → GenesisTokenCreated`/`TokenLaunched`，事件中的地址与部署地址一致；
    - E2：mock 返回值与预计算不同，事件报告实际返回值；
    - E3：接收方在 `onERC721Received` 中重入 `mint`，外层 `MemberMinted` 仍正确；
-   - E4：`*Withdrawn`/`*Refunded` → `JoinStateCleared` → `*Exited`；部分撤回不产生 `*Exited`；真实 ActionTarget 下顺序一致。
+   - E4：LP 为 `LpWithdrawn` → `LpExited`；GroupAction 为全部 `GroupActionWithdrawn` / `ProviderQuotaRestored` → `GroupActionExited`。部分撤回不产生 `*Exited`；测试断言事件 emitter 为对应 Executor。
 10. 边界成功值必须有测试（恰好等于上限时成功，上限 +1 时失败）：16 个 verification key/value、1024 字节 title/details/description、16 KiB 创建数据、8 个 recipient、256 字节 remark、96/32 字节 name/symbol。
 11. §6.11 的声明侧「一参数一行」与发射侧 kv 形式、「一 KV 一行」由各仓 `script/events/check-events.py` 扫描 `src/`、`test/`、`script/` 守护（`log_*` 豁免、零字段事件 `event E();` / `emit E()`）；键名与顺序由同一脚本对照 `out/` 的 ABI 校验（同名事件按声明集合匹配，允许一个名字对应多份声明）。
 
@@ -515,7 +497,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
 - ERC-20 / ERC-721 等标准事件：声明与语义不进入本规范；写法（声明与发射）按 §6.11 适用。
 - 不可变部署参数（constructor / immutable / 一次性 `init`）。
 - 派生缓存与链下元数据（必须按 §6.9 可推导，或列入不承诺重建的窄名单）。
-- 跨合约业务缺陷的修复实现（如 LP 清仓事件补发）——本规范锁定可观察行为，实现单独立项；`forceExit` → `forceClearJoinState` 的改名属于实现变更。
+- 跨合约业务缺陷的修复实现（如 LP 清仓事件补发）——本规范锁定可观察行为，实现单独立项。
 
 ---
 
@@ -534,7 +516,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
 - 领域覆盖矩阵与派生缓存：`.scratch/events-spec/02-coverage-matrix.md`
 - 接口（精确签名）：
   - `core/src/interfaces/ILOVE20Token.sol`、`ILaunch.sol`、`IMemberNFT.sol`、`IMint.sol`、`IPhase.sol`、`IStake.sol`、`ISubmit.sol`、`IVote.sol`
-  - `action/src/interfaces/IActionTarget.sol`、`IActionExecutor.sol`、`IGroupActionManager.sol`、`IGroupActionJoin.sol`、`IGroupActionVerify.sol`、`IGroupRecipients.sol`、`IGroupServiceExecutor.sol`、`ILpExecutor.sol`
-  - `group-chat/src/interfaces/IGroupChat.sol`、`IGroupAdmin.sol`、`IGroupMember.sol`、`IGroupChatBanList.sol`、`sources/ban/IGovVotedBanSource.sol`、`managers/ITokenScopeManagerBase.sol`、`managers/ITokenActionScopeManagerBase.sol`
+  - `action/src/interfaces/IActionExecutor.sol`、`IGroupActionExecutor.sol`、`IGroupActionManager.sol`、`IGroupActionJoin.sol`、`IGroupActionVerify.sol`、`IGroupRecipients.sol`、`IGroupServiceExecutor.sol`、`ILpExecutor.sol`
+  - `group-chat/src/interfaces/IGroupChat.sol`、`IGroupAdmin.sol`、`IGroupMember.sol`、`IGroupChatBanList.sol`、`sources/ban/IGovVotedBanSource.sol`、`managers/IManagerBase.sol`、`managers/ITokenScopeManagerBase.sol`、`managers/IGroupActionChatManager.sol`
   - `periphery/src/interfaces/ILOVE20Hub.sol`（建仓后生效）
 - 错误规范：`matt-gov/docs/error-standards.md`（事件与错误的分工：revert 用错误，成功/捕获型失败用事件）

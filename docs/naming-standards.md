@@ -17,7 +17,7 @@
 | P1 | 词性即读写：动词开头是写，名词是读，`is/has/can/should` 是判断 | core 旧名 `sync()` 写、`syncObservations()` 读，同词根不同词性（已改为 `observations()`） |
 | P2 | 键在名里：`By<Key>` 的 Key 与入参或结构体入参字段同名 | `voteBySenderId(groupId, targetSenderId, …)` |
 | P3 | 量纲入名：`Amount`/`Shares`/`GovPower`/`VoteAmount`/`Ratio`/`Blocks`/`Round` | `value`、`num`、`amt` |
-| P4 | 冻结可见：全大写 = 部署后不变 | `LpExecutor.actionTarget`（init 后冻结）与 `GroupChat.scopeSource`（可 set）同形 |
+| P4 | 冻结可见：全大写 = 部署后不变 | `LpExecutor.MINT_ADDRESS`（构造后冻结）与 `GroupChat.scopeSource`（可 set）同形 |
 | P5 | 一词一义：同一概念全仓一个词根 | `Num`/`Count`、`Account`/`MemberId` 混用，或在公开查询中混用 `Of` 和 `By` |
 
 ## 三、词形
@@ -229,7 +229,7 @@
 
 24KB 拆分用的根布局 struct 统一 `_layout`，禁止单字母 `s`；库函数的 storage 参数用 `self`（参数不带 `_`，`layout` 会触发 6335 未来关键字警告）。
 
-部署后冻结的值与 Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（如 `ACTION_TARGET_ADDRESS`、`STAKE_ADDRESS`、`GROUP_ACTION_EXECUTOR_ADDRESS`），Layout 中的可变字段用 `lowerCamelCase`。
+部署后冻结的值与 Layout 中**部署后冻结的字段**按 §3.1 用 `UPPER_SNAKE`（如 `MINT_ADDRESS`、`STAKE_ADDRESS`、`GROUP_ACTION_EXECUTOR_ADDRESS`），Layout 中的可变字段用 `lowerCamelCase`。
 
 ### 8.6 结构体类型
 
@@ -302,7 +302,7 @@
 
 - 接口 `I<Name>`；事件/错误子接口 `I<Name>Events`/`I<Name>Errors`；基类 `<X>Base`。
 - 枚举类型与成员 PascalCase。作为"预检原因"的枚举，成员名 = 对应错误名去掉载荷（`ScopeRejected` ↔ `ScopeRejected(...)`），保证 `reason → error` 是恒等映射。
-- modifier 名必须读出授权主体：合约用合约名（`onlyMint`、`onlyVote`、`onlyActionTarget`），角色用角色名（`onlyMemberOwner`、`onlyMinter`、`onlyGroupOwner`）。同一主体只能有一个名字。
+- modifier 名必须读出授权主体：合约用合约名（`onlyMint`、`onlyVote`、`onlySubmit`），角色用角色名（`onlyMemberOwner`、`onlyVoterOwner`、`onlyGroupOwner`）。同一主体只能有一个名字。
 
 ## 十三、对既有规范的修订
 
@@ -321,7 +321,7 @@
 
 ## 十四、门禁与迁移
 
-2026-10-30 的进度记录包含 delegate 相关名字；这些名字已随 ADR-005 于 2026-10-31 删除，记录保留原样。
+2026-10-30 的进度记录包含 delegate 与 ActionTarget 相关名字；前者已随 ADR-005 于 2026-10-31 删除，ActionTarget 已由 ADR-007 的直接 Proposal Executor 方案取代。历史记录保留原样，不作为当前 ABI 或命名入口。
 
 - 检查器：`python3 matt-gov/script/check_naming.py` 输出违规；`--check` 对比基线，只拦新增；`--update-baseline` 仅在批量改名落地后重写。
 - 基线：`matt-gov/registry/naming-baseline.txt`，当前 **0 条**（按文件×符号记录，接口与实现各记一条；`core`、`action`、`group-chat` 均已清零）。2026-10-30 由符号粒度改为文件×符号并一次性重写；此后**只减不增**。

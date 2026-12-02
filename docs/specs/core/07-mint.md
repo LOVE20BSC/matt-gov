@@ -70,7 +70,7 @@ totalRewardReserved += govReward + proposalReward
 
 只允许该 Proposal 已记录的 Executor 调用。每个 token、Round、Proposal 共享一个结算状态，初始为 `Unsettled`，铸造后为 `Minted`，逐项销毁后为 `Burned`。
 
-铸造权只由「票数达标 + 是 executor」两点决定，与提案是否被执行无关：`NoCallback` 的 executor 可为 EOA，协议不校验它与提案主题相关，也不读取任何执行状态。投票者投的是内容，收款的是 executor，两者之间没有链上约束。
+铸造权由票数达标和该 Proposal 记录的 Executor 调用共同决定，与提案是否执行无关。`NoCallback` 的 executor 可为 EOA。Executor 是唯一铸造调用方，由它指定非零 `recipient`。Core 不校验提案主题、Executor 与 `recipient` 的业务关系，也不读取任何执行状态。
 
 校验顺序：
 

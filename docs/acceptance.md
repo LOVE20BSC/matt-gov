@@ -6,7 +6,7 @@
 
 - **可启动**：按各仓库 README 的前置条件和命令，能在干净工作区启动或运行。
 - **可定位**：新人和 AI 能从 README、`AGENTS.md`、`CONTEXT.md`（如有）定位核心模块、入口和测试。
-- **可集成**：`love20-anvil` 能按部署脚本启动本地链，并完成核心仓库与业务仓库的最小集成路径。
+- **可集成**：`anvil` 能按部署脚本独立启动本地链，并完成核心仓库与业务仓库的最小集成路径。
 - **可发布**：地址、ABI、网络配置和前端环境变量来源明确；`interface-test` 验收后才能同步到 `interface`。
 - **部署可验证**：部署脚本逐项读取并核对每个构造函数注入后的依赖地址和参数；`MemberNFT`、`Vote`、`Mint` 三处预测地址必须在部署后与真实地址一致，验证失败不得接入前端或发布。core 合约构造函数不设调用者限制，也不保存部署者或授予特权：依赖已部署且能从 getter 派生时，构造函数可以读取一次并保存结果；不得调用尚未部署的依赖，预测地址在依赖部署后核对。参数与依赖代码一律以部署期核对结果为准，见[开发规范 §5.4](dev-standards.md#54-依赖注入构造期绑定)。
 - **可自审**：负责 agent 在提交前完成第二遍自审，至少检查 diff、测试结果、跨仓库接口和文档同步；不要求外部 reviewer 才能通过。
@@ -29,16 +29,16 @@
 - 首票预留、单项查询和结算均无需读取 Vote 的 Proposal 列表
 - 达标提案按全轮实投总票数计算份额，未达标提案可逐项释放预留。全轮未达标时最后一笔释放尾差
 - 轮末未用加速池由 `burnUnusedBoostReward` 显式释放，治理和 Proposal 结算可独立执行。1,000 个 Proposal 时，显式释放在本地 160,000 gas 预算内完成
-- 非 Target 铸造拒绝
+- 非 Proposal Executor 的提案奖励铸造拒绝
 - 单个 Proposal 的铸造与销毁互斥，重复销毁幂等，结算查询保留实际铸造额或销毁额
-- 行动类 `executor -> ActionTarget -> Mint -> executor`：Mint 按 Target 指定的 `recipient` 直铸给 Executor，路径上无中间转账
+- 行动类 `Proposal -> executor -> Mint -> recipient`：Proposal 直接保存 Executor 与模式，Mint 只授权该 Proposal Executor 发起铸造；内置 Executor 通常以自身为 recipient，也可指定另一个非零接收地址，路径上无中间转账
 - 铸造失败整笔回滚
 
 **测试方式**：
 - 单元测试覆盖 `testFirstVoteReservationFixesBudgetsBeforeReverseSettlement`、`testPreviewAndMintNeverReadTheProposalList`、`testBurnRewardReleasesOnlyTheBelowThresholdShare` 和 `testLastBelowThresholdProposalReleasesTheAllIneligiblePool`。
 - 单元测试 `MintTest.testUnusedBoostPoolRequiresExplicitBurn` 验证常规结算和显式销毁独立执行，重复销毁只释放一次。
 - 压力测试 `ProposalDoSTest.testBurnUnusedBoostWith1000Proposals` 验证轮末销毁的本地执行预算。
-- 集成测试：`love20-anvil/scenarios/proposal-lifecycle.yml` 完整流程
+- 集成测试：`action/test/integration/ExecutorCoreIntegration.t.sol` 覆盖 Core 回调、投票与提案奖励铸造路径
 - 验收证据：测试日志 + 覆盖率报告（要求该场景分支覆盖率 100%）
 
 **判定标准**：
@@ -50,8 +50,8 @@
 **覆盖要求**：覆盖旧 `LOVE20TKM/extension-lp` V2 业务在 `action` 中的重写路径，包括 MemberNFT 参与、每笔加入时冻结时间扣减、部分撤回与全额撤回自动退出、完整退出、整笔 Proposal 激励铸造后的内部成员结算/溢出销毁和失败回滚；不验收或迁移 V1 LP 实现。LP 手续费结算属于 `core/Stake`，不由 LP 行动 Executor 承担。
 
 **测试方式**：
-- 单元测试：`action/test/LPExecutor.t.sol` 的时间扣减、部分撤回、完整退出、激励结算场景
-- 集成测试：`love20-anvil/scenarios/lp-action-full-cycle.yml`
+- 单元测试：`action/test/LpExecutor.t.sol` 的时间扣减、部分撤回、完整退出、激励结算场景
+- 集成测试：`action/test/integration/LpExecutorRealIntegration.t.sol` 覆盖 LP 生命周期、撤回和退出
 - 验收证据：对比旧 V2 实现的行为一致性测试报告
 
 **判定标准**：
@@ -203,46 +203,68 @@
 - 自转账不破坏持有人统计
 
 ### GroupAction 参与索引与 Group Chat 主体
-**覆盖要求**：覆盖 `isGroupMember` 的归属计数与五条 `joined*` 索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`）的标准分页语义（`offset` 越界返回空数组与真实总数、`limit` 超剩余按剩余返回、`reverse` 逆序、`limit = 0` 只取总数）与 `totalCount` 一致性，以及 `isGroupMember` 与 `joinedTokenAddressesByGroupIdByMemberId` 的同源一致性；覆盖按轮历史两读（`groupIdsByRound`、`memberIdsByGroupId`）返回目标轮快照且加入阶段结束后稳定；覆盖同一成员跨社区、跨行动参与，退出一个行动但仍有其他关系时归属不变，最后一个关系退出后 `isGroupMember` 才返回假，以及 `forceClearJoinState` 不修改这些业务索引。覆盖四类 typed Manager、普通 owner 管理型 Chat、规则槽位、插件、消息与分页行为；覆盖成员、管理员、发言、提及、黑名单目标和黑名单投票者均按 `memberId` 运行，并确认不存在默认 MemberNFT 映射、默认身份发言入口、地址黑名单/投票/查询或其他地址主体接口，也不存在链群内 NFT 委托。治理黑名单覆盖社区群的成员治理权、行动群的成员实投票数、两者共用的全社区治理权分母、支持票严格超过反对票 `10` 倍且达到 `0.3%` 的双阈值、撤票和任何人刷新。Group Chat 的链群资格以成员名单或 `isGroupMember` 为任一满足；最后一个 GroupAction 归属正常退出后，才失去归属分支；ActionTarget 的 `forceClearJoinState` 不单独改变资格。owner 快照及消息/事件调用地址只用于 NFT 转移有效性和审计，不得成为业务主体。
+**覆盖要求**：覆盖 `isGroupMember` 的归属计数与五条 `joined*` 索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`）的标准分页语义（`offset` 越界返回空数组与真实总数、`limit` 超剩余按剩余返回、`reverse` 逆序、`limit = 0` 只取总数）与 `totalCount` 一致性，以及 `isGroupMember` 与 `joinedTokenAddressesByGroupIdByMemberId` 的同源一致性；覆盖按轮历史两读（`groupIdsByRound`、`memberIdsByGroupId`）返回目标轮快照且加入阶段结束后稳定；覆盖同一成员跨社区、跨行动参与，Provider-only 参与（`ownAmount = 0`、`providerAmount > 0`）也形成当前归属，退出一个行动但仍有其他关系时归属不变，最后一个关系退出后 `isGroupMember` 才返回假。覆盖三个 typed Manager、普通 owner 管理型 Chat、规则槽位、插件、消息与分页行为；覆盖成员、管理员、发言、提及、黑名单目标和黑名单投票者均按 `memberId` 运行，并确认不存在默认 MemberNFT 映射、默认身份发言入口、地址黑名单/投票/查询或其他地址主体接口，也不存在链群内 NFT 委托。治理黑名单覆盖社区群的成员治理权、行动群的成员实投票数、两者共用的全社区治理权分母、支持票严格超过反对票 `10` 倍且达到 `0.3%` 的双阈值、撤票和任何人刷新。Group Chat 的链群资格以成员名单或 `isGroupMember` 为任一满足；最后一个 GroupAction 归属正常退出后，才失去归属分支。GroupService 没有独立加入、退出或成员登记，其角色只形成奖励领取权，不形成群聊参与权。owner 快照及消息/事件调用地址只用于 NFT 转移有效性和审计，不得成为业务主体。
 
 **测试方式**：
 - 单元测试：`action/test/GroupActionExecutor.t.sol` 的参与索引分页与归属计数场景
 - 单元测试：`group-chat/test/` 的成员、管理员、黑名单与发言场景
-- 集成测试：跨行动参与、`forceClearJoinState` 后索引和资格状态
+- 集成测试：跨行动参与、最后一个 GroupAction 关系退出后的索引和资格状态
 - 验收证据：索引查询日志、Group Chat 资格判断日志
 
 **判定标准**：
 - 三条分页查询的 `offset` / `limit` / `reverse` / `totalCount` 语义符合标准分页契约
 - 归属计数在最后一个关系退出后才归零
-- forceClearJoinState 不修改 Executor 业务索引
 - Group Chat 无地址主体接口
 - Executor 归属判断使用 `isGroupMember`
+- GroupService 角色不创建 Group Chat 参与关系
 
-### Target 组合与幂等性
-**覆盖要求**：覆盖 `NoCallback`/`Callback` 与 EOA/合约的组合、格式错误的创建数据、Executor 握手、内层配置转发，以及同一 `tokenAddress + proposalId` 重复创建回调回滚。
+三个 Manager 都通过 `IManagerBase.VOTE_ADDRESS()` 暴露实际 Vote 地址；只有 `GroupActionChatManager` 通过 `IGroupActionChatManager.SUBMIT_ADDRESS()` 暴露 Submit，其值必须等于 `IVote(VOTE_ADDRESS()).SUBMIT_ADDRESS()`。`TypedManagers.t.sol` 直接断言三个 Vote getter 和 Action Manager Submit getter；`DeployGroupChat.t.sol::testT193_managerExposesActualVoteAndSubmitBindings`、`DeployGroupChat.s.sol` 与独立 `21_check.sh` 从实际部署地址验证同一绑定。
 
-**测试方式**：
-- 单元测试：`action/test/ActionTarget.t.sol` 的 Target 模式组合场景
-- 验收证据：各组合的成功/拒绝行为日志
-
-**判定标准**：
-- 不合法组合被拒绝
-- 重复创建回调回滚
-- Executor 地址握手正确，内层创建配置原样转发
-
-### ActionTarget / Executor 状态边界
-**覆盖要求**：覆盖仅关联 Executor 可调用 `ActionTarget.registerJoinState`/`clearJoinState`、当前 MemberNFT 持有人可 `forceClearJoinState`、强制退出后 ActionTarget 当前加入查询清除而 Executor 资产及 GroupAction 归属状态不回写，以及后续 Executor 正常调用 `clearJoinState` 不回滚，也不通过旧 Executor 状态自动恢复加入。
+### Proposal Executor 模式、重复创建与绑定
+**覆盖要求**：覆盖 `NoCallback` 与 `Callback` 对 EOA/合约地址的接受规则、创建/推举/投票回调、`creationData` 原样转发、同一 `tokenAddress + actionId` 的重复创建，以及三个内置 Executor 的实际依赖 getter。`Callback` 模式即使 `creationData` 为 `0x` 也触发；`NoCallback` 不回调。行动创建数据由具体 Executor 自行解析，不存在特殊地址前缀。
 
 **测试方式**：
-- 单元测试：`action/test/ActionTarget.t.sol` 的 forceClearJoinState 场景
-- 集成测试：forceClearJoinState 后 ActionTarget 与 Executor 状态差异
-- 验收证据：状态查询对比日志
+- Core：`core/test/Submit.t.sol`、`core/test/Vote.t.sol` 的回调、地址和失败回滚场景
+- Action：`action/test/LpExecutor.t.sol::testCreateRejectsDuplicateBeforeConfigValidation`、`action/test/GroupActionManager.t.sol::testOnProposalCreatedRejectsDuplicateBeforeConfigValidation`、`action/test/GroupServiceConstructor.t.sol::testOnProposalCreatedRejectsDuplicateBeforeConfigValidation`
+- 集成：`action/test/integration/ExecutorCoreIntegration.t.sol::testCallbackFailuresRollBackCoreAndVoteState`
+- 验收证据：实际回调参数、事件、依赖 getter 与失败回滚日志
 
 **判定标准**：
-- forceClearJoinState 后 ActionTarget 查询返回空
-- Executor 资产状态未改变
-- GroupAction 归属不因 forceClearJoinState 变化
-- Executor 后续正常调用 exit 成功
+- `NoCallback` 接受非零无代码地址且不调用，`Callback` 对无代码地址拒绝
+- 创建、推举、投票只回调 Proposal 直接保存的 Executor，不存在中间 Target 路由
+- 创建数据原样交给 Executor 解析，不存在 20 字节地址前缀
+- 同一 token/action 的重复创建在 Submit 鉴权后、配置校验前回 `AlreadyCreated(tokenAddress, actionId)`
+- 三个 Executor 的 `MINT_ADDRESS`、`SUBMIT_ADDRESS`、`VOTE_ADDRESS`、`STAKE_ADDRESS`、`MEMBER_NFT_ADDRESS`、`PHASE_ADDRESS` 与实际依赖一致
+
+### 成员奖励批量边界
+**覆盖要求**：覆盖三个内置 Executor 的 `mintMemberRewards(tokenAddress, rounds[], actionIds[], memberId)`。`rounds` 与 `actionIds` 必须等长并按下标配对；鉴权先于形状检查，形状检查先于数量检查；最多 4 项，超限回 `TooManyMemberRewardActions(actual, 4)`；任一元素失败整批回滚，成功返回等长金额数组。
+
+**测试方式**：
+- `action/test/MemberRewardBatchLimit.t.sol::testLpRejectsAnOversizedMemberRewardBatch`
+- `action/test/MemberRewardBatchLimit.t.sol::testGroupActionRejectsAnOversizedMemberRewardBatch`
+- `action/test/MemberRewardBatchLimit.t.sol::testGroupServiceRejectsAnOversizedMemberRewardBatch`
+- `action/test/MemberRewardBatchLimit.t.sol::testMemberRewardBatchChecksOwnerBeforeSize`
+- `action/test/MemberRewardBatchLimit.t.sol::testMemberRewardBatchChecksArrayShapeBeforeSize`
+- `action/test/MemberRewardBatchLimit.t.sol::testMaximumMemberRewardBatchFitsThePublicGasBudget`
+- `action/test/LpExecutor.t.sol::testMintMemberRewardsRollsBackAllOnElementFailure`
+
+**判定标准**：
+- 非持有人即使提交超限或错形数组也先回 `NotMemberOwner`
+- 等长检查先于 4 项上限
+- 4 项成功并按输入顺序返回，5 项回滚
+- 后续元素失败会回滚此前已结算元素的转账、销毁与状态位
+
+### GroupAction 成员激励无销毁面
+**覆盖要求**：GroupAction 成员激励的 `memberReward(...).burnAmount` 与 `MemberRewardMinted.burnAmount` 恒为 `0`，且不存在成员激励销毁状态槽。验证者失职押金的扣罚销毁是独立的 `GroupActionVerify` 结算，不计入成员行动激励销毁。
+
+**测试方式**：
+- `action/test/GroupActionExecutor.t.sol::testFullRoundSettleMatchesFinalScore`
+- `action/test/GroupActionEvents.t.sol::testMemberRewardMintedEvent`，事件夹具明确断言 `burnAmount = 0`
+
+**判定标准**：
+- 成功成员结算不调用行动代币 `burn`
+- 成员查询和事件都报告零销毁
+- 验证者押金扣罚不会增加 GroupAction 成员激励的销毁账本
 
 ### Proposal Target 回调
 **覆盖要求**：创建回调收到 `creationData`。首次和后续推举回调各自收到本次的 `submitData`、记账轮次和推举者。投票回调收到对应提案的 `voteData`、投票者和票数增量。`submitNewProposal` 在同一笔内先调用 `onProposalCreated`，再调用 `onProposalSubmitted`。`Callback` 模式即使数据为 `0x` 也触发。回调失败时对应外层交易整体回滚。
@@ -290,17 +312,18 @@
 - Phase 历史不可回写
 
 ### 行动轮次统一性
-**覆盖要求**：覆盖 `Phase 1..3` 对 LP 行动和 `Phase 1..4` 对 GroupAction、GroupService 的冷启动期，各 Executor 查询尚未开始阶段时回滚 `RoundNotStarted` 且不返回 `0`。覆盖 LP 行动使用 3 阶段模型（投票-加入-铸币），GroupAction 使用 4 阶段模型（投票-加入-验证-铸币），GroupService 保留 4 阶段并复用被服务 GroupAction 同轮次的验证结果，不在 GroupService 内执行验证。覆盖各 Executor 从 `Phase.currentPhase()` 正确计算自己的业务 Round：全局 Phase 为 p 时，投票 Round 为 p，加入 Round 为 p-1；因此投票 Round p 在 Phase p 发生，下一全局 Phase p+1 开放同一 Round p 的加入。三段 Round 查询定义在 `IActionExecutor`；GroupAction / GroupService 另提供 `currentVerifyRound()`。
+**覆盖要求**：覆盖 `Phase 1..3` 对 LP 行动和 `Phase 1..4` 对 GroupAction、GroupService 的冷启动期，各 Executor 的 `currentVoteRound()`、`currentJoinRound()`、`currentMintRound()` 与适用的 `currentVerifyRound()` 在尚未开始阶段时回滚 `RoundNotStarted` 且不返回 `0`。覆盖 LP 使用 3 阶段模型（投票-加入-铸币），GroupAction 使用 4 阶段模型（投票-加入-验证-铸币）。GroupService 没有独立加入或退出状态，只保留基座兼容的 Round 查询；其角色结果复用来源 GroupAction 同轮验证，不在 GroupService 内执行验证。全局 Phase 为 p 时，投票 Round 为 p，LP/GroupAction 加入 Round 为 p-1；GroupAction/GroupService 验证 Round 为 p-2、铸币 Round 为 p-3。GroupService 的 `currentJoinRound()` 不创建服务成员，也不改变来源 GroupAction 的参与资产。
 
 **测试方式**：
-- 单元测试：`action/test/LPExecutor.t.sol`、`action/test/GroupActionExecutor.t.sol`、`action/test/GroupServiceInit.t.sol` 和 `action/test/GroupServiceJoin.t.sol` 的 Phase 1-3/4 查询场景
-- 集成测试：三类行动在同一 Phase 的投票和加入 Round 一致性，以及服务行动读取被服务 GroupAction 同轮结果的结算场景
+- 单元测试：`action/test/LpExecutor.t.sol`、`action/test/GroupActionExecutor.t.sol`、`action/test/GroupServiceConstructor.t.sol::testRoundGetters` 和 `action/test/GroupServiceEdgeCases.t.sol` 的 Phase 1-3/4 查询场景
+- 集成测试：LP/GroupAction 在同一 Phase 的投票和加入 Round 一致性，以及服务行动读取被服务 GroupAction 同轮验证结果的结算场景
 - 验收证据：Round 计算日志
 
 **判定标准**：
 - Phase 1-2 查询 LP 铸币 Round 回滚 RoundNotStarted
 - Phase 1-3 查询 GroupAction 铸币 Round 回滚 RoundNotStarted
-- 相同 Phase 下，三类行动的投票和加入 Round 相同；GroupAction 和 GroupService 的验证、铸币 Round 对齐
+- 相同 Phase 下，三类行动的投票 Round 相同，LP 与 GroupAction 的加入 Round 相同；GroupService 的兼容 `currentJoinRound()` 不形成服务加入
+- GroupAction 和 GroupService 的验证、铸币 Round 对齐
 - GroupService 不执行独立验证，源行动激励查询自行处理同轮验证条件
 - 各 Executor 经 `IActionExecutor` 提供 `currentVoteRound()`、`currentJoinRound()`、`currentMintRound()`；GroupAction / GroupService 另提供 `currentVerifyRound()`
 
@@ -318,21 +341,22 @@
 - 失败场景正确回滚
 
 ### GroupService 结算
-**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、开放加入（当前 NFT 持有人即可登记，无 owner/验证者资格门槛，也没有 `NotQualified`）、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。覆盖 Provider 激励：创建配置第 4 字段 `providerIncentiveRatio`（128 字节 / 4 字段）、Provider 市场预算 `floor(ownerBudget × p / 1e18)`、逐来源按 Provider 归属得分向下取整分配、`ProviderPaid`、重复领取 `ProviderRewardAlreadyMinted`、零额 `ZeroProviderReward`、`p == 0` 关闭与 `p == 1e18` 边界；覆盖合伙人二次分配、未加入角色和舍入剩余份额留在服务合约。覆盖 100% 二次分配及转账与销毁事件对账。
+**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、来源 GroupAction 的验证者申请（当前 MemberNFT 持有人按该入口资格申请，没有 GroupService 成员登记）、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。`GroupService.joinTokenAddress` 等于服务绑定的 `actionTokenAddress`，即来源社区代币本身；来源 GroupAction 若使用非同代币参与资产（例如 LP Pair），必须用来源社区 `tokenAddress + sourceActionId` 调用来源 `GroupActionExecutor.joinTokenAddress` 查询。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。覆盖 Provider 激励：创建配置第 4 字段 `providerIncentiveRatio`（128 字节 / 4 字段）、Provider 市场预算 `floor(ownerBudget × p / 1e18)`、逐来源按 Provider 归属得分向下取整分配、`ProviderPaid`、重复领取 `ProviderRewardAlreadyMinted`、零额 `ZeroProviderReward`、`p == 0` 关闭与 `p == 1e18` 边界；覆盖合伙人二次分配和舍入剩余份额留在服务合约。覆盖 100% 二次分配及转账与销毁事件对账。
 
-`totalGroupActionReward == 0` 时本轮没有结算路径：已加入与未加入的成员都先回滚 `MemberRewardPoolEmpty`（服务预算为零先于角色权重判定）；分母非零但没有任何角色权重时回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
+`totalGroupActionReward == 0` 时本轮没有结算路径：任意角色的领取请求都先回滚 `MemberRewardPoolEmpty`（服务预算为零先于角色权重判定）；分母非零但调用者没有任何角色权重时回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
 
-Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源行动，与领取后分页稳定；批量领取须覆盖平行数组不等长、超过 32 项、整批原子回滚与重复领取重试。满轮压测核对各领取状态的实付与收款余额，记录单笔和批量领取的 gas。见 [Action 验收](specs/action/08-testing.md)。
+Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源行动，与领取后分页稳定；批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`，任一元素失败整批原子回滚并支持去重后重试。满轮压测核对各领取状态的实付与收款余额，记录单笔和批量领取的 gas。见 [Action 验收](specs/action/08-testing.md)。
 
 **测试方式**：
-- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（来源分页）和 `action/test/GroupServiceRecipients.t.sol`（二次分配）的服务结算场景
+- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、32 项批量、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（来源分页）和 `action/test/GroupServiceRecipients.t.sol`（二次分配）的服务结算场景
+- 无加入面：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface`；来源错误：`action/test/GroupServiceRecipients.t.sol::testSetRecipientsRejectsUnknownSourceAction`
 - 边界用例：`publicVerifierRatio == 0` 与 `== 1e18` 都在创建回调回滚 `InvalidRatioForPublicVerifier(value)`，保留两条回滚断言日志
 - 验收证据：结算金额分配日志、精度验证日志
 
 **判定标准**：
 - 服务代币关系校验正确
 - 公共验证者比例 `0` 与 `1e18` 两个边界均被拒绝；Provider 比例 `0` 与 `1e18` 合法，`> 1e18` 被拒绝
-- 未加入角色不参与分配，未登记的角色份额不因未加入而失效
+- 没有服务成员登记；owner、验证者、Provider 与合伙人的资格和份额只由来源 GroupAction 的按轮参与、验证与分账结果形成
 - 二次分配精度无损失
 - 事件流与结算、销毁的资产变化一致
 

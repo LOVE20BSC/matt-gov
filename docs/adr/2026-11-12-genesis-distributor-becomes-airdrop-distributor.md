@@ -81,7 +81,7 @@
 
 同日的第二次 ABI 调整，同样是冻结前窗口内完成：删除了按 token 的单点 getter（原 `merkleRootByTokenAddress`、`claimableFromRoundByTokenAddress`、`claimedShareByTokenAddress`、`remainingShareByTokenAddress`、`snapshotUriByTokenAddress`、`launcherMemberIdByTokenAddress`），改为一个 `airdropInfo(address tokenAddress) returns (AirdropInfo)`，`AirdropInfo` 扩为 8 字段：`tokenAddress`、`merkleRoot`、`claimableFromRound`、`totalClaimedShare`、`totalRemainingShare`、`totalClaimedAmount`、`remainingAmount`、`snapshotUri`。
 
-理由有两层。其一是命名合规：`tokenAddress` 是**作用域键**，[命名规范](../../naming-standards.md) §7.3 明写「定位不是筛选，不进名字」，`ByTokenAddress` 后缀在全仓其它模块没有先例，是本模块自己造的孤例（`isClaimedByTokenAddressByClaimer`、`claimedAmountByTokenAddressByClaimer` 同理去掉 `ByClaimer`，因为两把键的取值入口按 §7.7 也不需要写出来）。其二是减少读取路径：`airdropInfo` 与分页的 `airdropInfos` 构成 §7.6 允许的单复数对，前端要知道某一个币的全部配置只需一次调用，不必串 6 个单点 getter。
+理由有两层。其一是命名合规：`tokenAddress` 是**作用域键**，[命名规范](../naming-standards.md) §7.3 明写「定位不是筛选，不进名字」，`ByTokenAddress` 后缀在全仓其它模块没有先例，是本模块自己造的孤例（`isClaimedByTokenAddressByClaimer`、`claimedAmountByTokenAddressByClaimer` 同理去掉 `ByClaimer`，因为两把键的取值入口按 §7.7 也不需要写出来）。其二是减少读取路径：`airdropInfo` 与分页的 `airdropInfos` 构成 §7.6 允许的单复数对，前端要知道某一个币的全部配置只需一次调用，不必串 6 个单点 getter。
 
 `total` 前缀的依据是 §7.4「可加量总和用 `total` 前缀」：它限定的语义是「社区级总和」，而本协议的社区维度就是 token——`Stake._totalValidGovVotesAdded[tokenAddress]` 早已按 token 索引并用 `total` 前缀。加 `total` 也让「全体累计」与「单个地址累计」在名字上分开：`totalClaimedShare` 是全体，`claimedAmount(token, claimer)` 是单地址。
 

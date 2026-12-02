@@ -2,7 +2,7 @@
 
 ## 状态
 
-已接受 (2026-10-16，2026-10-17 修订)
+已接受 (2026-10-16，2026-10-17 修订)；其中 ActionTarget 路由部分已被 [ADR-007](007-direct-proposal-executor.md) 取代，Mint 作为提案级铸造账本唯一所有者的原则仍有效
 
 > 错误模型 v3 注记（2026-10-24）：重复铸造现在回滚 Mint 的 `ProposalRewardAlreadyMinted(tokenAddress, round, proposalId)` 或 `MemberRewardAlreadyMinted(tokenAddress, round, memberId)`；零收款人回滚 `ZeroRecipientAddress()`。本文其余决策不变，正文中的旧错误名按历史记录保留。
 
@@ -66,7 +66,7 @@ ActionTarget 曾同时持有行动级铸造账本：`_actionReward`（本轮实�
 
 ## 相关文档
 
-- [ActionTarget 规格](../specs/action/01-action-target.md)
+- [ADR-007：直接 Proposal Executor](007-direct-proposal-executor.md)（ActionTarget 已删除）
 - [行动铸造、事件与错误](../specs/action/07-minting.md)
 - [Core Mint 规格](../specs/core/07-mint.md)
 - [ADR-003: ActionTarget 接口简化设计](003-action-target-interface-simplification.md)

@@ -91,7 +91,7 @@
 
 | 边界 | 处理 |
 |---|---|
-| 协议固定依赖（MemberNFT/Phase/Mint/Vote/Submit/ActionTarget/Stake） | 预期缺失按读一致处理；非预期失败 rethrow，不映射成领域错误 |
+| 协议固定依赖（MemberNFT/Phase/Mint/Vote/Submit/Stake/Launch/GroupActionExecutor） | 预期缺失按读一致处理；非预期失败 rethrow，不映射成领域错误 |
 | 用户配置/绑定依赖（Executor、scope/ban 源、插件） | 校验地址与代码；拒绝回 `*Rejected`；故障回 `*Failed`/`*Unavailable(source)` |
 | 调用方任意输入（LP/join token、distributor） | 形态校验；失败归 `Invalid*`/`*NotContract`；原始错误只进有界事件 |
 

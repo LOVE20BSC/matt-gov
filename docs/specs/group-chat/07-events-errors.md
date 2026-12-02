@@ -39,13 +39,15 @@
 
 `ActionNotExist` 同时覆盖行动编号无效、提案不是行动、Executor 不是绑定地址、模式不是 `Callback`、以及绑定 Executor 尚未初始化行动五类条件。Manager 不为这些内部原因新增 ABI。
 
+`IManagerBase` 公开 `VOTE_ADDRESS()`，三个 Manager 都返回实际 Vote 绑定。`IGroupActionChatManager` 额外公开 `SUBMIT_ADDRESS()`，其值为 `IVote(VOTE_ADDRESS()).SUBMIT_ADDRESS()`。`DeployGroupChat.s.sol`、`DeployGroupChat.t.sol` 与独立 `21_check.sh` 都直接核对这些 getter，而不是只校验构造参数或依赖注释。
+
 ## 已删除的错误与接口
 
 旧 `NotChatOwner`、`SenderNotGroupOwner`、`NotChatOwnerOrDelegateIdOwner`、`UnauthorizedGroup*Manager`、`DuplicateMentionedSenderId`、`DuplicateAdminId`、`DelegateIdCannotBeGroupId`、`TargetMemberIdZero`、委托身份错误、地址主体错误和两个行动范围 Manager 接口均已删除。接口以 group-chat 仓库的 `src/interfaces/` 为准。
 
 ## 透传来源
 
-GroupChat 会读取 MemberNFT、`scopeSource`、`banSource`、插件和 `IGroupAdmin`。Manager 会读取 Vote、Stake、Launch、MemberNFT 和具体 GroupAction Executor。外部调用自行 revert 时，错误原样冒泡；GroupChat 对 scope/ban 的调用失败另有 `ScopeSourceFailed` / `BanSourceFailed` 包装边界。
+GroupChat 会读取 MemberNFT、`scopeSource`、`banSource`、插件和 `IGroupAdmin`。Manager 会读取 Vote、Stake、Launch、MemberNFT 和具体 GroupAction Executor；GroupAction Manager 的 Submit 只从 Vote 派生。外部调用自行 revert 时，错误原样冒泡；GroupChat 对 scope/ban 的调用失败另有 `ScopeSourceFailed` / `BanSourceFailed` 包装边界。
 
 ## 安全
 

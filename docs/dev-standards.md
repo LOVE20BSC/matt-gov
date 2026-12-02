@@ -127,7 +127,7 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 | --------------------------------- | --------------------------------------------------- |
 | 用的是集合定位键之外的新键，否则只能扫全表             | `tokenAddressBySymbol`                              |
 | 该键上还没有能取值的入口                      | `submitterIdByProposalId`                           |
-| 该键已有取值入口，但取回整条记录的代价与调用方实际所需字段不成比例 | `proposalTarget`（Vote 每笔只取 `target` 与 `targetMode`） |
+| 该键已有取值入口，但取回整条记录的代价与调用方实际所需字段不成比例 | `proposalExecutor`（Vote 每笔只取 `executor` 与 `executorMode`） |
 
 第三种必须**先量后加**：写进接口前用最小 mock 测出两条读法的差额，确认省下的开销与该入口自身的写入开销同量级（`Vote` 上实测每笔 3 万～9 万 gas，随 Proposal 正文大小增长），而不是拿"少读几个字段"当理由。省下若只有几十 gas 级，仍按前两种情况判定。差额与测量方式随接口变更一并入库。
 
@@ -169,7 +169,7 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 - **汇总总量用 `total*`，不用 `global*`，不限定社区范围**。`total` 表明查询结果是多个数值的加总，可以按社区、链群、行动、成员或角色筛选。例如 `totalActionFinalScore` 汇总单个行动的分数，`totalGeneratedActionRewardByGroupId` 汇总某链群跨行动的激励，`totalGeneratedActionRewardByVerifierId` 汇总某验证者跨行动的激励。应按实际加总对象判断，不要只因参数含 Action ID 或 Proposal ID 就省略 `total`。需要按轮记录累计增减时，用 `total*Added` / `total*Removed` 区分流量与当前存量。LP 账本仍区分 `lastFeeLp` / `lastWithdrawableLp` 存储基准、`totalStake()` 返回的查询时现值和事件里的后置总账，不强行同名。
 - **比例参数统一 `1e18` 精度**：以 `1e18` 表示 100%；纯比值（如 `withdrawable : fee`）以 `1e18` 表示 1:1。命名用 `*_RATIO` / `*_THRESHOLD`；不得再用千分比、百分比、万分比等刻度。阈值比较一律交叉相乘（如 `a * 1e18 >= b * threshold`），避免先除后比引入截断；当交叉相乘可能溢出时，改用 `Math.mulDiv` 计算 `ceil` 门槛后再比较（数学等价）。历史 `*_PER_THOUSAND` 属旧命名，随该模块下一次接口变更改为 `*_RATIO` 并重定标，不为改名单开提交；新接口不得沿用。
 - **除数不是比例**：手续费结算分母、身份费用除数等「分母」参数按语义命名，保持整数分母，不折算成 `1e18`。判断标准是语义（是否为比值或占比），不是它在公式里是否位于分母位置。
-- **基类用 `<X>Base` 后缀**：`ExecutorBase`、`CompatBase`、`ActionTargetTestBase`、`ManagerBase`／`TokenManagerBase`／`TokenScopeManagerBase`／`TokenActionScopeManagerBase`（接口随之 `I<X>Base`，错误子面 `I<X>BaseErrors`）。读作「X 的基类」；`Base<X>` 会读成「基础的 X」，不采用。迁移模块同样按此改名：规格的「核对来源」继续写旧仓路径（前缀「旧」），不改写成旧仓里的新名。
+- **基类用 `<X>Base` 后缀**：`ExecutorBase`、`CompatBase`、`LpExecutorTestBase`／`GroupActionExecutorTestBase`／`GroupServiceTestBase`、`ManagerBase`／`TokenManagerBase`／`TokenScopeManagerBase`（接口随之 `I<X>Base`，错误子面 `I<X>BaseErrors`）。读作「X 的基类」；`Base<X>` 会读成「基础的 X」，不采用。迁移模块同样按此改名：规格的「核对来源」继续写旧仓路径（前缀「旧」），不改写成旧仓里的新名。
 
 #### 5.2.1 身份错误（groupId / memberId）
 
@@ -210,10 +210,10 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 
 ### 5.4 依赖注入（构造期绑定）
 
-- 一律不设调用者限制；合约不保存部署者地址，也不授予部署者特权。优先使用构造函数注入（core 七个合约与 action 的 `ActionTarget` 均已构造化，协议内无 `init`、无 `initialized`/`AlreadyInitialized`）。
+- 一律不设调用者限制；合约不保存部署者地址，也不授予部署者特权。优先使用构造函数注入（core 七个合约与 action 的 `LpExecutor`、`GroupActionExecutor`、`GroupServiceExecutor` 均已构造化，协议内无 `init`、无 `initialized`/`AlreadyInitialized`）。
 - 部署是否成功由发布前 check 脚本核对实际绑定结果判定，任何不一致即重新部署；不能把"部署后立即初始化"当作防抢跑保证。
 - **绑定是否完成只在部署阶段校验**。check 脚本逐项核对实际绑定与派生结果，包括依赖代码、配置和关键状态。不一致时重新部署。运行期把部署时固定的依赖视为已完成绑定，调用方入参和可选配置仍按业务规则校验。
-- **参数尽可能少**。依赖已经部署且能从 getter 派生配置时，构造函数可以读取一次并保存结果。模块规格记录依赖顺序和读取用途，部署脚本核对绑定及派生结果。`ActionTarget` 从 `Mint` 派生地址，`LpExecutor` 从 `Stake` 派生地址。`AirdropDistributor` 读取已部署的 `Phase`，以自身部署交易所在轮次计算首币开放轮次。
+- **参数尽可能少**。依赖已经部署且能从 getter 派生配置时，构造函数可以读取一次并保存结果。模块规格记录依赖顺序和读取用途，部署脚本核对绑定及派生结果。三个 Action Executor 都从 `Mint` 派生 Core 依赖，`LpExecutor` 另从 `Stake` 派生 Pair Factory，`GroupServiceExecutor` 只接收来源 `GroupActionExecutor` 并从其 `MINT_ADDRESS()` 派生其余依赖。`AirdropDistributor` 读取已部署的 `Phase`，以自身部署交易所在轮次计算首币开放轮次。
 - **预测地址只用于绑定**。构造期不得调用尚未部署的依赖。需要前向引用时，部署脚本预测地址并在依赖部署后核对。已部署的第三方工厂交互和构造期创建子合约按各模块规格登记。Core 的部署顺序和前向引用见[通用规则](specs/core/01-common-rules.md#部署与安全)。
 
 ### 5.5 调用者校验
@@ -224,7 +224,7 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 - modifier 定义在合约自身，或它继承的**唯一**抽象基类里：同一鉴权面被多个合约共用时只在基类写一次，不在各派生合约留副本（Solidity 不能跨文件引用 modifier）。**仅为消除 modifier 副本不新建基类** —— 基类必须同时承载该鉴权面的其余成员（入口函数、轮次 getter 等）；十来行的判定留在原处，就近可读优先。无论写在哪，都必须自己判调用者（`msg.sender` 或 `_is*` 谓词）、有 revert、以 `_;` 收尾，由 `script/check_caller_auth.py` 校验；错误名按各合约自己的 `I<Name>Errors` 取，允许不同。
 - **实现体进库（`delegatecall`）时，modifier 可以定义在该库**，但模块规格必须列出「入口 → 鉴权主体」映射表：库单独被调用不提供鉴权（Solidity 的库自地址守卫只挡直接 `CALL`），主体语义只能由规格表达，评审按表核对。`script/check_caller_auth.py` 覆盖库文件、校验 modifier 形状，并要求库内每个 `modifier only*` 至少被本文件的一个入口使用；映射表本身不自动校验。
 - 一个 modifier 只判一件事；revert 用 `I<Name>Errors` 已声明的自定义错误。
-- 只做判定：不写状态、不发起改变状态的外部调用；鉴权所需的只读查询（`ownerOf`、`isAdminId`、`proposalTarget` 等）允许，且只能用于判定。接收方回调（`onERC721Received`）不属于调用者鉴权，脚本按名称豁免。
+- 只做判定：不写状态、不发起改变状态的外部调用；鉴权所需的只读查询（`ownerOf`、`isAdminId`、`proposalExecutor` 等）允许，且只能用于判定。接收方回调（`onERC721Received`）不属于调用者鉴权，脚本按名称豁免。
 - modifier 形参占栈：参数多的函数若因此 stack too deep，把函数体拆进私有 `_<name>(...)`，外部函数只留 modifier + 转调（`GroupActionJoin`、`GroupRecipients` 已如此处理），不得改用 `via_ir` 或退回函数体内联判定。
 - 多个 modifier 时 `nonReentrant` 必须最左（`non-reentrant-not-first` 强制），鉴权紧随其后。
 - 判定值函数体还要用（owner 快照、事件）时仍写 modifier，函数体再读一次；多分支判定可委托给 `_is<X>()` 布尔谓词（`_isOperator`、`_isBoundExecutor`），错误仍在 modifier 里抛。业务状态校验（如 `activated`）不进鉴权判定，作为函数体首条紧跟其后。
@@ -316,7 +316,7 @@ script/
 
 `script/network/verifier.params` 不在网络目录里，由该仓所有网络共用：`ETHERSCAN_VERIFIER_URL`（验证器端点；Etherscan V2 用一个端点覆盖全部支持链，换自建或第三方验证器只改这个键）与 `VERIFY_SKIP_CHAIN_IDS`（逗号分隔的跳过链，可为空；`56`/`97` 不得出现）。跳过按**链 ID** 定义而不是按 profile 定义，同一链的多个 profile 因此不可能给出不同答案。
 
-- 配置键统一 **`UPPER_SNAKE_CASE`**：大写英文单词，多词用 `_` 分隔；`NFT`、`LP`、`URL`、`ID`、`RPC` 等缩写视为一个词。地址键以 `_ADDRESS` 结尾，例如 `ACTION_TARGET_ADDRESS`、`GROUP_ACTION_EXECUTOR_ADDRESS`、`MEMBER_NFT_ADDRESS`、`LP_EXECUTOR_ADDRESS`；不写 `ACTIONTARGET_ADDRESS`、`MEMBERNFT_ADDRESS`。禁止首尾或连续下划线；数字随所属单词（`LOVE20_TOKEN_ADDRESS`）。
+- 配置键统一 **`UPPER_SNAKE_CASE`**：大写英文单词，多词用 `_` 分隔；`NFT`、`LP`、`URL`、`ID`、`RPC` 等缩写视为一个词。地址键以 `_ADDRESS` 结尾，例如 `GROUP_CHAT_ADDRESS`、`GROUP_ACTION_EXECUTOR_ADDRESS`、`MEMBER_NFT_ADDRESS`、`LP_EXECUTOR_ADDRESS`；不写 `GROUPCHAT_ADDRESS`、`MEMBERNFT_ADDRESS`。禁止首尾或连续下划线；数字随所属单词（`LOVE20_TOKEN_ADDRESS`）。
 - 生产方与消费方必须使用同一键名；跨库地址文件应可直接复制，不得在复制时手工映射。键名是部署接口的一部分，改名须同步生产方、消费方、配置模板、README 与部署回归测试。
 - 该规则只约束部署配置与环境变量键，不改变 Solidity ABI、getter 或合约内 immutable 的命名。
 - **参数文件的键必须显式写出，不靠默认值兜底**：`<代码库名>.params` 里每个键都要出现，空态用显式哨兵值表达（零地址=不挂载/本地部署、空串=未配置），不省略键。`Deploy<X>.s.sol` 用 `vm.envUint`/`vm.envAddress`/`vm.envString` 读取业务参数，缺键在广播前 revert 并指出键名；只有「可选依赖的缺省即为合法终态、且该值有独立互斥校验」时才允许 `vm.envOr`，默认值须与显式哨兵值同义。

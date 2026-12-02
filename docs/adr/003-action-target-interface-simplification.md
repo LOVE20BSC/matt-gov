@@ -2,9 +2,9 @@
 
 ## 状态
 
-已接受 (2026-09-22)
+已接受 (2026-09-22)，后被 [ADR-007：直接 Proposal Executor](007-direct-proposal-executor.md) 取代
 
-> 2026-10-04 更新：本文代码块保留裁决时点的形状，现行接口以 [`interfaces/action/IActionTarget.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IActionTarget.sol) 为准。此后的变化：`join`/`exit` 定名为 `registerJoinState`/`clearJoinState`；事件改为 `JoinStateRegistered`/`JoinStateCleared`（`ForceExited` 并入 `forced` 字段），`ActionCreated` 增 `round`；`actions`/`actionIdsByExecutor` 移除 `round`（追加写入索引派生）并新增 `votedActions`（2026-11-06 改名为 `votedActionIds`，并新增按执行器过滤的 `votedActionIdsByExecutors`）；`mintProposalReward`/`mintedProposalReward` 定名 `mintActionReward`/`actionReward`。
+> 2026-10-04 更新：本文代码块保留裁决时点的形状。此后的变化包括：`join`/`exit` 定名为 `registerJoinState`/`clearJoinState`；事件改为 `JoinStateRegistered`/`JoinStateCleared`（`ForceExited` 并入 `forced` 字段），`ActionCreated` 增 `round`；`actions`/`actionIdsByExecutor` 移除 `round`（追加写入索引派生）并新增 `votedActions`（2026-11-06 改名为 `votedActionIds`，并新增按执行器过滤的 `votedActionIdsByExecutors`）；`mintProposalReward`/`mintedProposalReward` 定名 `mintActionReward`/`actionReward`。ADR-007 最终删除了 ActionTarget 接入层，下文关于该接口的细节只作历史记录，现行边界以 ADR-007 为准。
 
 ## 背景
 
@@ -104,5 +104,5 @@ function actions(
 ## 相关文档
 
 - [开发规范：集合读取函数的设计原则](../dev-standards.md#43-集合读取函数)
-- [ActionTarget 规格](../specs/action/01-action-target.md)
+- [ADR-007：直接 Proposal Executor](007-direct-proposal-executor.md)（取代本文的 ActionTarget 接入层）
 - [接口对账：ActionTarget](../../.scratch/interface-diff/action.md#1-iactiontarget-vs-iextensioncenter--iextension)

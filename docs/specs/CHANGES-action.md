@@ -23,7 +23,7 @@
 - 构造函数只收 Mint 地址，并在构造期从 Mint 读取 `VOTE_ADDRESS`、`SUBMIT_ADDRESS`、`MEMBER_NFT_ADDRESS`、`PHASE_ADDRESS` 保存，同时保存 `MINT_ADDRESS`；五个绑定在同一笔部署交易内固化，不再存在「部署后第一笔交易被抢跑」的初始化窗口。core 为跨仓、部署时已落地的依赖，构造期读取其 getter 属于 `dev-standards` §5.4 的跨仓既有地址边界，不是同批部署例外。
 - 5 个存储字段一个不减；`bool initialized` 只占 1 字节，与 `PHASE_ADDRESS` 打包在 slot 4（`PHASE_ADDRESS` 位于 `4:0`、`initialized` 位于 `4:20`），删除后只释放 slot 4 的 offset 20，后续 mapping 槽位不变，仍为 5–11（`forge inspect ActionTarget storageLayout` 实测）。不做 `code.length`、不保存部署者、不做零地址校验，校验责任在部署脚本。
 - 同步：`IActionTarget` 删除 `init`/`initialized` 声明，`IActionTargetErrors` 删除 `AlreadyInitialized`；`DeployAction.s.sol` 改构造参数并删除「`!initialized()` → `init` → `initialized()`」断言（保留广播前 Mint 派生复核与部署后五项绑定复核）；`21_check.sh` 退休 `initialized()` 断言；`31_verify.sh` 以 `constructor(address)` + `MINT_ADDRESS` 回填构造参数，并新增载入 `addresses.core.params`；`deploy_scripts_test.py` 对 ActionTarget 增加 1 槽逐槽校验。
-- 规格：[01](action/01-action-target.md)、[00](action/00-executor-interface.md)、[07](action/07-minting.md)、[08](action/08-testing.md) 的 `init`/`initialized`/`AlreadyInitialized` 描述同步改写；组织规范 §5.4 补跨仓派生边界与固定部署全序。
+- 规格：历史 `action/01-action-target.md`（已删除，现行边界见 [ADR-007](../adr/007-direct-proposal-executor.md)）、[00](action/00-executor-interface.md)、[07](action/07-minting.md)、[08](action/08-testing.md) 的 `init`/`initialized`/`AlreadyInitialized` 描述同步改写；组织规范 §5.4 补跨仓派生边界与固定部署全序。
 
 ## 本轮投票行动改名与按执行器查询（2026-11-06）
 
@@ -32,7 +32,7 @@
 - `votedActions(tokenAddress, round, offset, limit, reverse)` → `votedActionIds(...)`，参数与返回形态（`actionIds[]`、`executors[]`、`totalCount`）完全不变。理由：读函数返回整数 id 数组时按 §7.2 的载荷记号写 `Ids`（同 `proposalIds`、`actionIds`），裸 `actions` 读不出返回的是 id 而不是行动记录；`actions` 这个裸集合名已被「本代币全部已关联行动」占用。
 - 新增 `votedActionIdsByExecutors(tokenAddress, round, executors[]) returns (actionIds[], actionExecutors[])`：同一轮有票行动中，保留 executor 属于给定集合的行动，全量返回、不分页。Key 为集合语义，故按 `By<Key>` 写复数 `ByExecutors`，入参同名 `executors`；返回列命名 `actionExecutors`（与 `actionIds` 同为 `action*` 载荷前缀，且避开与入参 `executors` 的作用域冲突），与 `actionIds` 逐项对齐。
 - **实现走只读遍历**：复用 `_boundActions` 的同一枚举路径（Vote 的本轮有票列表 → 按 `executorByActionId` 筛掉未绑定项），再用集合成员判定过滤；顺序沿用本轮投票列表原序，给定集合为空返回空数组，入参重复的 executor 不产生重复项。不新增 `mapping(executor => mapping(round => uint256[]))` 存储索引：每轮行动数上界由 core 的推举资格约束（每个成员每轮最多推举一个提案），遍历成本有界；存储索引会让每次投票多一笔写入、增加存储布局与字节码，换来的只是省掉一次已存在且有界的枚举。
-- 同步：`IActionTarget` 声明、`ActionTarget` 实现、`GroupServiceExecutor._votedGroupActions` 调用点（改为直接传入 `[GROUP_ACTION_EXECUTOR_ADDRESS()]` 单元素集合，删除全量 `executors[]` 与本地两趟过滤循环）、`ActionTarget.t.sol` / `ActionTargetEdgeCases.t.sol` / `ActionTargetFuzz.t.sol` / `ActionTargetRealIntegration.t.sol` 调用与用例名、`GroupServiceMocks` 的 `votedActionIdsByExecutors` 与 `setVotedActionIds`、[01](action/01-action-target.md)、[06](action/06-service-executor.md)、[08](action/08-testing.md)。
+- 同步：`IActionTarget` 声明、`ActionTarget` 实现、`GroupServiceExecutor._votedGroupActions` 调用点（改为直接传入 `[GROUP_ACTION_EXECUTOR_ADDRESS()]` 单元素集合，删除全量 `executors[]` 与本地两趟过滤循环）、`ActionTarget.t.sol` / `ActionTargetEdgeCases.t.sol` / `ActionTargetFuzz.t.sol` / `ActionTargetRealIntegration.t.sol` 调用与用例名、`GroupServiceMocks` 的 `votedActionIdsByExecutors` 与 `setVotedActionIds`、历史 `action/01-action-target.md`（已删除，现行边界见 [ADR-007](../adr/007-direct-proposal-executor.md)）、[06](action/06-service-executor.md)、[08](action/08-testing.md)。
 - 不变：`actionIdsByExecutor`、`actions`、存储布局与事件；`votedActions` 的旧名在本文「迁移变更清单」的历史叙述中保留，不回写。
 - 下游 `group-chat/lib/action` 的 vendored 副本已随子模块指针升级（`group-chat@c010158`，其 `lib/action` = `1750118`）同步为新名，不再有待同步的旧名残留。
 

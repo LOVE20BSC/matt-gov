@@ -26,7 +26,7 @@
 **协议规格**
 
 - `docs/specs/core/README.md` 及 `core/00` 至 `core/09`
-- `docs/specs/action/README.md` 及 `action/00` 至 `action/08`
+- `docs/specs/action/README.md`、`action/00-components.md`、`action/00-executor-interface.md` 及 `action/02` 至 `action/08`
 - `docs/specs/group-chat/README.md` 及 `group-chat/00` 至 `group-chat/08`
 - `docs/specs/compatibility.md`
 
@@ -103,8 +103,8 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 
 #### 4. 接口
 
-- [ ] 每个公开函数有完整 Solidity 签名
-- [ ] 参数、返回值、可见性、权限、事件和错误均有说明（说明写在模块规格与对账文档里，接口文件本身不写 NatSpec，见[开发规范](dev-standards.md#41-接口文件与声明)）
+- [ ] 每个公开能力能定位到目标仓库 `src/interfaces/` 的纯 Solidity 接口；Markdown 只解释行为并链接接口，不复制完整 ABI（见[规格撰写指南](spec-writing-guide.md#文档分工)与[开发规范](dev-standards.md#41-接口文件与声明)）
+- [ ] 参数含义、返回值语义、可见性、权限、事件和错误均有说明；精确签名与名称只以接口和 ABI 基线为准
 - [ ] 错误按[错误与回滚标准](error-standards.md)审查：本模块自己的 `I<Name>Errors`、一条件一错误、主体键+值载荷、无裸 `require`/`revert`、外部边界分类；合约内必填依赖（含 `init`）只保留 `*NotContract(address)`，`Zero<Field>` 仅用于非合约参数；部署期静态校验按 [§5.7](dev-standards.md#57-校验分层) 归部署脚本；`python3 matt-gov/script/check_errors.py --check` 为 0 violations（需 Foundry `cast` 在 PATH）
 - [ ] 规格与标准里带类型和参数名的错误引用与 `src` 声明逐字段一致（改名要同一次落两侧：`inputs[].name` 也是 ABI 的一部分）；`python3 matt-gov/script/check_doc_payloads.py` 输出 `mismatches: 0`
 - [ ] 每个声明的错误至少被一处测试引用（selector 或载荷断言）；`python3 matt-gov/script/check_error_tests.py` 输出 `untested errors: 0`
@@ -131,7 +131,7 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 #### 7. 验收
 
 - [ ] 每个关键流程至少有成功、边界、失败三个场景
-- [ ] 场景包含输入、前置状态、操作、预期事件/状态和判定命令
+- [ ] 场景矩阵至少包含测试文件/用例名、输入、前置状态、操作、预期状态/事件/错误、判定命令和证据路径
 - [ ] 测试要求没有只写“覆盖充分”或“通过测试”
 
 ### 第三轮：跨文档一致性
@@ -142,13 +142,13 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 | --- | --- | --- |
 | 身份 | `CONTEXT.md`、Core、Action、Group Chat | 业务主体是否始终是 `memberId` |
 | 时间 | `CONTEXT.md`、`core/03`、`action/02`、Group Chat Query | Phase、治理 Round、行动轮次是否可推导且不冲突 |
-| 回调 | `core/01`、`core/05`、`core/06`、`core/08`、`action/01` | 签名、参数顺序、各操作的数据来源和失败回滚是否一致 |
+| 回调 | `core/01`、`core/05`、`core/06`、`core/08`、`action/00-executor-interface` | Proposal 直接保存的 Executor/模式、创建数据原样转发、回调鉴权和失败回滚是否一致 |
 | 激励 | `core/07`、`action/07`、`acceptance.md` | 预留、铸造、销毁和分配是否守恒 |
 | 发射 | `core/00`、`core/08`、`acceptance.md`、CHANGES | `Launch.init`、首币、次数和阈值是否一致 |
-| 参与 | `action/01`、`action/03`、Group Chat 类型 | 加入/退出、forceClearJoinState、资产和资格来源是否一致 |
+| 参与 | `action/03`、`action/05`、`action/06`、Group Chat 类型 | LP/GroupAction 加入退出、Provider-only 归属、GroupService 无成员登记、资产和资格来源是否一致 |
 | 群聊身份 | `CONTEXT.md`、Group Chat 全部模块 | owner、sender、admin 是否都按 NFT 身份运行 |
 | 仓库边界 | `repositories.md`、各 README、规格依赖 | 是否存在越界 import、循环依赖或运行时依赖误标 |
-| 验收 | `acceptance.md`、各 testing 文件、CHANGES | 每个承诺是否都有测试和证据位置 |
+| 验收 | `acceptance.md`、各 testing 文件、CHANGES | 每个承诺是否都有测试用例名、边界、失败优先级和证据位置 |
 
 发现冲突时，必须记录两份原文、冲突影响和唯一修订方向。
 
@@ -192,18 +192,22 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 
 ### Action
 
-- [ ] `ActionTarget` 只负责映射、回调、通用加入/退出状态和 forceClearJoinState
-- [ ] `creationData` 的前 20 字节是 Executor 地址，剩余字节原样交给 Executor 校验。推举与投票使用已保存的绑定。[创建数据格式](specs/action/01-action-target.md#创建与回调)
+- [ ] Proposal 直接保存 `executor` 与 `executorMode`；创建、推举和投票只回调该 Executor，不存在 ActionTarget 或行动注册表
+- [ ] `creationData` 原样交给具体 Executor 解析；不存在特殊 20 字节地址前缀，也不存在 Target 先剥离前缀再转发
+- [ ] 三个 Executor 在 Submit 鉴权后、配置校验前对同一 token/action 的重复创建回 `AlreadyCreated(tokenAddress, actionId)`；`NoCallback` 与 `Callback` 的地址规则由 Core 统一执行
 - [ ] `proposalId == actionId` 的别名边界清楚
 - [ ] LP、Group Action、Service 的阶段映射分别可推导
-- [ ] 加入、追加、Provider 额度资产、部分撤回、退出的账本互不抵扣
-- [ ] Group Action 参与索引的加入、退出、归属计数在最后一个关系退出后归零
+- [ ] LP/GroupAction 的加入、追加、Provider 额度资产、部分撤回、退出的账本互不抵扣；Provider-only 参与（自有额为零、Provider 额为正）形成当前归属
+- [ ] Group Action 参与索引的加入、退出、归属计数在最后一个关系退出后归零；不存在跨 Executor 强制清理入口
 - [ ] Round 历史的懒继承不会把退出状态错误继承
 - [ ] 验证者每轮唯一当选（平票保留领先者）、批次游标和不可接管规则可执行
 - [ ] 验证不完整时行动激励为零，底层 Proposal 激励仍可独立处理
-- [ ] Service 只复用已完成验证的 Group Action，聚合范围和代币关系明确
+- [ ] Service 只复用已完成验证的 Group Action，聚合范围和代币关系明确；GroupService 没有独立加入、退出或成员登记
+- [ ] `GroupService.joinTokenAddress == actionTokenAddress`，返回来源社区代币；来源 GroupAction 的非同代币参与资产必须从来源 `GroupActionExecutor.joinTokenAddress` 查询
 - [ ] Owner 结算读取链群的当轮参与快照，取消激活后仍可领取历史激励
-- [ ] 全量扫描、批量铸造和二次分配有可执行边界
+- [ ] 成员批量结算使用等长 `rounds[]`/`actionIds[]`，鉴权先于形状、形状先于数量，最多 4 项且整批原子
+- [ ] Provider/Recipient 服务批量使用等长 `sourceActionIds[]`/`groupIds[]`，最多 32 项且整批原子
+- [ ] GroupAction 成员激励没有销毁面，`memberReward` 与 `MemberRewardMinted.burnAmount` 恒为 0；验证者押金扣罚单独登记
 
 ### Group Chat
 
@@ -214,8 +218,10 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] scope → ban → before → 写入 → 事件 → after 的顺序固定
 - [ ] `beforePost` 失败回滚，`afterPost` 失败保留消息并记录错误
 - [ ] 消息、提及、引用、分页和 Round 索引的边界明确
-- [ ] 五类 Chat 的资格和黑名单权重来源逐一对应
-- [ ] Group Action 归属资格与 ActionTarget.forceClearJoinState 的差异明确
+- [ ] 四类 Chat（社区主群、治理群、链群行动群、owner 管理型链群）的资格和黑名单权重来源逐一对应
+- [ ] Group Action 当前归属、GroupService 角色和 Group Chat 发言资格是三套不同事实；GroupService 角色不创建群聊参与关系
+- [ ] 三个 Manager 都公开 `VOTE_ADDRESS()`；只有 GroupAction Manager 公开 `SUBMIT_ADDRESS()`，且 Submit 从 Vote 派生而不是从 Executor 推断
+- [ ] GroupAction Manager 的无效、非行动、错 Executor、错模式或未初始化行动统一回 `ActionNotExist`；重复激活回 `AlreadyManaged(existingGroupId)`
 - [ ] 黑名单双阈值、撤票、刷新和权重快照可复现
 
 ### Compatibility
@@ -278,7 +284,7 @@ LOVE20TKM/<repo>/<path>[#<function-or-symbol>]
 - [ ] 用户可控数组和集合有写入上限
 - [ ] 历史扫描、Proposal 聚合和索引清理有界
 - [ ] 批量接口记录最大成功规模和首次失败规模
-- [ ] 单轮当选不可替换、失联验证者和 forceClearJoinState 等不可逆取舍有运维说明
+- [ ] 单轮当选不可替换、失联验证者、成员奖励 4 项上限与服务奖励 32 项上限等不可逆或可执行取舍有运维说明
 
 ## 八、问题分级与放行门槛
 

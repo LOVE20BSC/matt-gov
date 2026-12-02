@@ -1,6 +1,6 @@
 # 如何设计 Proposal Target 框架
 
-> 开发草案，依据现行 Core 与 Action 规格。
+> 历史草案：本框架已被 [ADR-007](../../adr/007-direct-proposal-executor.md) 的直接 Proposal Executor 方案取代；以下 ActionTarget 与前缀流程仅保留迁移讨论记录。
 
 **提案框架**是一类提案共用的业务规则。Core 管理提案、推举、投票和提案激励铸造。框架通过 **Target** 接入 Core，由 **Executor** 处理参与、验证和成员结算等具体工作。
 
@@ -15,7 +15,7 @@ Action 通过 `ActionTarget` 接入 Core。
 ## 接入 Core
 
 1. 创建提案时，把 `ActionTarget` 地址写入 `target`，将 `targetMode` 设为 `Callback`。Core 同笔创建并推举新提案，依次触发创建和推举回调。Core 以 `(tokenAddress, proposalId)` 识别提案，行动沿用该 `proposalId` 作为 `actionId`。 [Core 提案规格](../core/05-submit.md)
-2. `ActionTarget` 实现 `IProposalTarget`。创建数据填 `abi.encodePacked(executorAddress, executorData)`，其中 `executorData` 按所选 Executor 的约定编码。ActionTarget 读取前 20 字节的 Executor 地址，确认它是合约并验证 `ACTION_TARGET_ADDRESS()` 指向自己，然后固定提案绑定。地址后的数据原样交给 Executor 校验与保存。 [ActionTarget 规格](../action/01-action-target.md)
+2. `ActionTarget` 实现 `IProposalTarget`。创建数据填 `abi.encodePacked(executorAddress, executorData)`，其中 `executorData` 按所选 Executor 的约定编码。ActionTarget 读取前 20 字节的 Executor 地址，确认它是合约并验证 `ACTION_TARGET_ADDRESS()` 指向自己，然后固定提案绑定。地址后的数据原样交给 Executor 校验与保存。历史草案中的该前缀流程已删除，现行边界见 [ADR-007](../../adr/007-direct-proposal-executor.md)。
 3. 创建和推举回调验证调用者为 `Submit`，投票回调验证调用者为 `Vote`。Target 按已存绑定转发当次推举或投票的数据，Executor 确认调用者是自己绑定的 Target。首次推举和后续推举都可以各自传入数据。投票回调收到的是本次新增票数，链群行动可据此累计指定给验证者申请的票。回调失败时，触发它的 Core 交易整体回滚。 [Core 回调约定](../core/01-common-rules.md)
 
 每个提案绑定一个 Executor。链群行动提案和链群服务提案各有自己的票数和激励预算。查询或结算已有提案时，使用 Core 记录的 Target 和该 Target 为提案记录的 Executor。

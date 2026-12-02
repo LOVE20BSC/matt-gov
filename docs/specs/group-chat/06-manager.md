@@ -12,6 +12,8 @@
 
 三个 Manager 各自可管理多个 Chat。每个 `(tokenAddress)` 在同一个 Token Manager 内只能激活一次，每个 `(tokenAddress, actionId)` 在绑定的 GroupAction Manager 内只能激活一次，重复激活回 `AlreadyManaged(groupId)`。
 
+[`IManagerBase.sol`](https://github.com/LOVE20BSC/group-chat/blob/main/src/interfaces/managers/IManagerBase.sol) 声明 `VOTE_ADDRESS()`，三个 Manager 都公开实际构造时注入的 Vote 地址。[`IGroupActionChatManager.sol`](https://github.com/LOVE20BSC/group-chat/blob/main/src/interfaces/managers/IGroupActionChatManager.sol) 另外声明 `SUBMIT_ADDRESS()`，只有 GroupAction Manager 提供该 getter。`SUBMIT_ADDRESS()` 从 `IVote(VOTE_ADDRESS()).SUBMIT_ADDRESS()` 派生，不从 GroupAction Executor 或提案元数据推断。
+
 ## GroupActionChatManager 绑定
 
 构造函数精确为：
@@ -34,7 +36,7 @@ GroupActionChatManager(
 
 ## Core 依赖
 
-Manager 从 `GROUP_CHAT_ADDRESS()` 读取 MemberNFT，从传入的 Vote 地址读取 Stake、Launch 和 Phase。GroupAction Manager 再从 Vote 的 `SUBMIT_ADDRESS()` 读取 Submit。依赖关系直接沿 Vote 与具体 GroupAction Executor 核验：
+Manager 从 `GROUP_CHAT_ADDRESS()` 读取 MemberNFT，从传入的 Vote 地址读取 Stake、Launch 和 Phase。GroupAction Manager 再从 Vote 的 `SUBMIT_ADDRESS()` 读取 Submit，并公开 `SUBMIT_ADDRESS()` 供部署与调用方核对。依赖关系直接沿 Vote 与具体 GroupAction Executor 核验：
 
 ```text
 Vote -> Submit / Stake
@@ -42,7 +44,7 @@ Stake -> Launch / Phase
 GroupActionChatManager -> GroupActionExecutor -> Mint
 ```
 
-部署脚本在广播前核对地址有代码、接口关系、`RECENT_ROUNDS > 0` 与名称长度下限。`21_check.sh` 在部署后逐项回读。Manager 构造函数不提供初始化、改绑、升级或恢复入口。
+部署脚本在广播前核对地址有代码、接口关系、`RECENT_ROUNDS > 0` 与名称长度下限。`DeployGroupChat.s.sol` 直接核对三个 Manager 的 `VOTE_ADDRESS()`，并核对 GroupAction Manager 的 `SUBMIT_ADDRESS() == IVote(VOTE_ADDRESS()).SUBMIT_ADDRESS()`。`group-chat/test/DeployGroupChat.t.sol::testT193_managerExposesActualVoteAndSubmitBindings` 和独立只读的 `21_check.sh` 从实际部署地址重复该绑定验证。Manager 构造函数不提供初始化、改绑、升级或恢复入口。
 
 本仓部署三个 Manager。移除两个行动 Manager 及共享行动 scope 基类属于迁移记录，当前接口、部署配置和运行规则以本节的三个 Manager 为准。
 
