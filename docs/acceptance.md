@@ -312,11 +312,12 @@
 - Phase 历史不可回写
 
 ### 行动轮次统一性
-**覆盖要求**：覆盖 `Phase 1..3` 对 LP 行动和 `Phase 1..4` 对 GroupAction、GroupService 的冷启动期，各 Executor 的 `currentVoteRound()`、`currentJoinRound()`、`currentMintRound()` 与适用的 `currentVerifyRound()` 在尚未开始阶段时回滚 `RoundNotStarted` 且不返回 `0`。覆盖 LP 使用 3 阶段模型（投票-加入-铸币），GroupAction 使用 4 阶段模型（投票-加入-验证-铸币）。GroupService 没有独立加入或退出状态，只保留基座兼容的 Round 查询；其角色结果复用来源 GroupAction 同轮验证，不在 GroupService 内执行验证。全局 Phase 为 p 时，投票 Round 为 p，LP/GroupAction 加入 Round 为 p-1；GroupAction/GroupService 验证 Round 为 p-2、铸币 Round 为 p-3。GroupService 的 `currentJoinRound()` 不创建服务成员，也不改变来源 GroupAction 的参与资产。
+**覆盖要求**：覆盖 `Phase 1..3` 对 LP 行动和 `Phase 1..4` 对 GroupAction、GroupService 的冷启动期，各 Executor 的 `currentVoteRound()`、`currentJoinRound()`、`currentMintRound()` 与适用的 `currentVerifyRound()` 在尚未开始阶段时回滚 `RoundNotStarted` 且不返回 `0`。覆盖 LP 使用 3 阶段模型（投票-加入-铸币），GroupAction 使用 4 阶段模型（投票-加入-验证-铸币）。GroupService 提供基座 Round 查询及 `IActionParticipationView` 的三项来源参与只读查询。服务参与余额由来源 GroupAction 的锁定质押派生，角色结果复用来源 GroupAction 同轮验证。全局 Phase 为 p 时，投票 Round 为 p，LP/GroupAction 加入 Round 为 p-1；GroupAction/GroupService 验证 Round 为 p-2、铸币 Round 为 p-3。GroupService 的 `currentJoinRound()` 不创建服务成员，也不改变来源 GroupAction 的参与资产。
 
 **测试方式**：
 - 单元测试：`action/test/LpExecutor.t.sol`、`action/test/GroupActionExecutor.t.sol`、`action/test/GroupServiceConstructor.t.sol::testRoundGetters` 和 `action/test/GroupServiceEdgeCases.t.sol` 的 Phase 1-3/4 查询场景
 - 集成测试：LP/GroupAction 在同一 Phase 的投票和加入 Round 一致性，以及服务行动读取被服务 GroupAction 同轮验证结果的结算场景
+- `action/test/GroupServiceParticipation.t.sol` 覆盖通过真实 GroupAction 与 GroupService 入口读取社区总额和成员额，包括 Phase 1 的历史键 `0`、当轮余额更新与早期快照、未撤回押金全额、成功撤回含销毁部分的整笔扣除，以及失败回滚。
 - 验收证据：Round 计算日志
 
 **判定标准**：

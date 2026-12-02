@@ -9,7 +9,9 @@
 | 自有资产 | 参与成员自己的代币，归其 MemberNFT；来源键 `providerId = 0` |
 | Provider 额度资产 | Provider MemberNFT 提供，归 Provider；按 `tokenAddress + actionId + memberId + providerId` 独立记账 |
 
-只有 LP 与 GroupAction 提供 `join`，GroupService 没有加入入口。GroupAction `join` 的资产来源由 `providerId` 决定：`0` 表示成员自有代币，非零表示从该 Provider 已存入合约的额度中扣减。同一成员可在同一行动上混合多个来源，重复 `join` 按来源分别追加；成员总参与量、行动总参与量和链群总参与量都包含全部来源。`ownAmount = 0` 且 `providerAmount > 0` 的 Provider-only 成员仍是当前参与成员，参与索引与 Group Chat 资格不要求自有金额。
+只有 LP 与 GroupAction 提供 `join` 写入，也只有这两类 Executor 实现完整 `IActionParticipation` 的 `exit`。GroupService 没有服务参与写入，只共享 `IActionParticipationView` 的三项只读查询。GroupService 的金额查询不读取成员加入 GroupAction 时使用的普通参与资产，而汇总来源社区全部 GroupAction 在来源加入轮仍未释放的链群激活质押与验证者申请押金。来源加入轮为 `phase - 1`，当前轮反映最新锁定余额，过去轮次保留轮末快照。完整口径见 [GroupService Executor](06-service-executor.md#参与查询)。
+
+GroupAction `join` 的资产来源由 `providerId` 决定：`0` 表示成员自有代币，非零表示从该 Provider 已存入合约的额度中扣减。同一成员可在同一行动上混合多个来源，重复 `join` 按来源分别追加；成员总参与量、行动总参与量和链群总参与量都包含全部来源。`ownAmount = 0` 且 `providerAmount > 0` 的 Provider-only 成员仍是当前参与成员，参与索引与 Group Chat 资格不要求自有金额。
 
 Provider 提供的是额度：Provider 授予、追加或收回额度，成员在额度内自行决定使用多少（部分或全部）。额度授予即存入合约，只有被 `join` 使用的部分才进入行动，未使用的额度始终留在合约内可退还给 Provider。
 

@@ -32,7 +32,7 @@
 - **Callback Executor**：必须是合约，并由它接收创建、推举和投票回调，处理提案对应应用的业务状态。Core 只保证投票门槛和奖励结算，不保证回调提案已经完成业务执行。
 - **行动 Executor**：Action 应用自己部署和维护的提案执行地址，负责该应用的参与、验证、资产、退出和行动激励分配。每个 Executor 可以有不同的生命周期和接口，不能假定它们共享统一成员表、统一 `join` 或统一退出。
 - **GroupAction 参与归属**：GroupAction Executor 以 `tokenAddress + actionId + groupId + memberId` 的当前有效关系为事实来源，跨其所有代币社区和行动维护归属计数；集合读取收敛为 `isGroupMember(groupId, memberId)` 与五条标准分页索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`），按轮历史另有两读（`groupIdsByRound`、`memberIdsByGroupId`）。Provider-only 成员也是当前参与成员。Group Chat 通过该 GroupAction Executor 的查询判断归属。
-- **链群服务角色**：GroupService 不维护服务成员的加入或退出状态。链群 owner、验证者、Provider 和合伙人的资格与权重由来源 GroupAction 的按轮参与、验证结果和分账配置形成。
+- **链群服务角色**：GroupService 不维护服务成员的加入或退出状态。其共享三项只读查询汇总来源社区仍未释放的链群激活质押与验证者申请押金，但不形成服务成员资格。链群 owner、验证者、Provider 和合伙人的资格与权重由来源 GroupAction 的按轮参与、验证结果和分账配置形成。
 - **proposalId 与 actionId**：`proposalId` 是所有 Proposal 的统一 ID；只有部分行动类 Proposal 使用 `actionId` 作为业务别名，二者数值完全相同，`actionId` 是 `proposalId` 的子集，不创建第二个 ID。
 - **回调数据** 由 Callback Executor 定义业务格式。创建、推举和投票分别传入自己的数据，首次推举也使用本次推举提供的数据。[Core 回调约定](docs/specs/core/01-common-rules.md#回调接口) · [Action Executor 接口](docs/specs/action/00-executor-interface.md)
 
