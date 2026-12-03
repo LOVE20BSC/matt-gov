@@ -15,6 +15,8 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 | `ProposalHead` | `id`、`author`（创建者 `memberId`）、`createAtBlock`，全部由合约分配 |
 | `ProposalBody` | 创建者提供的全部字段，见下 |
 
+创建轮独立于 `ProposalHead` 保存，通过 `proposalCreatedRound(tokenAddress, proposalId)` 读取。它取自创建该 Proposal 时初始推举共同路径已读取的治理 Round。后续轮次重新推举不更新创建轮，`ProposalHead` 的三个字段和最初的 `createAtBlock` 都不变。
+
 `ProposalBody`：
 
 | 字段 | 内容 |
@@ -55,13 +57,15 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 | --- | --- | --- |
 | 分页 | `proposalIds`、`proposalIdsByAuthor`、`submitInfos` 及对应的 `ByExecutor` 查询 | 按 `(offset, limit, reverse)` 遍历集合，返回当页与集合真实总数 |
 | 按 id 批量取详情 | `proposalInfosByProposalIds` | 按显式 ID 数组批量读，返回数组与入参下标一一对应 |
-| 单键 | `isSubmitted`、`proposalIdBySubmitterId`、`submitterIdByProposalId` | 按键取布尔或单个标量 |
+| 单键 | `isSubmitted`、`proposalIdBySubmitterId`、`submitterIdByProposalId`、`proposalCreatedRound` | 按键取布尔或单个标量 |
 
 命名记号三条：**数组返回值在名字里体现载荷**——`Ids` 表示只回轻量标识，`Infos` 表示回记录本体，裸集合名不用于返回数组的函数，标量返回值不加后缀（`isSubmitted`、`proposalIdBySubmitterId`、`submitterIdByProposalId`、`currentRound`）。**筛选条件进名字**——默认形态（集合全量）不加标记，按键筛选用 `By<key>`，显式 ID 数组用 `By<Key>Ids`，多键串联时 id 数组的那把键带 `Ids`（`voteAmountsByMemberIdByProposalIds`）。**是否分页不进名字**——分页由入参 `(offset, limit, reverse)` 决定，不为同一集合另设无窗口的全量重载。
 
 提案分页只返回 `proposalId`，推举分页返回定长的 `SubmitInfo`。两类列表的页内数据量都随 `limit` 成正比（见 [分页查询](#分页查询)）。
 
-上表三条单键查询：`isSubmitted(tokenAddress, round, proposalId)` 判某提案本轮是否已被推举；`proposalIdBySubmitterId(tokenAddress, round, submitterId)` 与 `submitterIdByProposalId(tokenAddress, round, proposalId)` 是同一份推举记录的两个方向。每个成员每轮最多推举一个提案、每个提案每轮最多被推举一次，两种键在 `(tokenAddress, round)` 下**都是唯一键**，故两条都回标量，`0` 表示「本轮未推举」（`0` 既不是合法 `memberId` 也不是合法 `proposalId`，无需回滚）。三条并存不构成重复：**存在性判定与取值是两个不同的值**，`isSubmitted` 的 `bool` 不覆盖另外两条的返回，正如 `IMemberNFT.isNameUsed` 与 `memberId(name)` 同键并存。
+推举记录的三条单键查询是 `isSubmitted(tokenAddress, round, proposalId)`、`proposalIdBySubmitterId(tokenAddress, round, submitterId)` 与 `submitterIdByProposalId(tokenAddress, round, proposalId)`。`isSubmitted` 判某提案本轮是否已被推举。另外两条是同一份推举记录的两个方向。每个成员每轮最多推举一个提案、每个提案每轮最多被推举一次，两种键在 `(tokenAddress, round)` 下**都是唯一键**。两条查询都回标量，`0` 表示「本轮未推举」（`0` 既不是合法 `memberId` 也不是合法 `proposalId`，无需回滚）。三条并存不构成重复。**存在性判定与取值是两个不同的值**，`isSubmitted` 的 `bool` 不覆盖另外两条的返回，正如 `IMemberNFT.isNameUsed` 与 `memberId(name)` 同键并存。
+
+上述 `false` / `0` 空态规则只适用于推举账本，不延伸到 `proposalCreatedRound`。创建轮查询遇到未知 Proposal 回滚 `ProposalNotFound(tokenAddress, proposalId)`。
 
 ## 分页查询
 
@@ -96,7 +100,7 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 
 单值索引布局用于新部署。按推举者查询时，新布局在索引值的第一槽读取提案 ID。旧 `SubmitInfo` 的第一槽存推举者 ID，第二槽才存提案 ID。
 
-`proposalExecutor(tokenAddress, proposalId)` 返回该 Proposal 的 `executor` 与 `executorMode`，未分配过的 ID 回滚 `ProposalNotFound(tokenAddress, proposalId)`。Vote 只需这两个字段即可判断是否回调，读取成本与正文大小无关。
+`proposalExecutor(tokenAddress, proposalId)` 返回该 Proposal 的 `executor` 与 `executorMode`，`proposalCreatedRound(tokenAddress, proposalId)` 直接返回创建轮。两个查询遇到未分配过的 ID 都回滚 `ProposalNotFound(tokenAddress, proposalId)`，读取成本都与正文大小无关。Vote 只需前一项返回的两个字段即可判断是否回调。
 
 ## 推举
 
@@ -118,7 +122,7 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 2. **参数校验**：先校验 `title` 非空与 `title`、`details`、`creationData` 的字节上限，再校验 `executor` 非零且 `Callback` 模式下有合约代码
 3. **门槛**。社区总治理权为零回滚 `ZeroTotalGovPower`，成员治理权低于门槛回滚 `InsufficientGovPower`。
 4. **本轮名额**：同一成员同社区同 Round 尚未推举过（`MemberAlreadySubmitted(tokenAddress, round, memberId)`），且社区本 Round 已推举数小于 1,000（`SubmitRoundFull(tokenAddress, round, 1000)`）
-5. 分配 `proposalId`，写入 `ProposalInfo` 以及按作者、按 Executor、按作者和 Executor 联合查询的索引
+5. 分配 `proposalId`，写入 `ProposalInfo`。把本笔初始推举已读取的治理 Round 独立写入 `proposalCreatedRound` 的存储，随后写入按作者、按 Executor、按作者和 Executor 联合查询的索引
 6. 发出 `ProposalCreated` 事件
 7. 写入全轮及按 Executor 的推举记录列表、按 `proposalId` 取推举者的映射、按 `submitterId` 取 Proposal 的映射
 8. 发出 `ProposalSubmitted` 事件
@@ -163,7 +167,7 @@ Proposal 由合约分配的头部与创建者提供的主体组成，对外以 `
 | `ZeroExecutorAddress()` | `submitNewProposal` 的 `executor` 为零 |
 | `CallbackExecutorNotContract(address executor)` | `executorMode == Callback` 且 `executor.code.length == 0` |
 | `NotMemberOwner(uint256 memberId)` | `ownerOf(memberId) != msg.sender`；`memberId` 不存在时由 MemberNFT 回滚 `ERC721NonexistentToken` |
-| `ProposalNotFound(address tokenAddress, uint256 proposalId)` | `proposalInfosByProposalIds` 传入未分配过的 ID；`submit` 的 `proposalId` 不存在 |
+| `ProposalNotFound` | `proposalInfosByProposalIds`、`proposalExecutor` 或 `proposalCreatedRound` 传入未分配过的 ID。`submit` 的 `proposalId` 不存在时也回滚此项 |
 | `ZeroTotalGovPower(address tokenAddress)` | 社区总治理权为零，无法计算推举门槛；两个入口共用 |
 | `InsufficientGovPower` | 社区总治理权为正且成员治理权不足。紧随社区和成员身份的两个数值依次为 `required`（治理权门槛）和 `available`（成员当前治理权）。两个写入入口共用。 |
 | `SubmitRoundFull(address tokenAddress, uint256 round, uint256 limit)` | 本社区本 Round 已推举数达到 `limit`（1,000）；两个入口共用 |
