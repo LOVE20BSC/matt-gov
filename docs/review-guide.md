@@ -112,7 +112,7 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] 集合读取符合[集合读取函数的设计原则](dev-standards.md#43-集合读取函数)：集合有界才提供全量读取，分页只回定长数据，函数名体现载荷（`Ids`/`Infos`）与筛选条件（`By<Key>`/`By<Key>Ids`）
 - [ ] 函数名、参数名与状态变量名符合[命名标准](naming-standards.md)：`By<Key>` 与入参同名、单 bool 返回是谓词、冻结值全大写且零参、`get*`/`Of`/`Data`/`Num` 无新增；`python3 matt-gov/script/check_naming.py --check` 无新增
 - [ ] 按键取单值的新增函数能说出保留理由（新键 / 该键上无其他入口 / 旧接口保留成员），不是已有入口的投影；按显式 ID 数组批量读的函数写明下标对齐、无效即回滚不补空
-- [ ] 数组、批量参数和分页参数有最大边界；只读、无状态写、按显式 ID 取详情的批量查询可以不设上限，但规格必须写明理由
+- [ ] 数组、批量参数和分页参数默认有最大边界。只读、无状态写、按显式 ID 取详情的批量查询可以不设上限，但规格必须写明理由；Action 的 `joinedActionIdsByMemberId` / `memberIdsByActionId` 是只读定长分页，`limit` 由调用方按请求和区块状态自定，协议不设固定上限，结果长度为 `min(limit, remaining)`，见[参与索引](specs/action/03-participation.md#参与索引)。Provider 额度写批量例外仅覆盖 [`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](specs/action/05-group-action-executor.md#实现约束)。这两个授权外层入口保留调用方自定的批次大小，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不构成第三方必须完整遍历或完成的后续流程，Core 与其他模块的写批量规则另行适用
 
 #### 5. 数学和单位
 
@@ -281,9 +281,9 @@ LOVE20TKM/<repo>/<path>[#<function-or-symbol>]
 
 ### Gas 与可运维性
 
-- [ ] 用户可控数组和集合有写入上限
+- [ ] 用户可控数组和集合有写入上限；[`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](specs/action/05-group-action-executor.md#实现约束) 是以调用方批次为边界的具名例外
 - [ ] 历史扫描、Proposal 聚合和索引清理有界
-- [ ] 批量接口记录最大成功规模和首次失败规模
+- [ ] 批量接口仅在声明固定最大值时记录最大成功规模、首次失败规模及 N/N+1 边界。[`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](specs/action/05-group-action-executor.md#实现约束) 的两个调用方自定批次入口不使用这些最大值断言，33 项与失败整笔回滚是批次和原子性证据，不表示协议最大值；其他上限和边界要求不变
 - [ ] 单轮当选不可替换、失联验证者、成员奖励 4 项上限与服务奖励 32 项上限等不可逆或可执行取舍有运维说明
 
 ## 八、问题分级与放行门槛

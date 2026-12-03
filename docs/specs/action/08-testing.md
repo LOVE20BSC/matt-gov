@@ -9,6 +9,11 @@
 | LP | 部分撤回、全额撤回和 `exit` 的余额、扣减与退款一致；退出不依赖其他应用合约；首次有效领取才触发提案奖励铸造；无效请求不会提前铸造。 |
 | GroupAction | 验证构造参数为 Mint；行动配置、链群激活与配置快照；创建后的下一阶段开放加入；同一行动内成员只归属一个链群。 |
 | GroupAction | 自有资产与 Provider 额度可在同一成员上混合；`ownAmount = 0` 且 `providerAmount > 0` 的 Provider-only 成员计入当前归属并满足 Group Chat 资格；退出一方关系不误删跨社区、跨行动的其他关系；最后一个关系退出后 `isGroupMember` 才为假。 |
+| LP / GroupAction | `IActionParticipationIndexes` 的两个分页入口分别覆盖当前正余额行动与目标加入轮成员快照。当前正余额行动包含本轮无票的行动。LP 与 GroupAction 各自维护自己的索引，结果按社区和 Executor 隔离。GroupAction 查询不扫描链群、行动或成员全集。不同状态快照的调用（包括 `eth_call`）读取完整分页时固定同一区块。只有 `memberIdsByActionId` 可固定读取已结束的目标加入轮快照。标准分页、越界、`limit = 0`、swap-and-pop 顺序、无写入轮继承和未来加入轮错误符合参与及轮次规格。 |
+| GroupAction | 参与索引的 Provider-only 与撤回边界。仅 Provider 投入的成员进入当前行动列表和目标轮成员快照。追加、部分自有撤回或 Provider 额度仍为正时不移除。最后余额归零时从当前集合和当前轮快照移除，旧轮快照保留。 |
+| GroupAction | 混合来源 `exit` 先清自有账本并退款。退款 token 的只读回调仍读到 Provider 已投入余额，两条参与分页与群归属计数和该尚存余额一致。退款成功后先发 `GroupActionWithdrawn`。每个 Provider 来源只更新自身余额并发 `ProviderQuotaRestored`，逐来源恢复不改索引。全部来源恢复后如该行动与成员归零，移除其当前索引项并更新群归属计数，其他行动或社区关系不变，最后发 `GroupActionExited`。仅自有且归零时退款前完成索引与关系更新。Provider-only 不触发退款回调。普通自有 `withdraw` 每笔发一条金额事件，归零时再发退出事件。退款失败整笔回滚，已结束加入轮快照保持冻结。 |
+| GroupAction | `removeProviderQuota` 按输入顺序写账并发已用额度的 `GroupActionWithdrawn` 与 `ProviderQuotaRemoved`，全部项写完后只做一次汇总退款。退款成功后仅为本批真正归零的成员按输入顺序发 `GroupActionExited`。重复项、任一项失败或汇总退款失败整笔回滚。`addProviderQuota` 与 `removeProviderQuota` 保留调用方自定的批次大小，调用者可按交易 gas 预算拆分，失败后缩小输入重试。 |
+| LP / GroupAction | 默认 profile 与默认 compiler 的部署尺寸。`forge build --sizes` 使用 `foundry.toml` 的默认优化配置且不使用 `via_ir`。`LpExecutor` 与 `GroupActionExecutor` runtime 均不超过 24,576 字节，共享接口本身不增加 runtime bytecode。 |
 | GroupAction | 五条 `joined*` 分页与两份按轮历史符合分页契约；当前参与关系按 `tokenAddress + actionId + groupId + memberId` 维护，无公共强制清理入口。 |
 | GroupAction | 每轮唯一当选验证者、批次连续游标、全链群验证完成后冻结分数；验证完成只记录 `generatedActionReward`，不提前铸造。 |
 | GroupAction | 首次有效成员领取时铸造整笔提案奖励；有效参与、验证和成员得分任一无效时不会消耗整笔奖励；成员级去重正确，成员激励 `burnAmount` 恒为 0。 |
@@ -35,6 +40,8 @@
 | 服务批量上限 | `action/test/GroupServiceProviderIncentives.t.sol`：Provider/Recipient 平行数组不等长、32 项成功、33 项回滚、原子回滚与重试 |
 | GroupService 无加入面 | `action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface` |
 | GroupService 来源错误 | `action/test/GroupServiceRecipients.t.sol::testSetRecipientsRejectsUnknownSourceAction` |
+| 参与索引与尺寸 | `action/test/LpParticipationIndexes.t.sol` 与 `action/test/GroupActionParticipationIndexes.t.sol` 覆盖当前与目标轮分页、Provider-only 移除、追加与部分撤回、跨行动关系、历史快照和社区隔离。默认 profile 另运行 `forge build --sizes` |
+| 退款视图与额度事件 | `action/test/GroupActionParticipationIndexes.t.sol` 覆盖自有退款视图、混合来源退出、逐 Provider 恢复与索引清理时机、额度批次的汇总退款与退出顺序、退款失败回滚 |
 | GroupAction 无成员激励销毁 | `action/test/GroupActionEvents.t.sol::testMemberRewardMintedEvent` 明确断言 `burnAmount = 0`；`GroupActionExecutor.t.sol::testFullRoundSettleMatchesFinalScore` 断言成功结算只增加 `minted` |
 | Group Chat Manager getter | `group-chat/test/TypedManagers.t.sol` 的三个 `VOTE_ADDRESS()` 断言与 Action Manager `SUBMIT_ADDRESS()`；`DeployGroupChat.t.sol::testT193_managerExposesActualVoteAndSubmitBindings` |
 | Group Chat 重复与 Provider-only | `TypedManagers.t.sol::testT110_tokenMainManagerStoresTokenAndCombinesEligibility`、`testT112_groupActionChatManagerStoresParamsAndUsesRecentVotes` 的 `AlreadyManaged` 断言；`testT113E_groupActionChatAllowsProviderOnlyParticipation` |

@@ -21,6 +21,7 @@ Action Executor 共享 Core 投票轴，但参与、验证和铸币生命周期�
 | 范围 | 受此边界约束的查询 |
 | --- | --- |
 | `joinedAmount*` 查询（LP/GroupAction 参与量，GroupService 来源社区锁定质押） | `joinedAmountByActionId`、`joinedAmountByMemberId` |
+| LP / GroupAction 参与快照 | `memberIdsByActionId` |
 | GroupAction 参与历史 | `joinInfo`、`joinedAmountByGroupId`、`groupIdsByRound`、`memberIdsByGroupId`、`providerAmountsByMemberId`、`verificationInfosByRound` |
 | GroupAction 激活质押历史 | `totalActivationStakeByRound`、`activationStakeByGroupIdByRound`（快照键为激活/停用时的 `phase - 1`） |
 | GroupAction 验证者押金历史 | `totalVerifierStakeByRound`、`totalVerifierStakeByRoundByVerifierId`（快照键为申请押金变化时的 `phase - 1`） |

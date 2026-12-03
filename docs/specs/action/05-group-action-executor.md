@@ -134,10 +134,10 @@ Executor 先按 [统一铸造链路](07-minting.md#铸造链路) 取得整笔激
 - 三个协议级上界是**编译期常量**，不进构造函数、不设 getter：原始分上限 100（`ScoreLimitExceeded(index, score, 100)`）、单个验证批次项数上限 100（`VerificationBatchTooLarge(count, 100)`）、描述字段 1024 字节（`DescriptionTooLong(length, 1024)`）。它们对所有部署、所有社区、所有行动一致，属协议语义的一部分；本协议没有管理员身份（构造函数不保存部署者、不授予特权），做成配置项同样写入即不可改，只会增加部署参数与错配面。
 - 参与代币量只由 `GroupActionJoined` 与 `GroupActionWithdrawn` 记录（Provider 额度恢复另发 `ProviderQuotaRestored`）：`GroupActionJoined` 带 `amount`、来源键 `providerId` 与 `verificationValues`；`GroupActionWithdrawn` 自有撤回为 `providerId = 0`，Provider 撤回带其 `providerId`；`GroupActionExited` 带 `groupId`、不带金额。
 - 链群配置事件：三个事件的 `round` 都是**投票轮**（`IPhase.currentPhase()`，与 `descriptionByRound` 的快照键同轴），不是加入轮。`activateGroup` 发 `GroupActivated`，携带激活押金 `stakeAmount` 与 4 项初始链群级配置（`maxCapacity`、`minJoinAmount`、`maxJoinAmount`、`maxAccounts`）及 `description`；`setGroupConfig` 发 `GroupConfigChanged`，按新组→旧组携带上述 4 项与 `description` / `prevDescription`；`deactivateGroup` 发 `GroupDeactivated`。旧值不是布尔取反可推，必须逐项携带。`GroupActivated` / `GroupDeactivated` 只带本次增减的 `stakeAmount`；`activationStakeAmountByActionId`、`totalActivationStakeAmount`、`activationStakeAmountByMemberId` 按增量折叠、不设后置锚点（低频两点族），`joinedAmountByActionId` 同理。`deactivatedRound` 取最后一条 `GroupDeactivated.round`；其后出现 `GroupActivated` 即按清零语义取 0。见[事件规范 §7.2](../../event-standards.md#72-action)。
-- Provider 额度事件的顺序：`addProviderQuota` / `removeProviderQuota` 在配额状态写入后立即 emit `ProviderQuotaAdded` / `ProviderQuotaRemoved`，转账/退款紧随其后；同笔交易内失败整体回滚，事件不会与资金分离。这不属于[事件规范 §4.4](../../event-standards.md#44-正常退出与仓位生命周期)的退出四步。
+- Provider 额度写批量例外仅覆盖 `addProviderQuota` / `removeProviderQuota`。这两个授权外层入口保留调用方自定的批次大小，不设协议固定上限。批次列表和交易 gas 预算由调用者决定，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不会成为第三方必须完整遍历或完成的后续流程。额度事件和 `removeProviderQuota` 的逐项写账、汇总退款及真实归零退出顺序见[共同模型](03-participation.md#provider-额度接口)，这不属于[事件规范 §4.4](../../event-standards.md#44-正常退出与仓位生命周期)的退出四步。
 - 代币划转按资金类别各自留痕：参与量走 `GroupActionJoined`/`GroupActionWithdrawn`，Provider 额度恢复走 `ProviderQuotaRestored`，链群激活质押走 `GroupActivated`/`GroupDeactivated`，验证者押金走 `VerifierStakeDeposited`/`VerifierStakeRefunded`；状态类事件不带金额。
 - **无锁入口** `submitOriginScores` 与 `setGroupConfig` 仅调用 Phase、Stake、MemberNFT 和 joinToken 的只读接口。评分完成时只记录该轮 `generatedActionReward`，不在验证阶段铸造。若将来加入外部资金操作或回调，须在同批变更中加锁。`setRecipients` 适用同一规则。见 [服务 Executor](06-service-executor.md)。
-- **CEI 被退款切开但锁成立**：`exit` 与 `removeProviderQuota` 的状态清理与退款转账之间不是严格「先写完状态再外呼」（退款在中间），但两入口均带 `nonReentrant`，且 ERC20 转账无回调，不存在可利用的重入窗口；登记为已知形状，不重排代码。
+- 退出与退款视图职责见[共同模型](03-participation.md#撤回与退出)和[事件规范 §4.4](../../event-standards.md#44-正常退出与仓位生命周期)。混合来源 `exit` 的自有退款回调仍读到尚未恢复的 Provider 余额，两条参与分页与群归属计数继续保留。每个 Provider 来源只更新自身余额并发 `ProviderQuotaRestored`，逐来源恢复不改索引。全部来源恢复后如该行动与成员归零，移除其当前索引项并更新群归属计数，其他行动或社区关系不变，最后发 `GroupActionExited`。仅自有且归零时，退款外呼前完成上述索引与关系更新。Provider-only 不触发退款回调。普通自有 `withdraw` 每笔发一条金额事件，该行动与成员归零时再发退出事件。
 - **库内 modifier 的 `self` 形参**：`GroupActionJoin` / `GroupActionVerify` / `GroupActionManager` 的 `onlyMemberOwner`/`onlyGroupOwner` 保留了 `Layout storage self` 形参但未读取，目的是与库函数调用形状一致；登记为已接受写法，不加 `unused` 标记、不改签名。
 - **验证者申请的校验顺序（已由错误卷重排）**：`submitVerifierApplication` 的顺序为「轮次（`RoundNotStarted`）→ 参数（`DescriptionTooLong`）→ 行动存在性（`ActionNotCreated`）→ 资格（`ZeroVerifierGovPower`）」，与 dev-standards §5.2.2 一致。`E-GAV-02` 已在本卷（`action-error-review-2026-11`）落地，不再留待后续。
 - **库内回调不判调用者**：`GroupActionVerify.onProposalVoted`（及库内同类回调）不检查 `msg.sender`，由 Executor 包装函数先判投票回调来自 Vote——库函数假定调用方已鉴权。两者的组合才构成完整校验。
@@ -181,7 +181,7 @@ Executor 是单例，全部逻辑落在一个地址上会超过 EIP-170 的 24,5
 
 成员级激励铸造独立成库 `GroupActionRewards`：成员结算三件（`mintMemberReward`/`mintMemberRewards`/`memberReward`）声明在基座 `IMemberRewardExecutor`，实现与 Provider 归属聚合同库；Executor 只做转发。该库没有独立接口文件，声明散在主接口与基座接口里。
 
-`IGroupActionExecutor` 声明依赖 getter、`currentVerifyRound`、行动激励查询和验证完成后写入的激励聚合查询。参与快照通过 `IGroupActionJoin` 声明，验证者申请快照通过 `IGroupActionVerify` 声明。
+`IGroupActionExecutor` 声明依赖 getter、`currentVerifyRound`、行动激励查询和验证完成后写入的激励聚合查询。现有链群级参与快照继续通过 `IGroupActionJoin` 声明；行动成员名单与成员加入行动名单两条分页由 [`IActionParticipationIndexes`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IActionParticipationIndexes.sol) 声明，验证者申请快照通过 `IGroupActionVerify` 声明。
 
 **库不能继承接口**（Solidity 不允许），所以「接口文件 ↔ 库」是**声明归属的映射**，编译期唯一强制的契约是 Executor 继承全部接口、其包装函数再调用对应库：接口签名漂移在 Executor 编译不过，库侧签名漂移则在该调用点编译不过。
 

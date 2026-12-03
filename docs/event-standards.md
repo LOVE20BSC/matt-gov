@@ -146,18 +146,20 @@
 
 正常退出必须经由持有该业务状态的 Executor 完成，顺序固定为：
 
-1. executor 清理自身仓位状态（份额、扣减、加入记录）；
-2. 退款/转账给成员，并在转账后立即 emit 带金额的 `*Withdrawn`（若有）；
-3. 对恢复为 Provider 可用额度的每个来源 emit `ProviderQuotaRestored`（若有）；
-4. executor 最后发无金额的 `*Exited`。
+1. executor 先清理本次自有仓位状态（份额、扣减、加入记录）。仅自有且该行动与成员归零时，在退款外呼前移除该行动与成员的当前索引项并更新群归属计数。其他行动或社区的归属不由本退出改写。
+2. 退款/转账给成员，并在转账后立即 emit 带金额的 `*Withdrawn`（若有）。
+3. 对恢复为 Provider 可用额度的每个来源只更新该来源的余额与可用额度，然后立即 emit `ProviderQuotaRestored`（若有）。逐来源恢复不更新成员分页或群归属。
+4. 全部 Provider 来源恢复后，如该行动与成员总参与量归零，executor 移除该行动与成员的当前索引项并更新群归属计数。该关系计数归零后 `isGroupMember` 才为假，随后发无金额的 `*Exited`。
 
 `*Withdrawn` 与 `ProviderQuotaRestored` 必须早于 `*Exited`。索引器把 `*Exited` 当作该次成员退出路径的终态标记；金额事实若排在它之后，朴素折叠会把它们归到不存在的后续状态。
 
-没有对应事实的步骤为空步，但相对顺序不变。LP 的 `exit` 先发一条 `LpWithdrawn`，再发 `LpExited`。GroupAction 的 `exit` 先对自有金额发 `GroupActionWithdrawn(providerId = 0)`，对每个有余额的 Provider 发 `ProviderQuotaRestored`，最后发 `GroupActionExited`。GroupService 没有加入、退出或成员仓位，因此不发射服务加入/退出事件。
+没有对应事实的步骤为空步，但相对顺序不变。LP 的 `exit` 先发一条 `LpWithdrawn`，再发 `LpExited`。GroupAction 混合来源的 `exit` 先清自有账本并退款，退款 token 的只读回调仍可见尚未恢复的 Provider 已投入余额，两条参与分页与群归属计数继续保留。退款成功后发 `GroupActionWithdrawn(providerId = 0)`，再逐个更新 Provider 来源余额并发 `ProviderQuotaRestored`。全部 Provider 来源恢复后，如该行动与成员归零，移除该行动与成员的当前索引项并更新群归属计数，最后发 `GroupActionExited`。仅自有且归零时，上述当前索引项与关系计数在退款外呼前更新。Provider-only 的 `exit` 没有自有退款回调，逐个恢复 Provider 余额并发 `ProviderQuotaRestored`，全部恢复后归零时更新索引与关系计数，最后发 `GroupActionExited`。GroupService 没有加入、退出或成员仓位，因此不发射服务加入/退出事件。
 
-`*Exited` 是**终态标记，最后发、不带金额**。带金额的 `*Withdrawn` 是普通事实，位置由第 2 步固定，不是终态标记；`GroupDeactivated` 带 `stakeAmount` 且可逆，按普通状态迁移处理，不套 `*Exited` 规则。
+`*Exited` 是**终态标记，最后发、不带金额**。带金额的 `*Withdrawn` 与 `ProviderQuotaRemoved` 是普通事实，不是终态标记。`GroupDeactivated` 带 `stakeAmount` 且可逆，按普通状态迁移处理，不套 `*Exited` 规则。已结束加入轮的历史快照不因当前退出改写。任一退款外呼失败时，状态与事件整笔回滚。
 
-`addProviderQuota` / `removeProviderQuota` 不属于本条四步：`ProviderQuotaAdded` / `ProviderQuotaRemoved` 在配额状态写入后立即 emit，转账/退款紧随其后；同笔交易内任一失败整体回滚，事件不会与资金分离。
+普通自有 `withdraw` 每笔只发一条 `GroupActionWithdrawn`。该行动与成员归零时，先移除其当前索引项并更新群归属计数，再在金额事件后发 `GroupActionExited`。仍有 Provider 余额时不退出。其他行动或社区的群归属继续由既有关系计数决定。
+
+`addProviderQuota` / `removeProviderQuota` 不属于本条四步。`addProviderQuota` 逐项写入额度后 emit `ProviderQuotaAdded`，随后完成存入。`removeProviderQuota` 按 `memberIds` 输入顺序写账。每项先清零授权额度，已投入额度为正时 emit `GroupActionWithdrawn(amount = 已投入额度)`，随后 emit `ProviderQuotaRemoved(amount = 本项收回总额, quotaTotal = 0)`。全部项写完后，仅对真正归零的成员移除该行动与成员的当前索引项并更新群归属计数，其他关系保持不变。随后只做一次汇总退款。退款成功后，仅为本批真正归零的成员按输入顺序 emit `GroupActionExited`。`ProviderQuotaRemoved` 只记录额度变化，`GroupActionExited` 才是成员退出终态。任一项或汇总退款失败时整笔交易回滚，事件不会与状态或资金分离。
 
 ---
 
@@ -422,7 +424,7 @@ v1 基线：
 | Recipients | 设置收款表、服务分账 | `RecipientsChanged`、`RecipientPaid`、`ProviderPaid` |
 | Rewards | Core 提案奖励、Executor 成员/角色结算、服务分发与销毁 | `ProposalRewardMinted`、`MemberRewardMinted`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
 
-`LpExecutor` 的清仓必须统一：只要本地加入状态被清除（全额 `withdraw` 或 `exit`），必须同时产出 `LpWithdrawn`（金额事实）与 `LpExited`（生命周期事实），顺序按 §4.4。GroupAction 的 `exit` 同样必须先发全部金额或额度恢复事实，再发 `GroupActionExited`。
+`LpExecutor` 的清仓必须统一。只要本地加入状态被清除（全额 `withdraw` 或 `exit`），必须同时产出 `LpWithdrawn`（金额事实）与 `LpExited`（生命周期事实），顺序按 §4.4。GroupAction 的 `exit` 同样必须先发全部金额或额度恢复事实，再发 `GroupActionExited`。`removeProviderQuota` 先按输入顺序发已用额度的 `GroupActionWithdrawn` 与 `ProviderQuotaRemoved`，更新本批真实归零成员的行动索引项与关系计数，完成一次汇总退款后，才为本批真正归零的成员按输入顺序发 `GroupActionExited`。
 
 `GroupDeactivated` 是**可逆**的 active→inactive 状态迁移：`activateGroup` 允许对已停用的群重新激活并把 `deactivatedRound` 重置为 0。它不是终态，不适用 E4 的 `*Exited` 规则；索引器按最后一次 `GroupActivated` / `GroupDeactivated` 折叠 `active`，不得把停用当永久关闭。`deactivatedRound` 的折叠规则：取最后一条 `GroupDeactivated.round`；若其后还有 `GroupActivated`，按该事件隐含的清零语义取 0。
 
@@ -483,7 +485,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
    - E1：`TokenMinted → GenesisTokenCreated`/`TokenLaunched`，事件中的地址与部署地址一致；
    - E2：mock 返回值与预计算不同，事件报告实际返回值；
    - E3：接收方在 `onERC721Received` 中重入 `mint`，外层 `MemberMinted` 仍正确；
-   - E4：LP 为 `LpWithdrawn` → `LpExited`；GroupAction 为全部 `GroupActionWithdrawn` / `ProviderQuotaRestored` → `GroupActionExited`。部分撤回不产生 `*Exited`；测试断言事件 emitter 为对应 Executor。
+   - E4：LP 为 `LpWithdrawn` → `LpExited`。GroupAction 覆盖仅自有和混合来源的自有退款回调视图，Provider-only 不触发退款回调。每个 Provider 来源只更新自身余额并发 `ProviderQuotaRestored`，全部恢复后再统一更新当前行动索引项与关系计数，最后发 `GroupActionExited`。普通自有 `withdraw` 每笔发一条金额事件，归零时再发退出事件。`removeProviderQuota` 覆盖逐成员额度事件、一次汇总退款、退款后的真实归零退出事件及失败整笔回滚。部分撤回不产生 `*Exited`，测试断言事件 emitter 为对应 Executor。
 10. 边界成功值必须有测试（恰好等于上限时成功，上限 +1 时失败）：16 个 verification key/value、1024 字节 title/details/description、16 KiB 创建数据、8 个 recipient、256 字节 remark、96/32 字节 name/symbol。
 11. §6.11 的声明侧「一参数一行」与发射侧 kv 形式、「一 KV 一行」由各仓 `script/events/check-events.py` 扫描 `src/`、`test/`、`script/` 守护（`log_*` 豁免、零字段事件 `event E();` / `emit E()`）；键名与顺序由同一脚本对照 `out/` 的 ABI 校验（同名事件按声明集合匹配，允许一个名字对应多份声明）。
 

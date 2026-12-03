@@ -140,6 +140,7 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 - **下标对齐**：返回数组长度等于入参长度，第 `i` 项对应第 `i` 个 id；不做「只回存在的那几条」，否则调用方无从得知缺哪个。
 - **无效即整笔回滚、不补空**：任何 id 不可用就回滚（`proposalInfosByProposalIds` 给 `ProposalNotFound`）。这条只管数组——标量没有位置语义，`proposalIdBySubmitterId` 与 `submitterIdByProposalId` 回 `0` 表示「本轮未推举」是合法的。
 - **只读且不写状态的不设长度上限**：上限是为防「调用方传大数组、让合约替它在本笔里干活」的 gas 转嫁；只读没有这条路径，超限只是调用方自己 out-of-gas，上限由区块 gas 自然给出。决定成本的是单条体量而非条数——`proposalInfosByProposalIds` 回含可能较大的 `title`/`details`/`creationData`（各有上限）的记录，所以能按 id 批量读、却不能进分页。写状态或成本会落在第三方的批量不适用本豁免，必须有明确上限并写明来源。
+- **Provider 额度写批量例外。** [`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](specs/action/05-group-action-executor.md#实现约束) 保留调用方自定的批次大小，不设协议固定上限。批次列表和交易 gas 预算由调用者决定，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不会成为第三方必须完整遍历或完成的后续流程。该例外仅覆盖这两个授权的外层入口，不影响 Core 与其他模块的写批量规则。
 
 审查时按本节核对，并在报告里写明该集合的**有界性判据**与**页内成员是否定长**。
 
