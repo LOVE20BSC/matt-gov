@@ -229,11 +229,11 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | core.stake | 根键 → round → memberId 链（0–2 个）→ 角色地址（`caller` → `memberOwner`）→ 数值（单字段维度的 `prev*` 紧邻其新值；整条源记录迁移的旧值组排在数值之后） | `LiquidityStaked`、`BoostStaked`、`PromisedWaitingPhasesIncreased`、`Unstaked`、`StakeWithdrawn`、`FeesSettled`、`FeeReclassified`、`StakesMerged` |
 | core.proposal | 根键 → round → 对象/actor id 链（1–2 个）→ 地址 → 枚举 → bytes → 文本 | `ProposalCreated`、`ProposalSubmitted`、`VoteCast` |
 | core.distributor | 根键 → 对象/角色地址或配置值 → 数值 | `AirdropConfigured`、`AirdropClaimed`、`AirdropSnapshotUriUpdated` |
-| action.config | 根键 → actionId → 配置地址 → 配置数值 → 文本数组 | `GroupActionCreated`、`ServiceActionCreated`、`LpActionCreated` |
+| action.config | 根键 → actionId → 配置地址 → 配置数值 → 数值或文本数组 | `GroupActionCreated`、`ServiceActionCreated`、`LpActionCreated` |
 | action.group | 根键 → actionId → round → groupId → 配置值 → 旧值 | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged` |
 | action.participation | 根键 → actionId → memberId → round → groupId → providerId → 数值/布尔 → 文本数组 | `GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited`、`LpJoined`、`LpWithdrawn`、`LpExited`、`MemberRewardMinted` |
 | action.quota | 根键 → actionId → groupId → providerId → memberId → 数值 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
-| action.verification | 根键 → actionId → 主体 id（`memberId`/`groupId`/`voterId`/`verifierId`）→ round → `applicationId`/`verifierId` → 次级 id（被投的验证者 / 上一申请）→ 数值/布尔 → 文本/数组 | `OriginScoresSubmitted`、`VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationPunished`、`VerifierApplicationStopped`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`ApplicationVoteRecorded` |
+| action.verification | 根键 → actionId → 主体 id（`memberId`/`groupId`/`voterId`/`verifierId`）→ round → `applicationId`/`verifierId` → 次级 id（被投的验证者、上一申请或准备归属的 `providerId`）→ 数值/布尔 → 文本/数组 | `OriginScoresSubmitted`、`VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationPunished`、`VerifierApplicationStopped`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`ApplicationVoteRecorded`、`GroupActionRewardStatsPrepared` |
 | action.recipients | 根键 → sourceActionId → round → groupId → 新表 → 旧表 | `RecipientsChanged` |
 | action.service | 根键 → serviceActionId → round → 对象链（groupId 或 actionTokenAddress）→ 源链/角色 → 数值 | `RecipientPaid`、`ProviderPaid`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
 | gc.management | 根键 → 对象标识（id 或对象地址）→ actor id → actor 地址 → 新值组 → 旧值组 | `AdminChanged`、`MemberStatusChanged`、`AdminSenderBanChanged`、`GroupChatActivated`、`PostingAllowedChanged`、`ScopeSourceChanged`、`BanSourceChanged`、`BeforePostPluginChanged`、`AfterPostPluginChanged` |
@@ -343,6 +343,7 @@ v1 基线：
 | `RecipientsChanged.recipientIds` / `ratios` | ≤`MAX_RECIPIENTS_PER_ACTION`（8 项） |
 | `RecipientsChanged.prevRecipientIds` / `prevRatios` / `prevRemarks` | 与当次 `recipientIds` 同界，≤`MAX_RECIPIENTS_PER_ACTION` |
 | `GroupActionCreated.verificationKeys` / `verificationDescriptions` | ≤16 项，每项 ≤1024 字节 |
+| `ServiceActionCreated.providerIncentiveRatios` | ≤`MAX_PROVIDER_LAYERS` 项 |
 | `GroupActionJoined.verificationValues` | ≤16 项，每项 ≤1024 字节 |
 | `OriginScoresSubmitted.scores` | ≤`MAX_VERIFICATION_BATCH`（100） |
 | `VerifierApplicationSubmitted.description` | ≤1024 字节 |
@@ -423,6 +424,7 @@ v1 基线：
 | Verification | 申请、描述更新、停止、处罚、取消、质押、退款、原始分、投票 | `VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationStopped`、`VerifierApplicationPunished`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`OriginScoresSubmitted`、`ApplicationVoteRecorded` |
 | Recipients | 设置收款表、服务分账 | `RecipientsChanged`、`RecipientPaid`、`ProviderPaid` |
 | Rewards | Core 提案奖励、Executor 成员/角色结算、服务分发与销毁 | `ProposalRewardMinted`、`MemberRewardMinted`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
+| GroupActionRewardStats | 分批准备已结束轮次的链群行动激励总额与指定 Provider 的归属 | `GroupActionRewardStatsPrepared` |
 
 `LpExecutor` 的清仓必须统一。只要本地加入状态被清除（全额 `withdraw` 或 `exit`），必须同时产出 `LpWithdrawn`（金额事实）与 `LpExited`（生命周期事实），顺序按 §4.4。GroupAction 的 `exit` 同样必须先发全部金额或额度恢复事实，再发 `GroupActionExited`。`removeProviderQuota` 先按输入顺序发已用额度的 `GroupActionWithdrawn` 与 `ProviderQuotaRemoved`，更新本批真实归零成员的行动索引项与关系计数，完成一次汇总退款后，才为本批真正归零的成员按输入顺序发 `GroupActionExited`。
 
@@ -431,6 +433,8 @@ v1 基线：
 `GroupActivated` / `GroupDeactivated` 只携带本次增减的 `stakeAmount`。因果链上的三个聚合量（`activationStakeAmountByActionId`、`totalActivationStakeAmount`、`activationStakeAmountByMemberId`）按增量折叠，不设后置锚点：这是「每群一次写入 + 低频停用/重启」的两点族，不是每轮高频聚合，增量不会因配置变更失配。
 
 `GroupActionCreated` / `ServiceActionCreated` / `LpActionCreated` 只承载初始配置。创建轮由 Core `ProposalCreated.round` 与各 Executor 的持久创建记录共同确定；不存在独立的 action 注册事件。
+
+`GroupActionRewardStatsPrepared` 在本次实际推进后发出，以 `tokenAddress`、`groupId`、`round` 为索引。`providerId` 在轮次之后，标识本次准备的归属身份。`processedActionCount` 是该 Provider 的累计处理数，`totalActionCount` 是该轮链群的候选行动总数。两者相等时，该 Provider 的准备工作完成。
 
 
 ### 7.3 Group-chat

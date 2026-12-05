@@ -327,13 +327,11 @@
       "signature": "InvalidActivationMinGovRatio(uint256)"
     },
     {
-      "declarations": 2,
+      "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupServiceExecutor.sol",
         "action/src/interfaces/ILpExecutor.sol"
       ],
       "interfaces": [
-        "IGroupServiceExecutorErrors",
         "ILpExecutorErrors"
       ],
       "repo": "action",
@@ -425,18 +423,6 @@
       "repo": "action",
       "selector": "0x30a418eb",
       "signature": "InvalidMinGovRatio(uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupServiceExecutor.sol"
-      ],
-      "interfaces": [
-        "IGroupServiceExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0x31486664",
-      "signature": "InvalidProviderIncentiveRatio(uint256)"
     },
     {
       "declarations": 1,
@@ -609,8 +595,32 @@
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
+      "selector": "0xb17f46ff",
+      "signature": "ProviderIncentiveRatioExceeded(uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupServiceExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupServiceExecutorErrors"
+      ],
+      "repo": "action",
       "selector": "0xdd14d516",
       "signature": "ProviderRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupActionExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0x7eb39ba5",
+      "signature": "ProviderTraceDepthExceeded(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -831,6 +841,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupServiceExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupServiceExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0x3b8c85d9",
+      "signature": "TooManyProviderIncentiveRatios(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupRecipients.sol"
       ],
       "interfaces": [
@@ -875,6 +897,18 @@
       "repo": "action",
       "selector": "0x4097cdca",
       "signature": "TooManyVerificationValues(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupServiceExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupServiceExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0x1db99144",
+      "signature": "TotalProviderIncentiveRatioExceeded(uint256,uint256)"
     },
     {
       "declarations": 2,
@@ -3391,16 +3425,16 @@
     }
   ],
   "summary": {
-    "declarations": 297,
+    "declarations": 299,
     "repos": {
-      "action": 107,
+      "action": 109,
       "core": 104,
       "group-chat": 45,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 267,
-    "unique_signatures": 248
+    "signatures": 270,
+    "unique_signatures": 251
   }
 }

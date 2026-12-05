@@ -54,8 +54,9 @@
 | 对象 | 状态迁移 | 目标事件 | 覆盖状态 | 缺口 / 处理 |
 |---|---|---|---|---|
 | ActionRegistry | 注册/绑定 executor | `ActionRegistered` | tokenAddress、actionId、round、executor | 注册先于 `onProposalCreated` 回调 |
-| ActionConfig | GroupAction 初始化 | `GroupActionCreated` | joinToken、activationStake、maxJoinAmountRatio、activationMinGovRatio、verifierStake、verification schema | 初始配置全量；schema ≤16 项且受 targetData 16 KiB 约束 |
-| ActionConfig | Service 初始化 | `ServiceActionCreated` | actionToken、govRatioMultiplier、ratioForPublicVerifier | 初始配置全量 |
+| ActionConfig | GroupAction 初始化 | `GroupActionCreated` | joinToken、activationStake、maxJoinAmountRatio、activationMinGovRatio、verifierStake、verifierPunishmentRatio、providerTraceDepth、verification schema | 初始配置全量。schema ≤16 项且受 creationData 16 KiB 约束 |
+| ActionConfig | Service 初始化 | `ServiceActionCreated` | actionToken、govRatioMultiplier、publicVerifierRatio、providerIncentiveRatios | 初始配置全量。Provider 比例数组最多 `MAX_PROVIDER_LAYERS` 项 |
+| GroupActionRewardStats | 准备链群行动激励总额与指定 Provider 的归属 | `GroupActionRewardStatsPrepared` | 来源社区、链群、轮次、`providerId`、`processedActionCount`、`totalActionCount` | 实际推进时发出。两项计数相等表示该 Provider 准备完成 |
 | ActionConfig | LP 初始化 | `LpActionCreated` | joinToken、govRatioMultiplier、minGovRatio | 初始配置全量 |
 | GroupConfig | 激活 | `GroupActivated` | active、activatedRound、config 5 字段、stake、索引 | 增初始 config；actor=群主（groupId 隐含） |
 | GroupConfig | 停用 | `GroupDeactivated` | active、deactivatedRound、索引 | 可逆：`activateGroup` 会把 `deactivatedRound` 重置为 0，不是终态 |

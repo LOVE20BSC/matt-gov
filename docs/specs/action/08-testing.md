@@ -21,6 +21,7 @@
 | GroupService | 两个金额查询分别汇总来源社区全部 GroupAction 的激活质押与全部验证者申请押金，两类资金都使用服务的 `actionTokenAddress`。`joinedAmountByMemberId` 对同一 MemberNFT 兼任 owner 和验证者及跨多个来源行动的实际质押求和；当前来源加入轮读取最新余额，过去轮次保持轮末快照，键为 `phase - 1`。覆盖全部申请人、零票或落选、停止、逾期未取消、修改说明、成功取消后移除全额（含销毁量）、取消失败保留全额，以及不扣除预计惩罚。 |
 | GroupService | owner、公共验证者、Provider 和合伙人资格完全由来源 GroupAction 的按轮结果与配置形成；参与金额查询不创建服务成员、加入、退出或 Group Chat 资格，也不改变申请、投票、验证和奖励归档。没有独立加入动作的成员仍能按真实角色领取。 |
 | GroupService | 首次有效角色领取才铸造服务提案奖励；来源分母、角色权重、逐项取整和错误优先级符合规格；Provider/合伙人平行 `sourceActionIds[]` 与 `groupIds[]` 必须等长，最多 32 项，超限回 `TooManyRewards(actual, 32)`，任一元素失败整批回滚；合伙人及 Provider 候选分页和批量领取可续跑。 |
+| Provider 激励 | 来源追溯深度与服务比例数组覆盖 0 至 `MAX_PROVIDER_LAYERS` 层，拒绝超过层数上限或合计超过 100% 的配置。按加入期末归属计分，遇到缺失归属、循环、owner 或来源深度不足时由 owner 承接。每层分别取整，同一来源的多层份额合并领取。服务已铸造时按实际有预算的层分账，整轮 Provider 领取对零分母链群只读一次来源总额。 |
 | 群聊集成 | GroupActionChatManager 只接受精确绑定的 GroupAction Executor、`Callback` 模式和已初始化的行动，其他情况统一回 `ActionNotExist`；Provider-only 成员和近期投票者可发言；重复激活回 `AlreadyManaged`；三个 Manager 的 Vote getter 与 Action Manager 的 Submit getter 必须与实际依赖一致。 |
 
 ## 自动检查
@@ -38,6 +39,8 @@
 | 重复创建 | `action/test/LpExecutor.t.sol::testCreateRejectsDuplicateBeforeConfigValidation`、`GroupActionManager.t.sol::testOnProposalCreatedRejectsDuplicateBeforeConfigValidation`、`GroupServiceConstructor.t.sol::testOnProposalCreatedRejectsDuplicateBeforeConfigValidation` |
 | 成员批量上限 | `action/test/MemberRewardBatchLimit.t.sol`：三个 Executor 的超限、鉴权先于尺寸、形状先于尺寸、4 项成功、对齐返回和 gas |
 | 服务批量上限 | `action/test/GroupServiceProviderIncentives.t.sol`：Provider/Recipient 平行数组不等长、32 项成功、33 项回滚、原子回滚与重试 |
+| 多层 Provider 规模验收 | `GroupActionTenThousandMemberships.t.sol` 覆盖 10,000 个独立地址各参与 10 个行动，共 100,000 条参与记录。复用 Provider，混合 1、3 和 `MAX_PROVIDER_LAYERS` 层，核对逐项归属和四类角色实付。`GroupActionProviderIncentives.t.sol` 另用 20 名行动者和 140 个首次写入得分的 Provider 核对大批回滚和逐项重试。 |
+| 按需读取与准备后续领 | `GroupServiceProviderIncentives.t.sol` 覆盖实际铸造后跳过零预算层、取整为零的错误分类、零分母链群只读一次。`GroupServiceClaimGas.t.sol` 覆盖 A、C 已领时准备扫描 A、B 后只支付 B，以及第二个服务提案复用来源统计。千行动用例验证缩小准备批次至 1 后可推进，部分和全部汇总均保持群主报价。 |
 | GroupService 无加入面 | `action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface` |
 | GroupService 来源错误 | `action/test/GroupServiceRecipients.t.sol::testSetRecipientsRejectsUnknownSourceAction` |
 | 参与索引与尺寸 | `action/test/LpParticipationIndexes.t.sol` 与 `action/test/GroupActionParticipationIndexes.t.sol` 覆盖当前与目标轮分页、Provider-only 移除、追加与部分撤回、跨行动关系、历史快照和社区隔离。默认 profile 另运行 `forge build --sizes` |
@@ -45,3 +48,14 @@
 | GroupAction 无成员激励销毁 | `action/test/GroupActionEvents.t.sol::testMemberRewardMintedEvent` 明确断言 `burnAmount = 0`；`GroupActionExecutor.t.sol::testFullRoundSettleMatchesFinalScore` 断言成功结算只增加 `minted` |
 | Group Chat Manager getter | `group-chat/test/TypedManagers.t.sol` 的三个 `VOTE_ADDRESS()` 断言与 Action Manager `SUBMIT_ADDRESS()`；`DeployGroupChat.t.sol::testT193_managerExposesActualVoteAndSubmitBindings` |
 | Group Chat 重复与 Provider-only | `TypedManagers.t.sol::testT110_tokenMainManagerStoresTokenAndCombinesEligibility`、`testT112_groupActionChatManagerStoresParamsAndUsesRecentVotes` 的 `AlreadyManaged` 断言；`testT113E_groupActionChatAllowsProviderOnlyParticipation` |
+
+## 多层 Provider gas 对照
+
+使用 `action` 提交 `f43580c` 的默认 Foundry 配置，对每个来源行动启用 `MAX_PROVIDER_LAYERS` 层追溯。对同一批来源行动，比较配置一层和配置全部层的两个服务提案。每次测量后恢复到领取前的状态。
+
+| 来源行动 | 一层直接领取 | 全部层直接领取 | 一层准备后领取 | 全部层准备后领取 |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 458,606 | 682,158 | 294,929 | 336,833 |
+| 1,000 | 17,488,250 | 37,408,763 | 1,068,394 | 1,608,129 |
+
+千行动用例中，单行动准备测得 307,692 gas，循环中最大准备批次测得 4,560,610 gas。万人场景复用 Provider 链，100 人评分批次的测量只对应其夹具。大量不同 Provider 首次写分时，按估算 gas 缩小验证批次可继续评分。

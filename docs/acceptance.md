@@ -342,11 +342,13 @@
 - 失败场景正确回滚
 
 ### GroupService 结算
-**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、来源 GroupAction 的验证者申请（当前 MemberNFT 持有人按该入口资格申请，没有 GroupService 成员登记）、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。`GroupService.joinTokenAddress` 等于服务绑定的 `actionTokenAddress`，即来源社区代币本身；来源 GroupAction 若使用非同代币参与资产（例如 LP Pair），必须用来源社区 `tokenAddress + sourceActionId` 调用来源 `GroupActionExecutor.joinTokenAddress` 查询。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。覆盖 Provider 激励：创建配置第 4 字段 `providerIncentiveRatio`（128 字节 / 4 字段）、Provider 市场预算 `floor(ownerBudget × p / 1e18)`、逐来源按 Provider 归属得分向下取整分配、`ProviderPaid`、重复领取 `ProviderRewardAlreadyMinted`、零额 `ZeroProviderReward`、`p == 0` 关闭与 `p == 1e18` 边界；覆盖合伙人二次分配和舍入剩余份额留在服务合约。覆盖 100% 二次分配及转账与销毁事件对账。
+**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、来源 GroupAction 的验证者申请（当前 MemberNFT 持有人按该入口资格申请，没有 GroupService 成员登记）、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。`GroupService.joinTokenAddress` 等于服务绑定的 `actionTokenAddress`，即来源社区代币本身。来源 GroupAction 若使用其他参与资产（例如 LP Pair），用来源社区 `tokenAddress + sourceActionId` 调用其 `joinTokenAddress` 查询。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。
+
+Provider 激励覆盖 0 至 `MAX_PROVIDER_LAYERS` 层追溯和比例配置。检查各层预算和逐来源份额分别向下取整，合计比例允许达到 100%。缺层份额回到该来源行动的 owner 分账基数，同一来源的多层份额合并领取并发出一条 `ProviderPaid`。验证实际铸造后按有预算的层分账、重复领取的 `ProviderRewardAlreadyMinted`、零额的 `ZeroProviderReward`、合伙人二次分配及其 100% 边界、服务合约中的取整尾差，以及转账和销毁事件对账。
 
 `totalGroupActionReward == 0` 时本轮没有结算路径：任意角色的领取请求都先回滚 `MemberRewardPoolEmpty`（服务预算为零先于角色权重判定）；分母非零但调用者没有任何角色权重时回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
 
-Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源行动，与领取后分页稳定；批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`，任一元素失败整批原子回滚并支持去重后重试。满轮压测核对各领取状态的实付与收款余额，记录单笔和批量领取的 gas。见 [Action 验收](specs/action/08-testing.md)。
+Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源行动，且领取后分页稳定。批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`。任一元素失败整批回滚，调用方可去重后重试。规模验收覆盖 10,000 人各参与 10 个行动，一层与全部层的领取 gas 对照，以及不同 Provider 大批首次写分后分小批续验。气耗超限时准备批次可缩到 1。A、C 已领时，准备扫过 A、B 后只支付 B。另一个服务提案可复用同一份来源统计。[Action 验收](specs/action/08-testing.md)
 
 **测试方式**：
 - 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、32 项批量、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（来源分页）和 `action/test/GroupServiceRecipients.t.sol`（二次分配）的服务结算场景

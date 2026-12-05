@@ -14,7 +14,7 @@ GroupAction 使用 MemberNFT 身份，`groupId` 是链群主体的 `memberId`，
 
 `GroupActionManager` 负责行动建立、链群的激活与停用、链群配置变更，以及链群集合、质押和描述快照的查询。`onProposalCreated` 写入创建配置和创建轮，供加入、验证与结算读取。
 
-内层创建配置传 `abi.encode(GroupActionCreationParams(...))`。鉴权与重复创建守卫后验证编码，无法解码成该结构时回滚 `InvalidGroupActionCreationData`。参与代币的 `totalSupply()` 调用回滚时报告 `InvalidJoinTokenAddress(joinTokenAddress)`；调用成功但返回值无法按 `uint256` 进行 ABI 解码时，在解码阶段回滚，不承诺统一转为该错误。`maxJoinAmountRatio` 和 `activationMinGovRatio` 最高为 `1e18`，`verifierPunishmentRatio` 必须严格位于 `(0, 1e18)`。`verifierStakeAmount = 0` 表示申请免押金。创建成功时，`GroupActionCreated` 记录完整配置及验证模板。
+Submit 的内层创建数据传 `abi.encode(GroupActionCreationParams(...))`。`providerTraceDepth` 的取值范围是 0 至 `MAX_PROVIDER_LAYERS`，该上限由 GroupAction 和 GroupService 共同使用。直接 Provider 的层索引为 0，之后每层是上一层 Provider 在同一链群的首次归属。深度为 0 时，各层行动激励均按本群总分归属链群 owner。鉴权与重复创建守卫后验证编码，无法解码时回滚 `InvalidGroupActionCreationData`，追溯深度越界时回滚 `ProviderTraceDepthExceeded`。参与代币的 `totalSupply()` 调用回滚时报告 `InvalidJoinTokenAddress(joinTokenAddress)`。调用成功但返回值无法按 `uint256` 解码时，由 ABI 解码回滚。`maxJoinAmountRatio` 和 `activationMinGovRatio` 最高为 `1e18`，`verifierPunishmentRatio` 必须严格位于 `(0, 1e18)`。`verifierStakeAmount = 0` 表示申请免押金。`GroupActionCreated` 记录完整创建配置，包括追溯深度和验证模板。
 
 创建成功时只解码一次。创建出错时单独复验编码，编码有效则原样传出创建失败的原因，包括 Phase 的错误。
 
@@ -105,7 +105,15 @@ GroupAction 使用 MemberNFT 身份，`groupId` 是链群主体的 `memberId`，
 
 `hasVerifierApplicationByRound` 读取社区与验证者维度的历史申请索引：提交时把行动登记进该验证者的按轮有效申请索引；撤回时从撤回轮起移出，并在撤回轮写入撤回集合（该轮仍算有效），下一轮起不再有效。停止接票不改变该索引，因此停止后当轮与后续轮仍返回真，直到撤回。
 
-当轮当选验证者提交评分，NFT 转移后由新持有人续验。整项行动验完之前，`generatedActionReward` 和 `generatedActionRewardByGroupId` 返回零。最后一批完成全行动验证时，总分和 Proposal 激励均为正才登记该行动。行动激励和链群切片查询使用登记时记录的 Proposal 激励。`totalGeneratedActionReward` 返回社区当轮的行动激励总额，`totalGeneratedActionRewardByVerifierId` 返回其中由指定验证者完成验证的行动激励总额，`totalGeneratedActionRewardByProviderId` / `totalGeneratedActionRewardByGroupIdByProviderId` 返回按 Provider 归属的激励总额（Provider 归集见 [Service Executor](06-service-executor.md#provider-激励)）。`actionIdsWithGeneratedActionReward` 按指定社区和轮次分页列出已登记的行动，默认按验证完成的先后顺序排列。达标但没有可分配验证结果的 Proposal 激励继续预留。未达标份额由 Core 的逐项销毁入口处理。
+当轮当选验证者提交评分，NFT 转移后由新持有人续验。整项行动验完之前，`generatedActionReward` 和 `generatedActionRewardByGroupId` 返回零。最后一批完成全行动验证时，总分和 Proposal 激励均为正才登记该行动。行动激励和链群切片查询使用登记时记录的 Proposal 激励。`totalGeneratedActionReward` 返回社区当轮的行动激励总额，`totalGeneratedActionRewardByVerifierId` 返回其中由指定验证者完成验证的行动激励总额。`actionIdsWithGeneratedActionReward` 按指定社区和轮次分页列出已登记的行动，默认按验证完成的先后顺序排列。达标但没有可分配验证结果的 Proposal 激励继续预留。未达标份额由 Core 的逐项销毁入口处理。
+
+合约在评分交易内，以被验证轮加入期结束时的同群首次归属为准，按行动配置归集各层 Provider 得分。遇到缺失归属、重复身份、链群 owner 或超出配置深度时，从该层起归链群 owner。`providerScoreAtLayer` 查询单层得分，直接 Provider 对应索引 `0`。`providerGeneratedActionRewardsByGroupId` 返回该行动配置的深度和指定 Provider 的各层归属激励，数组固定覆盖 `MAX_PROVIDER_LAYERS`，与 `providerGeneratedActionRewardByGroupIdByLayer` 逐项一致。传入 `providerId = groupId` 可查群主。行动尚未产生激励时，各项金额为零。`totalGeneratedActionRewardByGroupId` 只返回指定链群的整轮行动激励总额。`totalProviderGeneratedActionRewardsByGroupId` 返回某 Provider 在链群内的整轮各层归属，`totalProviderGeneratedActionRewardByGroupIdByLayer` 返回其中指定层的金额。`totalGeneratedActionRewardByProviderIdByLayer` 汇总来源社区的单层归属。单层查询的 `layer` 放在最后。`providerIdsWithPositiveScoreByActionIdByGroupId` 提供跨层去重的分页。 [Service Executor](06-service-executor.md#provider-激励)
+
+单行动和整轮均可传入 `layers` 按需读取，分别使用 `providerGeneratedActionRewardsByGroupIdByLayers` 和 `totalProviderGeneratedActionRewardsByGroupIdByLayers`。结果按入参顺序返回，重复层号返回重复结果，空数组返回空结果。达到或超过 `MAX_PROVIDER_LAYERS` 的层号返回零。
+
+常规铸造直接读取来源行动激励。若汇总使领取交易超出单笔 gas 限制，验证期结束后任何人均可调用 `prepareGeneratedGroupActionRewardStats`。校验先读取当前可铸造轮，尚无铸造轮时回滚 `RoundNotStarted`，请求超过当前可铸造轮时回滚 `RoundAfterMintWindow`。调用从指定 Provider 的上次进度开始，在本群当轮完成评分、总分大于零的行动列表内最多扫描 `maxActions` 项。已领取的行动也计入扫描条数，尚未产生行动激励的条目贡献为零。每笔返回 `processedActionCount` 和 `totalActionCount`，分别是该 Provider 的累计处理数和链群候选行动总数。传 `0` 或已完成时只返回进度。推进时合约汇总链群切片和指定 Provider 的各层归属，并发出 `GroupActionRewardStatsPrepared`。链群总额的游标取各 Provider 进度的最大值，汇总结果可供多个服务提案复用。
+
+整轮查询可以使用已汇总前缀并计算剩余行动。外部 Provider 的来源索引更短时，可从其来源索引读取完整结果。客户端可用 `eth_call` 查询进度或模拟推进。需要写入汇总时提交交易。[Core 推举](../core/05-submit.md)
 
 **验证者信任模型（接受的取舍）**：原始分是验证者的自由裁量输入，合约只约束 `0 ≤ originScore ≤ 100`（`ScoreLimitExceeded`）与累计游标，不提供回避、交叉复核、挑战期或罚没；押金只担保「持有当前申请」，撤回时按最近三次当选的失职轮次扣罚后返还。对失信验证者的约束全部落在治理轮（逐轮投票与当选），而单轮当选后不可替换、无接管，本轮行动激励可能被独占或因全 0 得分永久停留未结算（无销毁路径）；链下必须在投票前读取 `OriginScoresSubmitted` 等链上留痕，不能把当轮纠正寄望于合约。
 
@@ -177,7 +185,7 @@ Executor 是单例，全部逻辑落在一个地址上会超过 EIP-170 的 24,5
 | `GroupActionVerify` | `IGroupActionVerify.sol`（`is IVerificationInfo`） | `GroupVerify.sol` | 验证提交与连续游标、扣分写入（满分免写）与位置化已验证推导、`finalScore`/`totalFinalScore` 汇总、验证者申请/停止/撤销（含押金划转、扣罚与退还）与当选查询、验证信息查询、投票回调的票数记账与当选更新、投票名册 |
 | `GroupActionJoin` | `IGroupActionJoin.sol` | `GroupJoin.sol` | `join`、`withdraw`、`exit`、Provider 额度五件、Round 历史读写、参与索引与归属计数维护、成员验证信息值写入、`joinInfo`、`joinedAmountByGroupId` |
 | `GroupActionManager` | `IGroupActionManager.sol` | `GroupManager.sol` | `activateGroup`、`deactivateGroup`、`setGroupConfig`、`groupState`，以及创建回调写入行动配置、验证信息模板与创建轮；链群集合/质押/描述快照查询（`activeGroupIds` 族、`staked` 族、`tokenAddressesByGroupId`、`actionIdsWithActiveGroups`、`descriptionByRound`、`hasActiveGroups`、`maxJoinAmount`——实现即在此；沿用旧 GroupManager 口径（`hasActiveGroups` 判定成员自身作为链群主体在社区是否存在激活行动），按当前加入轮读取行动票占比与 joinToken 当前 `totalSupply`；本 Executor 未创建该行动（无 `joinTokenAddress` 记录）时返回 `0`，不发起 `totalSupply` 外呼）；推举回调当前只校验调用者，无状态写入 |
-| `GroupActionRewards` | 无独立接口文件（函数声明在 `IGroupActionExecutor.sol` 与 `IMemberRewardExecutor.sol`） | 窗口内从 Executor 拆出的奖励模块 | 成员级激励查询与铸造（`memberReward` / `mintMemberReward` / `mintMemberRewards`）、Provider 归属激励聚合（`totalGeneratedActionRewardByProviderId`）与按轮产出行动分页（`actionIdsWithGeneratedActionReward`） |
+| `GroupActionRewards` | 无独立接口文件（函数声明在 `IGroupActionExecutor.sol` 与 `IMemberRewardExecutor.sol`） | 窗口内从 Executor 拆出的奖励模块 | 成员级激励查询与铸造、按层 Provider 激励与来源分页、已结束轮次的链群行动激励汇总、按轮产出行动分页 |
 
 成员级激励铸造独立成库 `GroupActionRewards`：成员结算三件（`mintMemberReward`/`mintMemberRewards`/`memberReward`）声明在基座 `IMemberRewardExecutor`，实现与 Provider 归属聚合同库；Executor 只做转发。该库没有独立接口文件，声明散在主接口与基座接口里。
 
@@ -187,13 +195,24 @@ Executor 是单例，全部逻辑落在一个地址上会超过 EIP-170 的 24,5
 
 **共享状态与共享规则都只留一份，运行时依赖图保持星型**。跨模块共享的状态通过同一个根 Layout 直接读写（创建回调写验证信息模板、验证写分数、分配读分数）。各业务库的 `linkReferences` 不含其他业务库，源级依赖单向指向规则属主。`maxJoinAmount` 由 `GroupActionManager` 实现，`GroupActionJoin` 通过 `internal` 函数内联复用。`memberAmountAt` 由 `GroupActionStorage` 提供，供 `GroupActionVerify` 和 Executor 使用。加入轮换算由 `ActionRoundAxis.joinRoundAtPhase` 定义，激活质押和验证者押金写入历史时用已读取的 Phase。类型专属偏移和阶段守卫见[轴库分层](02-phase-model.md#阶段映射)。`requireMemberOwner` 已按 §5.5 改为各库本地的 `onlyMemberOwner` modifier。属主模块持有的规则不进 `GroupActionStorage`。
 
-**除业务库之外留在 Executor 的只有一类**：**会被其他合约链上调用的接口**——`IGroupActionIndexes` 的查询（Group Chat 链上读 `isGroupMember`；五条 `joined*` 分页查询随业务库走）、行动激励查询（Group Service 读取：行动总额做分母、链群切片做权重、Provider 归属做分账）与基座 `IActionExecutor` 的 Round、参与量查询：这类函数本身很便宜，跨库会让一次读取的固定开销（约 2,600 gas 冷访问）翻倍；只被钱包与前端读取的查询走 `eth_call`、不计 gas，随业务库走。成员级激励铸造已随 `GroupActionRewards` 成库（见上表），不再留在 Executor。
+Executor 直接执行 `isGroupMember`、行动与社区激励总额、单行动链群切片，以及服务逐项调用的单行动单层与选层 Provider 归属查询。各层归属共用 `GroupActionRewards` 的取分规则。整轮汇总、Provider 来源分页和质押历史读取采用下列拆库安排。
 
-「留在 Executor」指**实现**留在 Executor：写成转发库的薄壳没有意义，仍要付跨库开销。
+以 `action` 提交 `f43580c` 和仓库默认编译参数为基准，`GroupActionExecutor` 的运行字节码为 24,491 字节，EIP-170 上限为 24,576 字节。下表记录每次仅将该项实现内联后的对照体积。
+
+| 由业务库读取的链上查询 | 内联后的执行器运行字节码 |
+| --- | ---: |
+| `totalActivationStakeByRound`、`activationStakeByGroupIdByRound`、`totalVerifierStakeByRound`、`totalVerifierStakeByRoundByVerifierId` 一起内联 | 24,888 字节 |
+| `groupIdsWithProviderRewardByProviderId` | 24,804 字节 |
+| `actionIdsWithProviderRewardByGroupIdByProviderId` | 24,828 字节 |
+| `totalGeneratedActionRewardByGroupId` | 24,636 字节 |
+| `totalProviderGeneratedActionRewardByGroupIdByLayer` | 24,860 字节 |
+| `totalProviderGeneratedActionRewardsByGroupIdByLayers` | 25,446 字节 |
+
+归属分账的逐行动读取在执行器内完成。群主整轮单层和多层查询在奖励库内遍历一次来源行动，链群整轮总额使用自己的汇总进度。来源索引与整轮汇总在各自的查询范围内进入业务库，调用成本见 [Action 验收](08-testing.md)。
 
 两条硬规则：库调用不得出现在循环体内——成员批量结算与验证批次的循环必须整体位于同一侧，不得按元素跨库；库只承载逻辑，不声明状态变量。
 
-验证是本协议 gas 占比最高的路径（每轮、每链群、每成员都要处理一次分数），优化优先级高于其余部分：每个成员每轮至多一次新的冷写入（非满分写扣分、满分零写入），批次内其余状态用轮级累加器；跨库跳转只落在冷路径上，一次批量提交的跨库开销相对批量本身可忽略。
+验证气耗随每批成员数、追溯深度和新出现的 Provider 归属记录增长。成员满分时省去扣分槽写入，Provider 正分按层汇总。同一 Provider 在同一来源行动与链群只登记一次。验证者可在 100 人上限内按估算的交易 gas 调整批次大小。
 
 部署脚本按「先部署各库、再链接部署 Executor」执行，库地址与链接关系记入 `script/network/<net>/`；`forge build --sizes` 的 24,576 上限纳入实现门禁。实现对账时按库分别核对 runtime 上限，任一库超限则继续按业务边界细分。
 

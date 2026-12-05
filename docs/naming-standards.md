@@ -167,7 +167,7 @@
 ### 7.4 聚合
 
 - 基数用 `Count`，且必须在末尾：`RoundSpan.messageCount`、`MessagePosted.mentionedSenderCount`。**函数级不设独立计数入口**：集合总数由分页返回的 `totalCount` 承担（§7.5），`limit = 0` 即取基数；同一集合的「分页 + Count」是两条读取路径。
-- 求和汇总用 `total` 前缀，不限于社区级，也可带行动、成员、链群等筛选维度：`totalActionFinalScore`、`totalStake`、`totalGeneratedActionRewardByGroupId`、`totalGeneratedActionRewardByVerifierId`、`totalGeneratedActionRewardByProviderId`。是否使用 `total` 取决于返回值是否为多项数值之和，不取决于是否按行动、成员或链群筛选。
+- 求和汇总用 `total` 前缀，不限于社区级，也可带行动、成员、链群等筛选维度，如 `totalActionFinalScore`、`totalStake`、`totalGeneratedActionRewardByGroupId`、`totalGeneratedActionRewardByVerifierId`、`totalGeneratedActionRewardByProviderIdByLayer`。是否使用 `total` 取决于返回值是否为多项数值之和。
 
 ### 7.5 分页
 
@@ -186,6 +186,8 @@
 
 - **单实体属性读**：`<属性名>(<key>)`，键由入参名给出——`memberName(tokenId)`、`scopeSource(groupId)`、`voteWeight(groupId, voterId)`。
 - **集合筛选**：`<noun>By<Key>`——`proposalIdsByAuthor`、`messagesBySenderId`。
+
+多个键共同定位一条记录时，函数名保留有助于区分查询范围的键。例如 `providerGeneratedActionRewardsByGroupId` 表明归属在一个链群内，来源社区、轮次、行动和 Provider 由参数名给出。`totalGeneratedActionRewardByGroupId` 以 `groupId` 筛选并汇总该链群本轮的行动激励。单层查询的 `ByLayer`、`layer` 和指定多层查询的 `ByLayers`、`layers` 分别放在函数名与参数列表末尾。
 
 单实体属性读与同合约的入参同名时（`groupId(tokenAddress)` 会撞 `voteWeight(uint256 groupId, …)` 的入参），退回 `<noun>By<Key>`（`groupIdByTokenAddress(tokenAddress)`）——键仍由入参名给出，理由同 §3 硬约束 4 的例外。
 
