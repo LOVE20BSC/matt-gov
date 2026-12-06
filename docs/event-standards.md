@@ -81,7 +81,7 @@
    - **E2** 事件字段只能由外部调用返回或调用后状态确定：外部调用 → 其子事件 → 依赖事件；不得预测或重复计算。
    - **E3** 标准回调（ERC-721 / ERC-1155 / ERC-777）：状态写入与回调不可拆分时，业务事件可在回调后 emit；重入产生的事件可交错。若要严格顺序，必须另设重入锁并单独论证。
    - **E4** 无金额终态标记 `*Exited`：同一退出路径的全部金额、退款或 Provider 额度恢复事实之后 emit；带金额的 `*Withdrawn` 不是终态标记，按依赖序发射。
-   - **E5** 服务结算的聚合字段由逐笔分配循环的结果确定：逐笔 `RecipientPaid` / `ProviderPaid` → 聚合 `ServiceRewardsDistributed`（`verifierReward` / `ownerReward` / `ownerRemaining` 依赖逐笔转账结果）。
+   - **E5** 服务结算的聚合字段由逐笔分配循环的结果确定：逐笔 `PartnerPaid` / `ProviderPaid` → 聚合 `ServiceRewardsDistributed`（`verifierReward` / `ownerReward` / `ownerRemaining` 依赖逐笔转账结果）。
    - **E6** 结算类聚合事件排在明细之后：`MemberRewardMinted` 在 burn 与两笔转账完成后、`ServiceRewardsDistributed` 之前 emit，与 E5 构成同一结算尾部的两条相邻汇总。理由：(1) 原子交易内不存在状态不一致——整笔回滚，日志同生同灭；(2) 语义完整性——聚合事件声明的是「已结算」，只有在 burn 与转账完成后才成立，提前发射等于宣布一个当时不成立的事实；(3) 可用性——明细在前、汇总结尾，消费方可单遍累加明细并与汇总对账，无需跨交易缓冲，且 `ServiceRewardsDistributed` 本身依赖二次分配结果必须收尾，两个汇总相邻成段更整齐。
 8. 每个事件的顺序约定（含上述逆序）必须有测试；累计值必须断言 `cumulative == fold`。
 9. 数组型增量字段（如 `GroupActionJoined.verificationValues`）为空数组表示**本次事实没有新值**，不表示清空；折叠时不得用空数组覆盖既有值。只有语义本身是全量快照的字段才允许覆盖折叠。
@@ -126,7 +126,7 @@
 - 声明在共享 interface；
 - 规范列出全部发射者。
 
-共享类不违反「一条事实一个发射者」：每个运行时事实仍只有一个发射者。当前共享类只有两个：`MemberRewardMinted`（GroupActionExecutor、GroupServiceExecutor、LpExecutor；`mintAmount` = 为该成员铸造的总额，service 实收拆分由 `ServiceRewardsDistributed`（owner / 验证者）与逐笔 `RecipientPaid` / `ProviderPaid` 承担）与 `TokenGroupActivated`（TokenMainManager、TokenGovManager）。`GroupActionChatActivated` 只由 GroupActionChatManager 发射，不是共享类。
+共享类不违反「一条事实一个发射者」：每个运行时事实仍只有一个发射者。当前共享类只有两个：`MemberRewardMinted`（GroupActionExecutor、GroupServiceExecutor、LpExecutor；`mintAmount` = 为该成员铸造的总额，service 实收拆分由 `ServiceRewardsDistributed`（owner / 验证者）与逐笔 `PartnerPaid` / `ProviderPaid` 承担）与 `TokenGroupActivated`（TokenMainManager、TokenGovManager）。`GroupActionChatActivated` 只由 GroupActionChatManager 发射，不是共享类。
 
 共享类使用**未限定**的 `tokenAddress` / `actionId`：它们指发射者所属域的对象——`GroupServiceExecutor` 发射时是 service 代币与 service 行动，其余发射者是行动代币与行动 id。消费方必须先按发射者确定域，不得跨域混用；这也是共享类不能按 §6.2 拆成 `serviceTokenAddress` 的原因（拆了就变成两个事件类）。
 
@@ -234,8 +234,8 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | action.participation | 根键 → actionId → memberId → round → groupId → providerId → 数值/布尔 → 文本数组 | `GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited`、`LpJoined`、`LpWithdrawn`、`LpExited`、`MemberRewardMinted` |
 | action.quota | 根键 → actionId → groupId → providerId → memberId → 数值 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
 | action.verification | 根键 → actionId → 主体 id（`memberId`/`groupId`/`voterId`/`verifierId`）→ round → `applicationId`/`verifierId` → 次级 id（被投的验证者、上一申请或准备归属的 `providerId`）→ 数值/布尔 → 文本/数组 | `OriginScoresSubmitted`、`VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationPunished`、`VerifierApplicationStopped`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`ApplicationVoteRecorded`、`GroupActionRewardStatsPrepared` |
-| action.recipients | 根键 → sourceActionId → round → groupId → 新表 → 旧表 | `RecipientsChanged` |
-| action.service | 根键 → serviceActionId → round → 对象链（groupId 或 actionTokenAddress）→ 源链/角色 → 数值 | `RecipientPaid`、`ProviderPaid`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
+| action.partners | 根键 → sourceActionId → round → groupId → 新表 → 旧表 | `PartnersChanged` |
+| action.service | 根键 → serviceActionId → round → 对象链（groupId 或 actionTokenAddress）→ 源链/角色 → 数值 | `PartnerPaid`、`ProviderPaid`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
 | gc.management | 根键 → 对象标识（id 或对象地址）→ actor id → actor 地址 → 新值组 → 旧值组 | `AdminChanged`、`MemberStatusChanged`、`AdminSenderBanChanged`、`GroupChatActivated`、`PostingAllowedChanged`、`ScopeSourceChanged`、`BanSourceChanged`、`BeforePostPluginChanged`、`AfterPostPluginChanged` |
 | gc.ban-vote | 根键 → targetSenderId → voterId → 布尔 → 数值 | `SenderBanVoteCast`、`SenderBanVoteCleared`、`GovSenderBanChanged` |
 | gc.message | 根键 → messageId → senderId → sender → round → 引用 messageId → 数值/布尔 → content | `MessagePosted`、`SenderMentioned` |
@@ -283,7 +283,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - `string` / `bytes` / 动态数组绝不 indexed；禁止 anonymous event。
 - actor 与主对象 id 应当 indexed；同组事件必须在迁移中对齐（`VerifierApplicationStopped`、`StakesMerged`）。
 - `gc.management` 族的 actor 在只剩一个槽时按「对象标识形态」择一：对象标识是 **id** 时第三个槽给 actor **地址**（`AdminChanged`、`MemberStatusChanged`、`AdminSenderBanChanged`）；对象标识是**地址**时第三个槽给 actor **id**（`ScopeSourceChanged`、`BanSourceChanged`、`BeforePostPluginChanged`、`AfterPostPluginChanged`）；对象只有根键时 id 与地址都 indexed（`PostingAllowedChanged`、`GroupChatActivated`；后者的 `ownerId` 是 actor id 且恒等于 `groupId`）。这样每个事件至少提供一个对象键和一个 actor 的可过滤形式——钱包按地址订阅、协议按 id 对账各取所需。
-- **已登记的三槽取舍**：`ApplicationVoteRecorded` 的三个槽被 `tokenAddress` / `actionId` / `applicationId` 占满，`voterId` 与 `verifierId` 降为 payload；它不与同族前 6 条「actor indexed」对齐，是槽位优先级的结果，不是漂移。`RecipientsChanged` / `RecipientPaid` 的三个槽被 `sourceTokenAddress` / `sourceActionId` / `groupId` 占满，`recipientIds`（动态数组，禁止 indexed）与 `recipientId` 不能作为 topic；按收款人检索必须从 payload 建链下索引，不改为可过滤而牺牲对象键。
+- **已登记的三槽取舍**：`ApplicationVoteRecorded` 的三个槽被 `tokenAddress` / `actionId` / `applicationId` 占满，`voterId` 与 `verifierId` 降为 payload；它不与同族前 6 条「actor indexed」对齐，是槽位优先级的结果，不是漂移。`PartnersChanged` / `PartnerPaid` 的三个槽被 `sourceTokenAddress` / `sourceActionId` / `groupId` 占满，`partnerIds`（动态数组，禁止 indexed）与 `partnerId` 不能作为 topic；按收款人检索必须从 payload 建链下索引，不改为可过滤而牺牲对象键。
 - **`core.stake` 的 `caller` / `memberOwner` 不占 indexed 槽**：`LiquidityStaked` / `BoostStaked` 的三个槽已被 `tokenAddress`（根键）/ `round`（轮次键）/ `memberId`（主对象 id）占满，按上面的优先级 `caller` 与 `memberOwner` 落 payload。它们的用途是**在事件流内自包含地还原调用链**（回填 `memberId` 与 `tx.from` 之间缺失的那一层），属于「拿到这条日志后现看」而非「按地址订阅」，与钱包按 actor 地址过滤的需求不同——后者已有 core 的 `memberId` 可先定位到人。同族的 `StakesMerged` 把 `round` 降为 payload 换得 `sourceMemberId` / `targetMemberId` 两个槽，是因为它的两个成员 id 都是主对象；两条规则一致：**主对象键优先于轮次键，轮次键优先于 actor 地址**。
 
 ### 6.4 角色词表
@@ -291,7 +291,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 角色词表是封闭的：同一角色在全协议只用一种写法。
 
 - `<role>` 表示地址，`<role>Id` 表示协议 id；同一角色同时出现地址与 id 时必须成对，且 **id 在地址之前**（`operatorId` → `operator`、`ownerId` → `owner`、`senderId` → `sender`）。
-- 固定取值包括：`tokenAddress`、`sender` / `senderId`、`owner` / `ownerId`、`operator` / `operatorId`、`admin` / `adminId`、`memberId`、`voterId`、`submitterId`、`recipientId`、`providerId`、`verifierId`、`launcherMemberId`、`authorId`、`targetSenderId`、`mentionedSenderId`、`sourceMemberId` / `targetMemberId`。
+- 固定取值包括：`tokenAddress`、`sender` / `senderId`、`owner` / `ownerId`、`operator` / `operatorId`、`admin` / `adminId`、`memberId`、`voterId`、`submitterId`、`partnerId`、`providerId`、`verifierId`、`launcherMemberId`、`authorId`、`targetSenderId`、`mentionedSenderId`、`sourceMemberId` / `targetMemberId`。
 - 角色 id 的旧值加 `prev` 前缀；成员 id 一律写 `memberId`，不得写成 `id`（`MemberMinted` 已统一）。
 - 对象 id 一律写 `<object>Id`：`actionId`、`proposalId`、`applicationId`、`previousApplicationId`、`messageId`、`quotedMessageId`、`groupId`、`serviceActionId` / `sourceActionId`。对象 id 不登记为角色。
 - 对象地址与 actor 地址分列：`executor`、`distributor`、`recipient`、`target`、`joinTokenAddress`、`actionTokenAddress`、`sourceAddress`、`pluginAddress`、`to` / `from` 是对象或对手方地址，不占 actor 槽位。
@@ -339,9 +339,9 @@ v1 基线：
 | `ProposalCreated.creationData` | ≤16 KiB |
 | `GroupConfigChanged.description` | 现有 1024 字节 |
 | `GroupActivated.description` | 现有 1024 字节 |
-| `RecipientsChanged.remarks` | 每条 ≤256 字节，条数 ≤`MAX_RECIPIENTS_PER_ACTION` |
-| `RecipientsChanged.recipientIds` / `ratios` | ≤`MAX_RECIPIENTS_PER_ACTION`（8 项） |
-| `RecipientsChanged.prevRecipientIds` / `prevRatios` / `prevRemarks` | 与当次 `recipientIds` 同界，≤`MAX_RECIPIENTS_PER_ACTION` |
+| `PartnersChanged.remarks` | 每条 ≤256 字节，条数 ≤`MAX_PARTNERS_PER_ACTION` |
+| `PartnersChanged.partnerIds` / `ratios` | ≤`MAX_PARTNERS_PER_ACTION`（8 项） |
+| `PartnersChanged.prevPartnerIds` / `prevRatios` / `prevRemarks` | 与当次 `partnerIds` 同界，≤`MAX_PARTNERS_PER_ACTION` |
 | `GroupActionCreated.verificationKeys` / `verificationDescriptions` | ≤16 项，每项 ≤1024 字节 |
 | `ServiceActionCreated.providerIncentiveRatios` | ≤`MAX_PROVIDER_LAYERS` 项 |
 | `GroupActionJoined.verificationValues` | ≤16 项，每项 ≤1024 字节 |
@@ -422,7 +422,7 @@ v1 基线：
 | Participation | LP / GroupAction 的加入、提取与退出 | `LpJoined`、`LpWithdrawn`、`LpExited`、`GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited` |
 | ProviderQuota | 配额增加、移除、退出恢复 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
 | Verification | 申请、描述更新、停止、处罚、取消、质押、退款、原始分、投票 | `VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationStopped`、`VerifierApplicationPunished`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`OriginScoresSubmitted`、`ApplicationVoteRecorded` |
-| Recipients | 设置收款表、服务分账 | `RecipientsChanged`、`RecipientPaid`、`ProviderPaid` |
+| Partners | 设置合伙人分账、服务分账 | `PartnersChanged`、`PartnerPaid`、`ProviderPaid` |
 | Rewards | Core 提案奖励、Executor 成员/角色结算、服务分发与销毁 | `ProposalRewardMinted`、`MemberRewardMinted`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
 | GroupActionRewardStats | 分批准备已结束轮次的链群行动激励总额与指定 Provider 的归属 | `GroupActionRewardStatsPrepared` |
 
@@ -490,7 +490,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
    - E2：mock 返回值与预计算不同，事件报告实际返回值；
    - E3：接收方在 `onERC721Received` 中重入 `mint`，外层 `MemberMinted` 仍正确；
    - E4：LP 为 `LpWithdrawn` → `LpExited`。GroupAction 覆盖仅自有和混合来源的自有退款回调视图，Provider-only 不触发退款回调。每个 Provider 来源只更新自身余额并发 `ProviderQuotaRestored`，全部恢复后再统一更新当前行动索引项与关系计数，最后发 `GroupActionExited`。普通自有 `withdraw` 每笔发一条金额事件，归零时再发退出事件。`removeProviderQuota` 覆盖逐成员额度事件、一次汇总退款、退款后的真实归零退出事件及失败整笔回滚。部分撤回不产生 `*Exited`，测试断言事件 emitter 为对应 Executor。
-10. 边界成功值必须有测试（恰好等于上限时成功，上限 +1 时失败）：16 个 verification key/value、1024 字节 title/details/description、16 KiB 创建数据、8 个 recipient、256 字节 remark、96/32 字节 name/symbol。
+10. 边界成功值必须有测试（恰好等于上限时成功，上限 +1 时失败）：16 个 verification key/value、1024 字节 title/details/description、16 KiB 创建数据、8 个 partner、256 字节 remark、96/32 字节 name/symbol。
 11. §6.11 的声明侧「一参数一行」与发射侧 kv 形式、「一 KV 一行」由各仓 `script/events/check-events.py` 扫描 `src/`、`test/`、`script/` 守护（`log_*` 豁免、零字段事件 `event E();` / `emit E()`）；键名与顺序由同一脚本对照 `out/` 的 ABI 校验（同名事件按声明集合匹配，允许一个名字对应多份声明）。
 
 ---
@@ -522,7 +522,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
 - 领域覆盖矩阵与派生缓存：`.scratch/events-spec/02-coverage-matrix.md`
 - 接口（精确签名）：
   - `core/src/interfaces/ILOVE20Token.sol`、`ILaunch.sol`、`IMemberNFT.sol`、`IMint.sol`、`IPhase.sol`、`IStake.sol`、`ISubmit.sol`、`IVote.sol`
-  - `action/src/interfaces/IActionExecutor.sol`、`IGroupActionExecutor.sol`、`IGroupActionManager.sol`、`IGroupActionJoin.sol`、`IGroupActionVerify.sol`、`IGroupRecipients.sol`、`IGroupServiceExecutor.sol`、`ILpExecutor.sol`
+  - `action/src/interfaces/IActionExecutor.sol`、`IGroupActionExecutor.sol`、`IGroupActionManager.sol`、`IGroupActionJoin.sol`、`IGroupActionVerify.sol`、`IGroupPartners.sol`、`IGroupServiceExecutor.sol`、`ILpExecutor.sol`
   - `group-chat/src/interfaces/IGroupChat.sol`、`IGroupAdmin.sol`、`IGroupMember.sol`、`IGroupChatBanList.sol`、`sources/ban/IGovVotedBanSource.sol`、`managers/IManagerBase.sol`、`managers/ITokenScopeManagerBase.sol`、`managers/IGroupActionChatManager.sol`
   - `periphery/src/interfaces/ILOVE20Hub.sol`（建仓后生效）
 - 错误规范：`matt-gov/docs/error-standards.md`（事件与错误的分工：revert 用错误，成功/捕获型失败用事件）

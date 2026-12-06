@@ -38,11 +38,11 @@
 | --- | --- |
 | 重复创建 | `action/test/LpExecutor.t.sol::testCreateRejectsDuplicateBeforeConfigValidation`、`GroupActionManager.t.sol::testOnProposalCreatedRejectsDuplicateBeforeConfigValidation`、`GroupServiceConstructor.t.sol::testOnProposalCreatedRejectsDuplicateBeforeConfigValidation` |
 | 成员批量上限 | `action/test/MemberRewardBatchLimit.t.sol`：三个 Executor 的超限、鉴权先于尺寸、形状先于尺寸、4 项成功、对齐返回和 gas |
-| 服务批量上限 | `action/test/GroupServiceProviderIncentives.t.sol`：Provider/Recipient 平行数组不等长、32 项成功、33 项回滚、原子回滚与重试 |
+| 服务批量上限 | `action/test/GroupServiceProviderIncentives.t.sol`：Provider/Partner 平行数组不等长、32 项成功、33 项回滚、原子回滚与重试 |
 | 多层 Provider 规模验收 | `GroupActionTenThousandMemberships.t.sol` 覆盖 10,000 个独立地址各参与 10 个行动，共 100,000 条参与记录。复用 Provider，混合 1、3 和 `MAX_PROVIDER_LAYERS` 层，核对逐项归属和四类角色实付。`GroupActionProviderIncentives.t.sol` 另用 20 名行动者和 140 个首次写入得分的 Provider 核对大批回滚和逐项重试。 |
 | 按需读取与准备后续领 | `GroupServiceProviderIncentives.t.sol` 覆盖实际铸造后跳过零预算层、取整为零的错误分类、零分母链群只读一次。`GroupServiceClaimGas.t.sol` 覆盖 A、C 已领时准备扫描 A、B 后只支付 B，以及第二个服务提案复用来源统计。千行动用例验证缩小准备批次至 1 后可推进，部分和全部汇总均保持群主报价。 |
 | GroupService 无加入面 | `action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface` |
-| GroupService 来源错误 | `action/test/GroupServiceRecipients.t.sol::testSetRecipientsRejectsUnknownSourceAction` |
+| GroupService 来源错误 | `action/test/GroupServicePartners.t.sol::testSetPartnersRejectsUnknownSourceAction` |
 | 参与索引与尺寸 | `action/test/LpParticipationIndexes.t.sol` 与 `action/test/GroupActionParticipationIndexes.t.sol` 覆盖当前与目标轮分页、Provider-only 移除、追加与部分撤回、跨行动关系、历史快照和社区隔离。默认 profile 另运行 `forge build --sizes` |
 | 退款视图与额度事件 | `action/test/GroupActionParticipationIndexes.t.sol` 覆盖自有退款视图、混合来源退出、逐 Provider 恢复与索引清理时机、额度批次的汇总退款与退出顺序、退款失败回滚 |
 | GroupAction 无成员激励销毁 | `action/test/GroupActionEvents.t.sol::testMemberRewardMintedEvent` 明确断言 `burnAmount = 0`；`GroupActionExecutor.t.sol::testFullRoundSettleMatchesFinalScore` 断言成功结算只增加 `minted` |

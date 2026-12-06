@@ -4,6 +4,15 @@
 
 > 本文记录迁移当时的新旧对照。标识符回写口径（2026-11-01 定）：「旧 → 新」对照列和记录迁移当时状态的叙述保留旧名，不逐一回写；描述当前 ABI 或当前行为的句子随改名回写（如「轮次轴分层」段里守卫所覆盖的入口名）。当前 ABI 与命名以 `action/src/interfaces/`、[`docs/specs/action/`](action/) 与 [`naming-standards.md`](../naming-standards.md)（§14 进度）为准。
 
+## 服务合伙人改名（2026-12-06）
+
+`recipient` 在本仓同时承载两种语义，本次把「链群 owner 服务份额的分账对象」统一为 `partner`。**该角色涉及的 selector、事件 topic0 与错误 selector 全部变化，旧 ABI 不可复用**：
+
+- **词义冲突**：`core` 的 `Mint.mintProposalReward(..., address recipient)` 用 `recipient` 表示「铸造或转账的收款地址」，`periphery` 的 `ZeroRecipientAddress()` 同理，都是流向语义；本仓的 `recipientId` 是群主在服务分账里指定的一方，是角色语义。同一路径两个意思，与 `naming-standards.md` §十「接收人」条目直接冲突。中文文档一直写「合伙人」，库内部也已经是 `partnershipBudget` / `_actionPartnershipBudget`，ABI 与两者都不一致。
+- **改名范围**：接口 `IGroupRecipients` / `IGroupRecipientsEvents` / `IGroupRecipientsErrors` → `IGroupPartners*`；库 `GroupServiceRecipients` → `GroupServicePartners`，结构体 `RecipientTable` → `PartnerTable`；事件 `RecipientsChanged` → `PartnersChanged`、`RecipientPaid` → `PartnerPaid`；常量 `MAX_RECIPIENTS_PER_ACTION` → `MAX_PARTNERS_PER_ACTION`、`MAX_RECIPIENT_ACTIONS_PER_TOKEN_GROUP` → `MAX_PARTNER_ACTIONS_PER_TOKEN_GROUP`；错误 `TooManyPartners`、`PartnerActionsLimitExceeded`、`PartnerArrayLengthMismatch`、`PartnerIsGroupId`、`ZeroPartnerRatio`、`PartnerRewardAlreadyMinted`、`ZeroPartnerReward`；入口 `setPartners`、`partners`、`partnerRatio`、`partnerReward`、`mintPartnerReward`、`mintPartnerRewards`、`mintPartnerRewardBySourceActionIdByGroupId`、`groupIdsByPartnerId`、`actionIdsByGroupIdByPartnerId`、`groupIdsWithPartnerRewardByPartnerId`、`actionIdsWithPartnerRewardByGroupIdByPartnerId`；存储字段 `partnerIdsHistory`、`partnerGroupIdsByPartnerId`、`partnerActionIdsByGroupIdByPartnerId`；事件族 `action.recipients` → `action.partners`。
+- **同步**：`script/deploy/11_deploy.sh`（库名）、`21_check.sh`、`31_verify.sh`（库名、源文件路径与环境变量 `GROUP_SERVICE_PARTNERS_LIBRARY_ADDRESS`）、`script/network/anvil31337_dev/addresses.action.params`、`script/events/{events-baseline,event-families}.txt` 与 `check-events.py` 的 `FAMILIES` 表、`matt-gov/registry/errors.{md,json}`（由 `script/check_errors.py` 重新生成）、[06](action/06-service-executor.md)、[00](action/00-executor-interface.md)、[03](action/03-participation.md)、[05](action/05-group-action-executor.md)、[07](action/07-minting.md)、[08](action/08-testing.md)、[event-standards](../event-standards.md) 的族表与槽位表、[error-standards](../error-standards.md)、[acceptance](../acceptance.md)、`docs/GLOSSARY.md`（锚点 `#recipient` → `#partner`）、`action/README.md`、`action/docs/GROUP_SERVICE.md`。
+- **验收影响**：链下按旧 selector 调用领取入口、按 `RecipientsChanged` 的 topic0 订阅、或按 `action.recipients` 族建索引都会落空；`interface-dev` / `interface-test` 需重导 ABI 并同步术语。
+
 ## 群生命周期轮次轴与验证者比例边界（2026-11-10）
 
 本轮把群生命周期的轮次轴统一到投票轮，并收紧服务 Proposal 的验证者比例；**事件字段语义与若干 revert 口径变化，链下解码与错误表须同步**：

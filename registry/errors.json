@@ -147,10 +147,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
+        "action/src/interfaces/IGroupPartners.sol"
       ],
       "interfaces": [
-        "IGroupRecipientsErrors"
+        "IGroupPartnersErrors"
       ],
       "repo": "action",
       "selector": "0x81281d08",
@@ -159,10 +159,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
+        "action/src/interfaces/IGroupPartners.sol"
       ],
       "interfaces": [
-        "IGroupRecipientsErrors"
+        "IGroupPartnersErrors"
       ],
       "repo": "action",
       "selector": "0x1a494813",
@@ -589,6 +589,54 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupPartners.sol"
+      ],
+      "interfaces": [
+        "IGroupPartnersErrors"
+      ],
+      "repo": "action",
+      "selector": "0x0b355a83",
+      "signature": "PartnerActionsLimitExceeded(address,uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupPartners.sol"
+      ],
+      "interfaces": [
+        "IGroupPartnersErrors"
+      ],
+      "repo": "action",
+      "selector": "0xe12cb040",
+      "signature": "PartnerArrayLengthMismatch(uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupPartners.sol"
+      ],
+      "interfaces": [
+        "IGroupPartnersErrors"
+      ],
+      "repo": "action",
+      "selector": "0xd9060356",
+      "signature": "PartnerIsGroupId(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupServiceExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupServiceExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0x2568cbf6",
+      "signature": "PartnerRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
@@ -673,58 +721,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
+        "action/src/interfaces/IGroupPartners.sol"
       ],
       "interfaces": [
-        "IGroupRecipientsErrors"
-      ],
-      "repo": "action",
-      "selector": "0x9fd60e16",
-      "signature": "RecipientActionsLimitExceeded(address,uint256,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
-      ],
-      "interfaces": [
-        "IGroupRecipientsErrors"
-      ],
-      "repo": "action",
-      "selector": "0xaae80407",
-      "signature": "RecipientArrayLengthMismatch(uint256,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
-      ],
-      "interfaces": [
-        "IGroupRecipientsErrors"
-      ],
-      "repo": "action",
-      "selector": "0x6f819480",
-      "signature": "RecipientIsGroupId(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupServiceExecutor.sol"
-      ],
-      "interfaces": [
-        "IGroupServiceExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0x0b8ddaf5",
-      "signature": "RecipientRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
-      ],
-      "interfaces": [
-        "IGroupRecipientsErrors"
+        "IGroupPartnersErrors"
       ],
       "repo": "action",
       "selector": "0x56fa372b",
@@ -841,6 +841,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupPartners.sol"
+      ],
+      "interfaces": [
+        "IGroupPartnersErrors"
+      ],
+      "repo": "action",
+      "selector": "0x7965cd6f",
+      "signature": "TooManyPartners(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
@@ -849,18 +861,6 @@
       "repo": "action",
       "selector": "0x3b8c85d9",
       "signature": "TooManyProviderIncentiveRatios(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
-      ],
-      "interfaces": [
-        "IGroupRecipientsErrors"
-      ],
-      "repo": "action",
-      "selector": "0x3971ddf8",
-      "signature": "TooManyRecipients(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -927,10 +927,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
+        "action/src/interfaces/IGroupPartners.sol"
       ],
       "interfaces": [
-        "IGroupRecipientsErrors"
+        "IGroupPartnersErrors"
       ],
       "repo": "action",
       "selector": "0x6ea46b42",
@@ -1137,6 +1137,30 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupPartners.sol"
+      ],
+      "interfaces": [
+        "IGroupPartnersErrors"
+      ],
+      "repo": "action",
+      "selector": "0x233b5924",
+      "signature": "ZeroPartnerRatio(uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupServiceExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupServiceExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0x7b35b55e",
+      "signature": "ZeroPartnerReward(uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
@@ -1157,30 +1181,6 @@
       "repo": "action",
       "selector": "0xb88ef067",
       "signature": "ZeroQuotaAmount(uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupRecipients.sol"
-      ],
-      "interfaces": [
-        "IGroupRecipientsErrors"
-      ],
-      "repo": "action",
-      "selector": "0x4a3b43a3",
-      "signature": "ZeroRecipientRatio(uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupServiceExecutor.sol"
-      ],
-      "interfaces": [
-        "IGroupServiceExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0x5dbe632a",
-      "signature": "ZeroRecipientReward(uint256,uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -3311,7 +3311,7 @@
     },
     {
       "declarations": [
-        "action:IGroupRecipientsErrors",
+        "action:IGroupPartnersErrors",
         "group-chat:IGroupAdminErrors,IGroupChatBanListErrors,IGroupChatErrors,IGroupMemberErrors"
       ],
       "signature": "DuplicateMemberId(uint256)"

@@ -128,7 +128,7 @@
 
 | 位置 | 形式 | 例 |
 | --- | --- | --- |
-| 写 | 宾语复数 | `addAdmins`、`mintGovRewards`、`setRecipients` |
+| 写 | 宾语复数 | `addAdmins`、`mintGovRewards`、`setPartners` |
 | 读（按 id 数组） | `By<Key>Ids` | `proposalInfosByProposalIds`、`voteAmountsByVerifierIds` |
 | 判断 | `Batch` 后缀 | `isMemberIdBatch`、`isSenderIdBannedBatch` |
 
@@ -246,9 +246,9 @@
 
 `State` 与 `Record` 的分界是**写入后会不会变**：`RoundState` 的游标随每条消息推进，`AdminState` 的集合随增删变化，都叫 `State`；`MessageRecord` 的 content / round / blockNumber / timestamp 是发言时的快照，之后永不改写，叫 `Record`。把不可变记录叫 `State` 会让读者以为存在状态迁移。
 
-**规格冻结名优先**：被 `docs/specs/` 或 `dev-standards.md` 明文冻结的类型名不按本表改名——`ChatInfo` / `Message` / `RoundSpan`（`specs/group-chat/00-overview.md` 逐字段保留）、`MemberStake` / `TotalStake`（`dev-standards.md` §5.2 成对登记）。本表约束的是**新增**类型，以及未被冻结的存量。`group-chat` 已清完（`ChatConfig` 按本表登记为配置记录、`StoredMessage` → `MessageRecord`）。`core` / `action` 的 `ManagedAction`、`ProposalHead` / `ProposalBody`、`VerifierApplication`、`RecipientTable`、`VoteRecord`、`OriginSubmission`、`RoundActions` 判为可接受：它们是存储态但与该合约的 ABI 记录不同名、不存在歧义，加 `State` 只是噪音，属独立批次。
+**规格冻结名优先**：被 `docs/specs/` 或 `dev-standards.md` 明文冻结的类型名不按本表改名——`ChatInfo` / `Message` / `RoundSpan`（`specs/group-chat/00-overview.md` 逐字段保留）、`MemberStake` / `TotalStake`（`dev-standards.md` §5.2 成对登记）。本表约束的是**新增**类型，以及未被冻结的存量。`group-chat` 已清完（`ChatConfig` 按本表登记为配置记录、`StoredMessage` → `MessageRecord`）。`core` / `action` 的 `ManagedAction`、`ProposalHead` / `ProposalBody`、`VerifierApplication`、`PartnerTable`、`VoteRecord`、`OriginSubmission`、`RoundActions` 判为可接受：它们是存储态但与该合约的 ABI 记录不同名、不存在歧义，加 `State` 只是噪音，属独立批次。
 
-禁止 `Data`/`Args` 后缀：`stakeData` → `memberStake`，`totalStakeData` → `totalStake`，`RecipientPaidArgs` → `RecipientPaidParams`。
+禁止 `Data`/`Args` 后缀：`stakeData` → `memberStake`，`totalStakeData` → `totalStake`，`PartnerPaidArgs` → `PartnerPaidParams`。
 
 ## 九、量纲
 
@@ -280,9 +280,10 @@
 | 提案（未绑定） | `proposalId` | `actionId` |
 | 发言者 | `senderId`（仅群聊域） | 群聊域外的 `senderId` |
 | 操作者 | `operatorId` | `caller`、`msgSender` |
-| 接收人 | `recipientId` | `to`、`receiver` |
+| 接收人（铸造/转账的收款地址） | `recipientId` / `recipient` | `to`、`receiver` |
+| 合伙人（链群 owner 的服务分账对象） | `partnerId` | `recipientId` |
 | 验证人 | `verifierId` | `validator` |
-| 提供者 | `providerId` | `sponsor` |
+| 代币提供者（把参与代币存入行动并划给指定成员使用的身份；首次归属由此建立） | `providerId` | — |
 
 `address` 类型的**实体**参数/字段必须带 `Address` 后缀（`tokenAddress`、`pairAddress`）；角色与流向地址保留角色名（`recipient`、`distributor`、`owner`、`from`、`to`）。`address token`、`uint256 member` 一律不合格；`uint256` 身份必须带 `Id` 后缀。
 
@@ -361,6 +362,8 @@
 - **守卫统一 `_check*`（2026-11-01）**：三仓 `src/` 的 35 个 `internal`/`private` 守卫统一为 `_check<宾语>`（core 13 / action 7 / group-chat 15），92 个调用点（127 次出现含 35 处定义）。归因：20 个由 `_require*` 改名（core 7 / action 3 / group-chat 10）、11 个由 `_validate*` 并入（core `_checkName` / `_checkProposalBody`；action `_checkGroupConfig` / `_checkActivationMinGovRatio` / `_checkGroupConstraints` / `_checkRecipients`；group-chat `_checkAdminIdList` / `_checkMentionedSenderIds` / `_checkPluginAddress` / `_checkQuotedMessageId` / `_checkSourceAddress`）、4 个自始即 `_check*` 未动（`_checkValidTokenSymbol`、`_checkDistributorMode`、`_checkPromisedWaitingPhases`、`_checkSlippage`）；`src/` 已无 `_validate*`——部署脚本（`script/deploy/` 的 `_validateConfig` / `_validateDeployment` 等）不在本条款范围内，`dev-standards` §6 另有规定。同批的宾语收口：`_checkProposalExists` → `_checkExistingProposal`（存在性统一 `Existing`）、`_checkSenderIdTarget` 与 `_checkTarget` → `_checkTargetSenderId`（同一零值校验只留一个名字，宾语取错误载荷的 `targetSenderId`，不按各自入参分叉）、`_ownerOrRevertGroupNotExist` → `_groupOwnerOrRevert`（与 `GroupAdmin` 同名同义，函数名不再嵌错误名）。判据是逐字读：`require + 名词` 读作「需要该对象」（`_requireSlippage` = 需要滑点），与「校验该对象合法」错位；`check + 宾语` 才是及物的「检查」。§4.1 把新增的守卫条款改写为**两族**——守卫 `_check<宾语>`（`view`/`pure`、不满足即 revert、存在意义是拦截）与取值型 `_xxxOrRevert`（存在意义是取值，revert 只是取不到的分支，`group-chat` 4 个函数名 / 5 处定义（`_groupOwnerOrRevert` 在 `GroupAdmin` 与 `GroupChat` 各一份）/ 16 个调用点保留后缀），并写明「守卫通过后返回判定过程中已经算出的值」与宾语用词；§4.2 澄清 `check*` 的禁用只针对返回 bool 的公开判断；§十五 补一条取值型不入 `_check*`。另两处仅 ABI 元数据（selector 不变）：`ISubmit.submitNewProposal` 入参 `body` → `proposalBody`、`ExecutorBase.onProposalSubmitted` 按 `IProposalTarget` 补四个参数名。全部改动都是 `internal`/`private`，ABI 面不变。同批给 `check_naming.py` 补 **N24**（`_(require|validate)[A-Z]` 即报），把这条从人工核对改为门禁——检查器只收各仓 `src/`，`script/deploy/` 的 `_validateConfig` / `_validateDeployment` 与 `test/` 的 `_requireInitRevert` 等辅助天然在外，无需白名单。
 - **私有分页辅助去 `Page`（2026-11-01）**：按 §7.5「分页不进名字」收口五处——`GroupActionJoin._pageProviderIds` → `_providerIds`、`GroupActionVerify._pageMembers` → `_memberIds`、`GovVotedBanSource._votersPage` → `_voters`、`GroupChat._uint256Page` → `_uint256Values`、`GroupChat._messagesPage` → `_messages`；全部 `internal`/`private`，ABI 不变。
 - **守卫宾语与重复守卫收口（2026-11-01 二批）**：`GroupActionVerify._checkApplicationWindow` → `_checkApplicationSubmission`（`private view`，ABI 不变）——原名说的「窗口」它一条都没校验，实际拦的是提交的三条前置（`ZeroVerifyVotes` / `DescriptionTooLong` / `ActionNotCreated`）并返回申请生效轮；按 §4.1「宾语是被校验的对象」取名，§4.1 的举例同批改写。`GroupChat._post` 的激活校验回归单一守卫——原先 `_checkExistingGroup` 之后手写 `if (!config.activated) revert ChatNotActivated(groupId)`，与同文件的 `_checkActivated` 是同一判据的两份实现，现改为调用 `_checkActivated(groupId)`，检查顺序（群存在 → 已激活 → 允许发言）与错误载荷不变。
+
+- **服务合伙人 `Recipient` → `Partner`（2026-12-06）**：`recipient` 在本仓一词两义——`core` 的 `mintProposalReward(..., address recipient)` 是「收款地址」（流向），`action` 的 `recipientId` 是「群主服务份额的分账对象」（角色），违反 P5；且文档一律写「合伙人」、库内部已用 `partnershipBudget`，ABI 与两者都不一致。按 §十 的「合伙人」条目统一为 `partner`：`IGroupPartners*`、`GroupServicePartners`、`PartnerTable`、`PartnersChanged`、`PartnerPaid`、`MAX_PARTNERS_PER_ACTION`、`MAX_PARTNER_ACTIONS_PER_TOKEN_GROUP`、`setPartners` / `partners` / `partnerRatio` / `partnerReward*` / `mintPartnerReward*`、7 条错误、存储字段与事件族 `action.recipients` → `action.partners`。**破坏性 ABI 变更**，selector 与 topic0 全变；`script/events/`、`registry/errors.*` 同批重生成，明细见 `CHANGES-action.md`。`recipient` 此后只指转账收款方，按 §十 的「接收人」条目登记。
 
 ## 十五、审查清单
 

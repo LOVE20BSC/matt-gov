@@ -228,7 +228,7 @@ GroupAction 按 [模块规格的实测拆库安排](specs/action/05-group-action
 - **实现体进库（`delegatecall`）时，modifier 可以定义在该库**，但模块规格必须列出「入口 → 鉴权主体」映射表：库单独被调用不提供鉴权（Solidity 的库自地址守卫只挡直接 `CALL`），主体语义只能由规格表达，评审按表核对。`script/check_caller_auth.py` 覆盖库文件、校验 modifier 形状，并要求库内每个 `modifier only*` 至少被本文件的一个入口使用；映射表本身不自动校验。
 - 一个 modifier 只判一件事；revert 用 `I<Name>Errors` 已声明的自定义错误。
 - 只做判定：不写状态、不发起改变状态的外部调用；鉴权所需的只读查询（`ownerOf`、`isAdminId`、`proposalExecutor` 等）允许，且只能用于判定。接收方回调（`onERC721Received`）不属于调用者鉴权，脚本按名称豁免。
-- modifier 形参占栈：参数多的函数若因此 stack too deep，把函数体拆进私有 `_<name>(...)`，外部函数只留 modifier + 转调（`GroupActionJoin`、`GroupRecipients` 已如此处理），不得改用 `via_ir` 或退回函数体内联判定。
+- modifier 形参占栈：参数多的函数若因此 stack too deep，把函数体拆进私有 `_<name>(...)`，外部函数只留 modifier + 转调（`GroupActionJoin`、`GroupServicePartners` 已如此处理），不得改用 `via_ir` 或退回函数体内联判定。
 - 多个 modifier 时 `nonReentrant` 必须最左（`non-reentrant-not-first` 强制），鉴权紧随其后。
 - 判定值函数体还要用（owner 快照、事件）时仍写 modifier，函数体再读一次；多分支判定可委托给 `_is<X>()` 布尔谓词（`_isOperator`、`_isBoundExecutor`），错误仍在 modifier 里抛。业务状态校验（如 `activated`）不进鉴权判定，作为函数体首条紧跟其后。
 - 无调用者限制的写函数在规格里写明，不靠「没挂 modifier」隐式表达。只读函数不适用；`init` 见 5.4。

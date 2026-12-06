@@ -19,8 +19,8 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `BelowMinJoinAmount(uint256,uint256)` | `0x21bb7f42` | `IGroupActionJoinErrors` | 1 |
 | action | `DeactivationLockedInActivatedRound(uint256,uint256)` | `0xb1f4faaf` | `IGroupActionManagerErrors` | 1 |
 | action | `DescriptionTooLong(uint256,uint256)` | `0x71a24cf3` | `IGroupActionExecutorErrors` | 1 |
-| action | `DistributionOverflow(uint256,uint256)` | `0x81281d08` | `IGroupRecipientsErrors` | 1 |
-| action | `DuplicateMemberId(uint256)` | `0x1a494813` | `IGroupRecipientsErrors` | 1 |
+| action | `DistributionOverflow(uint256,uint256)` | `0x81281d08` | `IGroupPartnersErrors` | 1 |
+| action | `DuplicateMemberId(uint256)` | `0x1a494813` | `IGroupPartnersErrors` | 1 |
 | action | `DuplicateVerificationKey(uint256,uint256)` | `0x55317718` | `IGroupActionManagerErrors` | 1 |
 | action | `GroupAccountsFull(uint256,uint256,uint256)` | `0xbf0861bd` | `IGroupActionJoinErrors` | 1 |
 | action | `GroupAlreadyActivated(uint256)` | `0xe36ee043` | `IGroupActionManagerErrors` | 1 |
@@ -55,6 +55,10 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `NotSubmit(address)` | `0x3c7708ea` | `IActionExecutorErrors` | 1 |
 | action | `NotVote(address)` | `0x20edde6a` | `IActionExecutorErrors` | 1 |
 | action | `OriginScoresEmpty()` | `0xaafa066e` | `IGroupActionVerifyErrors` | 1 |
+| action | `PartnerActionsLimitExceeded(address,uint256,uint256,uint256)` | `0x0b355a83` | `IGroupPartnersErrors` | 1 |
+| action | `PartnerArrayLengthMismatch(uint256,uint256,uint256)` | `0xe12cb040` | `IGroupPartnersErrors` | 1 |
+| action | `PartnerIsGroupId(uint256,uint256)` | `0xd9060356` | `IGroupPartnersErrors` | 1 |
+| action | `PartnerRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0x2568cbf6` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ProviderIncentiveRatioExceeded(uint256,uint256,uint256)` | `0xb17f46ff` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ProviderRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0xdd14d516` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ProviderTraceDepthExceeded(uint256,uint256)` | `0x7eb39ba5` | `IGroupActionExecutorErrors` | 1 |
@@ -62,11 +66,7 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `QuotaMemberIsProvider(uint256)` | `0x3791977c` | `IGroupActionJoinErrors` | 1 |
 | action | `QuotaNotGranted(uint256,uint256,uint256)` | `0x6ce01173` | `IGroupActionJoinErrors` | 1 |
 | action | `ReapplicationInStoppedRound(uint256)` | `0x95b29597` | `IGroupActionVerifyErrors` | 1 |
-| action | `RecipientActionsLimitExceeded(address,uint256,uint256,uint256)` | `0x9fd60e16` | `IGroupRecipientsErrors` | 1 |
-| action | `RecipientArrayLengthMismatch(uint256,uint256,uint256)` | `0xaae80407` | `IGroupRecipientsErrors` | 1 |
-| action | `RecipientIsGroupId(uint256,uint256)` | `0x6f819480` | `IGroupRecipientsErrors` | 1 |
-| action | `RecipientRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0x0b8ddaf5` | `IGroupServiceExecutorErrors` | 1 |
-| action | `RemarkTooLong(uint256,uint256,uint256)` | `0x56fa372b` | `IGroupRecipientsErrors` | 1 |
+| action | `RemarkTooLong(uint256,uint256,uint256)` | `0x56fa372b` | `IGroupPartnersErrors` | 1 |
 | action | `RewardAlreadyMinted(address,uint256,uint256,uint256)` | `0xf41a3e9f` | `IActionExecutorErrors` | 1 |
 | action | `RewardArraysLengthMismatch(uint256,uint256)` | `0xe91d3a16` | `IGroupServiceExecutorErrors` | 1 |
 | action | `RoundAfterMintWindow(uint256,uint256)` | `0x45297019` | `IActionExecutorErrors` | 1 |
@@ -76,14 +76,14 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `ScoreLimitExceeded(uint256,uint256,uint256)` | `0x743bbb84` | `IGroupActionVerifyErrors` | 1 |
 | action | `StartIndexMismatch(uint256,uint256)` | `0xdadbe49c` | `IGroupActionVerifyErrors` | 1 |
 | action | `TooManyMemberRewardActions(uint256,uint256)` | `0xf14f9af4` | `IActionExecutorErrors` | 1 |
+| action | `TooManyPartners(uint256,uint256)` | `0x7965cd6f` | `IGroupPartnersErrors` | 1 |
 | action | `TooManyProviderIncentiveRatios(uint256,uint256)` | `0x3b8c85d9` | `IGroupServiceExecutorErrors` | 1 |
-| action | `TooManyRecipients(uint256,uint256)` | `0x3971ddf8` | `IGroupRecipientsErrors` | 1 |
 | action | `TooManyRewards(uint256,uint256)` | `0xd4950650` | `IGroupServiceExecutorErrors` | 1 |
 | action | `TooManyVerificationEntries(uint256,uint256)` | `0x60eec811` | `IGroupActionManagerErrors` | 1 |
 | action | `TooManyVerificationValues(uint256,uint256)` | `0x4097cdca` | `IGroupActionJoinErrors` | 1 |
 | action | `TotalProviderIncentiveRatioExceeded(uint256,uint256)` | `0x1db99144` | `IGroupServiceExecutorErrors` | 1 |
 | action | `UnexpectedVoteData()` | `0xfad300e6` | `IGroupServiceExecutorErrors`, `ILpExecutorErrors` | 2 |
-| action | `UnknownSourceAction(address,uint256)` | `0x6ea46b42` | `IGroupRecipientsErrors` | 1 |
+| action | `UnknownSourceAction(address,uint256)` | `0x6ea46b42` | `IGroupPartnersErrors` | 1 |
 | action | `VerificationBatchTooLarge(uint256,uint256)` | `0x3b91a8c8` | `IGroupActionVerifyErrors` | 1 |
 | action | `VerificationDescriptionTooLong(uint256,uint256,uint256)` | `0xb9e185d5` | `IGroupActionManagerErrors` | 1 |
 | action | `VerificationInfoLengthMismatch(uint256,uint256)` | `0xe5b734dc` | `IGroupActionExecutorErrors` | 1 |
@@ -100,10 +100,10 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `ZeroMinJoinAmount()` | `0x155083e4` | `IGroupActionManagerErrors` | 1 |
 | action | `ZeroOwnerRewardRemaining(uint256)` | `0xed5fd4bb` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ZeroParticipationAmount()` | `0x4ae8f898` | `IGroupActionJoinErrors`, `ILpExecutorErrors` | 2 |
+| action | `ZeroPartnerRatio(uint256)` | `0x233b5924` | `IGroupPartnersErrors` | 1 |
+| action | `ZeroPartnerReward(uint256,uint256,uint256)` | `0x7b35b55e` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ZeroProviderReward(uint256,uint256,uint256)` | `0x0b279307` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ZeroQuotaAmount(uint256)` | `0xb88ef067` | `IGroupActionJoinErrors` | 1 |
-| action | `ZeroRecipientRatio(uint256)` | `0x4a3b43a3` | `IGroupRecipientsErrors` | 1 |
-| action | `ZeroRecipientReward(uint256,uint256,uint256)` | `0x5dbe632a` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ZeroRewardWeight(address,uint256,uint256)` | `0x7a448f07` | `IActionExecutorErrors` | 1 |
 | action | `ZeroTotalGovPower(address)` | `0xff732877` | `IGroupActionManagerErrors` | 1 |
 | action | `ZeroVerifierGovPower(address,uint256)` | `0x113ea934` | `IGroupActionVerifyErrors` | 1 |

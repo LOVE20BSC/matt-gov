@@ -351,8 +351,8 @@ Provider 激励覆盖 0 至 `MAX_PROVIDER_LAYERS` 层追溯和比例配置。检
 Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源行动，且领取后分页稳定。批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`。任一元素失败整批回滚，调用方可去重后重试。规模验收覆盖 10,000 人各参与 10 个行动，一层与全部层的领取 gas 对照，以及不同 Provider 大批首次写分后分小批续验。气耗超限时准备批次可缩到 1。A、C 已领时，准备扫过 A、B 后只支付 B。另一个服务提案可复用同一份来源统计。[Action 验收](specs/action/08-testing.md)
 
 **测试方式**：
-- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、32 项批量、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（来源分页）和 `action/test/GroupServiceRecipients.t.sol`（二次分配）的服务结算场景
-- 无加入面：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface`；来源错误：`action/test/GroupServiceRecipients.t.sol::testSetRecipientsRejectsUnknownSourceAction`
+- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、32 项批量、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（来源分页）和 `action/test/GroupServicePartners.t.sol`（二次分配）的服务结算场景
+- 无加入面：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface`；来源错误：`action/test/GroupServicePartners.t.sol::testSetPartnersRejectsUnknownSourceAction`
 - 边界用例：`publicVerifierRatio == 0` 与 `== 1e18` 都在创建回调回滚 `InvalidRatioForPublicVerifier(value)`，保留两条回滚断言日志
 - 验收证据：结算金额分配日志、精度验证日志
 

@@ -41,7 +41,7 @@ serviceRewardBeforeCap(m)    = mulDiv(serviceReward, (1e18 - r) * groupWeightNum
 
 父币服务使用父币 Proposal 预算，并以子币的总额和权重计算分配比例。来源权重与用于计算治理上限的治理权都取该轮验证阶段。
 
-完整 ABI 见 [`IGroupServiceExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupServiceExecutor.sol)（继承 [`IGroupRecipients.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupRecipients.sol) 的二次分配配置面）。
+完整 ABI 见 [`IGroupServiceExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupServiceExecutor.sol)（继承 [`IGroupPartners.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupPartners.sol) 的二次分配配置面）。
 
 Submit 的内层创建数据传 `abi.encode(GroupServiceCreationParams(...))`。`providerIncentiveRatios` 依次对应直接 Provider 和逐层上游 Provider，允许空数组和零比例。`govRatioMultiplier` 可取任意 `uint256` 值，投票数据传 `0x`。`ServiceActionCreated` 记录完整配置。[合约接口](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupServiceExecutor.sol)
 
@@ -115,26 +115,26 @@ providerReward(a, m, pid)     = Σ_tier tierReward(tier, a, m, pid)
 
 ## 二次分配
 
-groupId 的当前 NFT 持有人按 `sourceTokenAddress + sourceActionId + groupId + round` 配置 `recipientIds[]`、`ratios[]`、`remarks[]`；查询指定 `round` 没有配置时，回退到不晚于该轮的最近配置，不使用未来轮次；不存在更早配置时视为未配置。所有对同一源行动提供激励的服务 Proposal 复用该配置。接收者为 memberId，比例使用 `1e18` 精度。
+groupId 的当前 NFT 持有人按 `sourceTokenAddress + sourceActionId + groupId + round` 配置 `partnerIds[]`、`ratios[]`、`remarks[]`；查询指定 `round` 没有配置时，回退到不晚于该轮的最近配置，不使用未来轮次；不存在更早配置时视为未配置。所有对同一源行动提供激励的服务 Proposal 复用该配置。接收者为 memberId，比例使用 `1e18` 精度。
 
 每项行动的合伙分成基数包括该行动分摊的非 Provider 预算，以及该行动各层归属链群 owner 的份额。各项分别向下取整。[Provider 激励](#provider-激励)
 
 ```text
 partnershipBudget(a, m) = floor(nonProviderBudget(m) × groupReward(a, m) / groupTotalSourceReward(m))
                          + Σ_tier floor(providerBudget(tier, m) × providerSourceReward(tier, a, m, m) / groupTotalSourceReward(m))
-recipientReward(a, m, rid) = floor(partnershipBudget(a, m) × recipientRatio(a, m, rid) / 1e18)
+partnerReward(a, m, rid) = floor(partnershipBudget(a, m) × partnerRatio(a, m, rid) / 1e18)
 ownerRemaining(m) = nonProviderBudget(m)
                   + Σ_tier floor(providerBudget(tier, m) × ownerProviderSourceReward(tier, m) / groupTotalSourceReward(m))
-                  - Σ_{a, rid} recipientReward(a, m, rid)
+                  - Σ_{a, rid} partnerReward(a, m, rid)
 ```
 
 `ownerProviderSourceReward(tier, m)` 是该层归入源群群主的各行动归属激励之和。`ownerRemaining` 为群主扣除所有合伙人分成后的到账额。
 
-二次分配配置接口见 [`IGroupRecipients.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupRecipients.sol)（实现库为 `GroupServiceRecipients`，接口文件名沿用旧名）：配置枚举 `actionIdsWithRecipients`、按链群分页的 `groupIdsByRecipientId` / `actionIdsByGroupIdByRecipientId`、`recipients` / `recipientRatio`。结算结果查询在 [`IGroupServiceExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupServiceExecutor.sol)：`recipientReward` 返回整轮待铸造/已铸造/状态，`recipientRewardBySourceActionIdByGroupId` 返回单笔金额与 `isMinted`。
+二次分配配置接口见 [`IGroupPartners.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupPartners.sol)（实现库为 `GroupServicePartners`）：配置枚举 `actionIdsWithPartners`、按链群分页的 `groupIdsByPartnerId` / `actionIdsByGroupIdByPartnerId`、`partners` / `partnerRatio`。结算结果查询在 [`IGroupServiceExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupServiceExecutor.sol)：`partnerReward` 返回整轮待铸造/已铸造/状态，`partnerRewardBySourceActionIdByGroupId` 返回单笔金额与 `isMinted`。
 
-setRecipients 沿用旧 GroupRecipients 语义：只写当前验证 Round，不允许指定已结束轮次；同轮更新覆盖该轮配置。源行动未由本 Executor 创建时回滚 `UnknownSourceAction(sourceTokenAddress, sourceActionId)`；三数组等长回滚 `RecipientArrayLengthMismatch(recipientIdsLength, ratiosLength, remarksLength)`、最多 8 项回滚 `TooManyRecipients(count, MAX_RECIPIENTS_PER_ACTION)`（协议级编译期常量）、逐项比例为正回滚 `ZeroRecipientRatio(recipientId)`、接收 NFT 有效（无效由 `IMemberNFT.ownerOf` 回滚）、不得重复回滚 `DuplicateMemberId(memberId)`、不得等于 groupId 回滚 `RecipientIsGroupId(groupId, recipientId)`；缺失链群回 `GroupNotExist(groupId)`，非 groupId 当前持有人调用回滚 `NotGroupOwner(groupId)`，且鉴权先于轮次校验。**校验次序（实现口径）**：链群存在性与调用者（`onlyGroupOwner`：`GroupNotExist` → `NotGroupOwner`）→ 轮次（`currentVerifyRound()` 作为实参先求值）→ 参数（`_checkRecipients`：三数组等长 / 条数 / 比例 / 重复 / 自身 / 接收 NFT 有效）→ 源行动存在性（`UnknownSourceAction`）→ 上限资格（非空配置、该 action 不在累计集合、集合已达 `MAX_RECIPIENT_ACTIONS_PER_TOKEN_GROUP` 时回滚 `RecipientActionsLimitExceeded(address sourceTokenAddress, uint256 groupId, uint256 actual, uint256 limit)`，`actual` 为判定时集合内的源行动数、`limit` 为该上限常量）。`E-GR-02` 的处置范围是**库内顺序**：参数先于源行动存在性；外层修饰器的链群存在性与调用者顺序未变，也没有被重排。全部传空表示显式清空，该轮及后续回退到空配置，不能重新找到清空前配置。没有配置时 owner 保留全部该项预算。转账对象是**结算时**接收 NFT 的当前持有人：配置只固定名单与比例，所有权在结算那一刻判定，NFT 转让后新持有人取得该轮分配。配置变更发 `RecipientsChanged`，按新表→旧表携带 `recipientIds`/`ratios`/`remarks` 与 `prevRecipientIds`/`prevRatios`/`prevRemarks`；`remarks` 每条不超过 `256` 字节，条数不超过 `MAX_RECIPIENTS_PER_ACTION`；单条超出回滚 `RemarkTooLong(index, length, maxLength)`。
+setPartners 只写当前验证 Round，不允许指定已结束轮次；同轮更新覆盖该轮配置。源行动未由本 Executor 创建时回滚 `UnknownSourceAction(sourceTokenAddress, sourceActionId)`；三数组等长回滚 `PartnerArrayLengthMismatch(partnerIdsLength, ratiosLength, remarksLength)`、最多 8 项回滚 `TooManyPartners(count, MAX_PARTNERS_PER_ACTION)`（协议级编译期常量）、逐项比例为正回滚 `ZeroPartnerRatio(partnerId)`、接收 NFT 有效（无效由 `IMemberNFT.ownerOf` 回滚）、不得重复回滚 `DuplicateMemberId(memberId)`、不得等于 groupId 回滚 `PartnerIsGroupId(groupId, partnerId)`；缺失链群回 `GroupNotExist(groupId)`，非 groupId 当前持有人调用回滚 `NotGroupOwner(groupId)`，且鉴权先于轮次校验。**校验次序（实现口径）**：链群存在性与调用者（`onlyGroupOwner`：`GroupNotExist` → `NotGroupOwner`）→ 轮次（`currentVerifyRound()` 作为实参先求值）→ 参数（`_checkPartners`：三数组等长 / 条数 / 比例 / 重复 / 自身 / 接收 NFT 有效）→ 源行动存在性（`UnknownSourceAction`）→ 上限资格（非空配置、该 action 不在累计集合、集合已达 `MAX_PARTNER_ACTIONS_PER_TOKEN_GROUP` 时回滚 `PartnerActionsLimitExceeded(address sourceTokenAddress, uint256 groupId, uint256 actual, uint256 limit)`，`actual` 为判定时集合内的源行动数、`limit` 为该上限常量）。`E-GR-02` 的处置范围是**库内顺序**：参数先于源行动存在性；外层修饰器的链群存在性与调用者顺序未变，也没有被重排。全部传空表示显式清空，该轮及后续回退到空配置，不能重新找到清空前配置。没有配置时 owner 保留全部该项预算。转账对象是**结算时**接收 NFT 的当前持有人：配置只固定名单与比例，所有权在结算那一刻判定，NFT 转让后新持有人取得该轮分配。配置变更发 `PartnersChanged`，按新表→旧表携带 `partnerIds`/`ratios`/`remarks` 与 `prevPartnerIds`/`prevRatios`/`prevRemarks`；`remarks` 每条不超过 `256` 字节，条数不超过 `MAX_PARTNERS_PER_ACTION`；单条超出回滚 `RemarkTooLong(index, length, maxLength)`。
 
-配置按 `sourceTokenAddress + groupId` 维护按轮枚举：本轮非空写入登记源行动、显式清空移除，`actionIdsWithRecipients(sourceTokenAddress, groupId, round, offset, limit, reverse)` 分页返回该轮有效的已配置源行动与真实总数（懒继承到不晚于该轮的最近记录；同轮配置更新会重写该轮快照）。该集合是**累计集合**而非本轮集合：跨轮继承的项仍占位并计入上限，单个 `(sourceTokenAddress, groupId)` 最多登记 `MAX_RECIPIENT_ACTIONS_PER_TOKEN_GROUP`（16）个源行动；配满后须先对其中一个已登记行动显式清空（传空表）才能为新行动让位。该集合用 swap-and-pop 删除：同一 `offset` 的返回内容不保证跨调用稳定，`reverse` 也不等于「新到旧」；调用方不得跨调用缓存 `offset`，也不得按「先拉首页再增量补页」拼接。
+配置按 `sourceTokenAddress + groupId` 维护按轮枚举：本轮非空写入登记源行动、显式清空移除，`actionIdsWithPartners(sourceTokenAddress, groupId, round, offset, limit, reverse)` 分页返回该轮有效的已配置源行动与真实总数（懒继承到不晚于该轮的最近记录；同轮配置更新会重写该轮快照）。该集合是**累计集合**而非本轮集合：跨轮继承的项仍占位并计入上限，单个 `(sourceTokenAddress, groupId)` 最多登记 `MAX_PARTNER_ACTIONS_PER_TOKEN_GROUP`（16）个源行动；配满后须先对其中一个已登记行动显式清空（传空表）才能为新行动让位。该集合用 swap-and-pop 删除：同一 `offset` 的返回内容不保证跨调用稳定，`reverse` 也不等于「新到旧」；调用方不得跨调用缓存 `offset`，也不得按「先拉首页再增量补页」拼接。
 
 配置比例总和不得超过 `1e18`，超过回滚 `DistributionOverflow(configured, limit)`；正好 100% 合法。判据逐项前置：单项大于 `1e18` 时 `configured` 为该单项值，累计超过 `1e18` 时为「已累计 + 本项」，两种情况都不进入 `uint256` 溢出（不产生 `Panic`）。金额逐步向下取整：
 
@@ -144,11 +144,11 @@ amount[i] = mulDiv(partnershipBudget(a, m), ratios[i], 1e18)
 
 合伙人分成取整后的剩余金额计入群主余量。各层 Provider 归属份额的取整尾差留在服务合约。合伙人比例合计为 100% 时仍按各人份额向下取整，整笔服务的转账与销毁合计至多为 `serviceReward`。[Action 验收](08-testing.md)
 
-成员级合并领取发出 `MemberRewardMinted`，其中 `mintAmount` 汇总 owner 实收、验证者份额及本次各笔 `RecipientPaid` 和 `ProviderPaid`，`burnAmount` 是实际销毁额。本次支付 owner 或验证者份额，或发生销毁时，还发出 `ServiceRewardsDistributed`。该事件的 `verifierReward` 为验证者实收，`ownerRemaining` 为群主实收，`ownerReward` 为本次涉及群主支付或销毁的链群可分配服务激励。角色单独领取发各自的明细事件，owner 和验证者入口另发 `ServiceRewardsDistributed`。角色金额与状态分别读 `groupOwnerReward`、`verifierReward`、`recipientReward`、`providerReward`，四组汇总读 `memberRewardDetail`。`groupOwnerRewardBudget` 返回链群封顶前后的服务激励预算，两者之差为应销毁额。
+成员级合并领取发出 `MemberRewardMinted`，其中 `mintAmount` 汇总 owner 实收、验证者份额及本次各笔 `PartnerPaid` 和 `ProviderPaid`，`burnAmount` 是实际销毁额。本次支付 owner 或验证者份额，或发生销毁时，还发出 `ServiceRewardsDistributed`。该事件的 `verifierReward` 为验证者实收，`ownerRemaining` 为群主实收，`ownerReward` 为本次涉及群主支付或销毁的链群可分配服务激励。角色单独领取发各自的明细事件，owner 和验证者入口另发 `ServiceRewardsDistributed`。角色金额与状态分别读 `groupOwnerReward`、`verifierReward`、`partnerReward`、`providerReward`，四组汇总读 `memberRewardDetail`。`groupOwnerRewardBudget` 返回链群封顶前后的服务激励预算，两者之差为应销毁额。
 
-逐笔转账由 `RecipientPaid(serviceTokenAddress, serviceActionId, round, groupId, sourceTokenAddress, sourceActionId, recipientId, amount)` 留痕（每个收款人一条；`serviceTokenAddress`、`serviceActionId`、`groupId` 为 indexed，即第 1、2、4 个字段，`round` 不 indexed，字段顺序以 `IGroupServiceExecutor.sol` 为准）；Provider 的逐笔转账由同形的 `ProviderPaid(...)` 留痕（见 [Provider 激励](#provider-激励)）。事件流连同 `MemberRewardMinted`、`ServiceOwnerRewardBurned` 与服务代币的 `TokenBurned` 可完整还原结算的全部资产变化。
+逐笔转账由 `PartnerPaid(serviceTokenAddress, serviceActionId, round, groupId, sourceTokenAddress, sourceActionId, partnerId, amount)` 留痕（每个收款人一条；`serviceTokenAddress`、`serviceActionId`、`groupId` 为 indexed，即第 1、2、4 个字段，`round` 不 indexed，字段顺序以 `IGroupServiceExecutor.sol` 为准）；Provider 的逐笔转账由同形的 `ProviderPaid(...)` 留痕（见 [Provider 激励](#provider-激励)）。事件流连同 `MemberRewardMinted`、`ServiceOwnerRewardBurned` 与服务代币的 `TokenBurned` 可完整还原结算的全部资产变化。
 
-结算内的事件顺序固定为：写成员账本 → 首次有效结算经 `ProposalReward.mintIfNeeded` 铸造整笔服务预算（Core 的 `ProposalRewardMinted`，由 Mint 发出）→ `TokenBurned` / `ServiceOwnerRewardBurned`（若有销毁）→ 一次 `safeTransfer`（owner 余量与验证者份额合并转出）→ 逐笔 `RecipientPaid` → 逐笔 `ProviderPaid` → `MemberRewardMinted` → `ServiceRewardsDistributed`。`MemberRewardMinted` 晚于最后一条 `RecipientPaid` / `ProviderPaid`，并早于 `ServiceRewardsDistributed`。
+结算内的事件顺序固定为：写成员账本 → 首次有效结算经 `ProposalReward.mintIfNeeded` 铸造整笔服务预算（Core 的 `ProposalRewardMinted`，由 Mint 发出）→ `TokenBurned` / `ServiceOwnerRewardBurned`（若有销毁）→ 一次 `safeTransfer`（owner 余量与验证者份额合并转出）→ 逐笔 `PartnerPaid` → 逐笔 `ProviderPaid` → `MemberRewardMinted` → `ServiceRewardsDistributed`。`MemberRewardMinted` 晚于最后一条 `PartnerPaid` / `ProviderPaid`，并早于 `ServiceRewardsDistributed`。
 
 ## 入口与鉴权主体
 
@@ -156,24 +156,24 @@ amount[i] = mulDiv(partnershipBudget(a, m), ratios[i], 1e18)
 
 | 入口 | 鉴权主体 | 定义位置 | 调用方附加 |
 | --- | --- | --- | --- |
-| `setRecipients` | `groupId` 当前持有人 | 本合约 `onlyGroupOwner`（`GroupServiceRecipients` 库不判调用者） | 无锁（只读依赖） |
+| `setPartners` | `groupId` 当前持有人 | 本合约 `onlyGroupOwner`（`GroupServicePartners` 库不判调用者） | 无锁（只读依赖） |
 | `mintGroupOwnerReward`、`mintVerifierReward` | `memberId` 当前持有人 | `ExecutorBase.onlyMemberOwner` | 均 `nonReentrant` |
-| `mintRecipientReward`、`mintProviderReward` | `recipientId` / `providerId` 当前持有人 | `ExecutorBase.onlyMemberOwner` | 均 `nonReentrant` |
-| `mintRecipientRewards`、`mintProviderRewards` | `recipientId` / `providerId` 当前持有人 | `ExecutorBase.onlyMemberOwner` | 均 `nonReentrant`；平行数组长度检查在鉴权之后 |
+| `mintPartnerReward`、`mintProviderReward` | `partnerId` / `providerId` 当前持有人 | `ExecutorBase.onlyMemberOwner` | 均 `nonReentrant` |
+| `mintPartnerRewards`、`mintProviderRewards` | `partnerId` / `providerId` 当前持有人 | `ExecutorBase.onlyMemberOwner` | 均 `nonReentrant`；平行数组长度检查在鉴权之后 |
 | `mintMemberReward`、`mintMemberRewards` | `memberId` 当前持有人 | `ExecutorBase.onlyMemberOwner` | 合并结算入口 |
 | `onProposalCreated` / `onProposalSubmitted` / `onProposalVoted` | Submit / Vote | Executor 回调鉴权 | 库内不重复判定 |
-| `groupOwnerReward`、`verifierReward`、`recipientReward`、`providerReward`、`memberRewardDetail`、`recipientRewardBySourceActionIdByGroupId`、`providerRewardBySourceActionIdByGroupId` 等查询 | 无（只读） | — | — |
+| `groupOwnerReward`、`verifierReward`、`partnerReward`、`providerReward`、`memberRewardDetail`、`partnerRewardBySourceActionIdByGroupId`、`providerRewardBySourceActionIdByGroupId` 等查询 | 无（只读） | — | — |
 
-`GroupServiceRecipients` 是被 `delegatecall` 的库：它只提供配置写入与查询的内部实现，鉴权由调用方（本合约）先行完成——库单独被调用不具备鉴权能力（同 `05-group-action-executor.md` 的库内回调口径）。接口文件名 `IGroupRecipients.sol` 沿用旧名，实现库改名为 `GroupServiceRecipients`，二者不是同一概念，代码搜索按库名。
+`GroupServicePartners` 是被 `delegatecall` 的库：它只提供配置写入与查询的内部实现，鉴权由调用方（本合约）先行完成——库单独被调用不具备鉴权能力（同 `05-group-action-executor.md` 的库内回调口径）。
 
 ## 实现约束
 
 - `DistributionOverflow(configured, limit)` 在配置比例总和超过 `limit`（协议上限 `1e18`）时触发；正好 `1e18` 合法。单项超过 `1e18` 直接以该项为 `configured` 触发，不先累加，因此超大比例不会先冒 `Panic(0x11)`。
-- `PRECISION`、`MAX_RECIPIENTS_PER_ACTION`、`MAX_RECIPIENT_ACTIONS_PER_TOKEN_GROUP` 和 `MAX_PROVIDER_LAYERS` 供链下读取精度与创建配置上限。批量领取上限 `MAX_REWARDS_PER_BATCH = 32` 由 `GroupServiceStorage` 定义，超限时回滚 `TooManyRewards(actual, 32)`。
-- **`setRecipients` 不设锁**：它只调用只读外部依赖（`IMemberNFT.ownerOf`、本合约自身存储），不动钱；若将来加入外呼或资金路径，必须同批加 `nonReentrant`。
-- **轮次契约由调用方保证**：`setRecipients` 的 `round` 必须是当前验证轮，由调用方在提取时确认；库与合约都不把 `round` 与 `currentPhase()` 比较，只把它写成按轮快照。链下按已配置轮读取，不要用未来轮。
+- `PRECISION`、`MAX_PARTNERS_PER_ACTION`、`MAX_PARTNER_ACTIONS_PER_TOKEN_GROUP` 和 `MAX_PROVIDER_LAYERS` 供链下读取精度与创建配置上限。批量领取上限 `MAX_REWARDS_PER_BATCH = 32` 由 `GroupServiceStorage` 定义，超限时回滚 `TooManyRewards(actual, 32)`。
+- **`setPartners` 不设锁**：它只调用只读外部依赖（`IMemberNFT.ownerOf`、本合约自身存储），不动钱；若将来加入外呼或资金路径，必须同批加 `nonReentrant`。
+- **轮次契约由调用方保证**：`setPartners` 的 `round` 必须是当前验证轮，由调用方在提取时确认；库与合约都不把 `round` 与 `currentPhase()` 比较，只把它写成按轮快照。链下按已配置轮读取，不要用未来轮。
 - 二次分配配置键为 `sourceTokenAddress + sourceActionId + groupId + round`；分配事件另带服务 Proposal 上下文。
-- 二次分配配置面单独声明接口 `IGroupRecipients.sol`，实现落在独立业务库 `GroupServiceRecipients`：与单体 Executor 合并会超过 24,576 字节部署上限。
+- 二次分配配置面单独声明接口 `IGroupPartners.sol`，实现落在独立业务库 `GroupServicePartners`：与单体 Executor 合并会超过 24,576 字节部署上限。
 - ownerBurned 按 `serviceTokenAddress + serviceActionId + round + memberId`（groupId）保存实际销毁量，`ownerRemaining` 按同一键记录；不影响源行动激励的读取；铸造与销毁失败时标记、转账和代币 burn 全部回滚。
 - 来源为旧 `LOVE20TKM/extension-group/src/ExtensionGroupService.sol`、`LOVE20TKM/extension-group/src/GroupRecipients.sol` 与 `LOVE20TKM/extension/src/ExtensionBaseReward.sol`。公共验证者份额及全社区分母以本文件 BSC 规则为准。
 
@@ -181,17 +181,17 @@ amount[i] = mulDiv(partnershipBudget(a, m), ratios[i], 1e18)
 
 ### 客户端领取与续跑
 
-1. 从服务行动取得来源代币与 GroupAction Executor 地址，按角色读取整轮汇总（`memberRewardDetail` 或 `groupOwnerReward` / `verifierReward` / `recipientReward` / `providerReward`）与逐来源状态。Provider 与合伙人的候选来源先按链群、再按来源行动分页枚举。服务没有“先加入再领取”的前置操作。
+1. 从服务行动取得来源代币与 GroupAction Executor 地址，按角色读取整轮汇总（`memberRewardDetail` 或 `groupOwnerReward` / `verifierReward` / `partnerReward` / `providerReward`）与逐来源状态。Provider 与合伙人的候选来源先按链群、再按来源行动分页枚举。服务没有“先加入再领取”的前置操作。
 2. 按目标网络的单笔限制估算领取 gas，在额度内直接提交铸造。若汇总来源行动激励超出单笔额度，任何地址可在验证期结束后于 GroupAction 调用 `prepareGeneratedGroupActionRewardStats`，指定 `providerId` 和本笔的 `maxActions`。给群主准备时传 `providerId = groupId`。汇总超出 gas 预算时缩小 `maxActions` 后重试。累计处理数等于来源行动总数时汇总完成，部分汇总后也可以重新估算领取 gas。Provider 和合伙人可按来源链群与行动成对拆批，每笔最多 32 项。首次有效结算铸造整笔服务预算，其后各笔从服务合约余额支付。
-3. 遇到回滚或客户端重启时，先核对交易回执与链上 `isMinted` / 已领取额再重试；重复领取会回滚 `ProviderRewardAlreadyMinted` / `RecipientRewardAlreadyMinted`，整轮入口只会领取剩余项。领取顺序不影响分账与销毁金额。见 [Action 验收](08-testing.md)。
+3. 遇到回滚或客户端重启时，先核对交易回执与链上 `isMinted` / 已领取额再重试；重复领取会回滚 `ProviderRewardAlreadyMinted` / `PartnerRewardAlreadyMinted`，整轮入口只会领取剩余项。领取顺序不影响分账与销毁金额。见 [Action 验收](08-testing.md)。
 
 ## 状态口径
 
 - 验证阶段结束后，该轮治理上限使用来源社区的固定快照（`round + 2`）。客户端另外读取角色结算状态与铸造状态。
 - 分母和验证者权重随评分完成增长。进入服务铸造窗口后直接读取对应来源社区的最终总量，零表示该轮没有正数来源激励。
 - 服务代币必须实现 `burn(uint256)`；合约不校验，上限绑定时才暴露，由部署期代币选择保证。
-- `RecipientsChanged` 的 `prev*` 是懒继承解析后的**有效值**，不是本轮原值；配置懒继承意味着「配一次永久生效」，集合无法区分「本轮配过」与「继承来的」。
-- 合伙人结算按单个 `(sourceTokenAddress, groupId)` 的配置枚举来源行动，上限为 `MAX_RECIPIENT_ACTIONS_PER_TOKEN_GROUP`（16）。单群的合伙人候选份额上限为该值乘以 `MAX_RECIPIENTS_PER_ACTION`。`setRecipients` 支持 owner 为停用链群配置比例。
+- `PartnersChanged` 的 `prev*` 是懒继承解析后的**有效值**，不是本轮原值；配置懒继承意味着「配一次永久生效」，集合无法区分「本轮配过」与「继承来的」。
+- 合伙人结算按单个 `(sourceTokenAddress, groupId)` 的配置枚举来源行动，上限为 `MAX_PARTNER_ACTIONS_PER_TOKEN_GROUP`（16）。单群的合伙人候选份额上限为该值乘以 `MAX_PARTNERS_PER_ACTION`。`setPartners` 支持 owner 为停用链群配置比例。
 - Provider 整轮结算从 GroupAction 的候选链群和行动索引读取来源，显式批量领取最多 32 项。链群总额与群主归属汇总最多扫描来源社区当轮的推举行动，使用已准备的统计可缩短遍历。
 
 ## 错误卷补记（2026-11，X-06 / X-09）

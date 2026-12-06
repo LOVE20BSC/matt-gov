@@ -36,7 +36,7 @@ Proposal Executor 是 Mint 的授权调用者。Executor 自身先检查目标�
 | LP | `LpJoined` / `LpWithdrawn` / `LpExited` | LP 参与和退出事实 |
 | GroupAction | `GroupActionJoined` / `GroupActionWithdrawn` / `GroupActionExited` | 链群参与与退出事实 |
 | GroupAction | `ProviderQuotaAdded` / `ProviderQuotaRemoved` / `ProviderQuotaRestored` | Provider 额度变化 |
-| GroupService | `RecipientPaid` / `ProviderPaid` / `ServiceRewardsDistributed` | 服务角色分账事实 |
+| GroupService | `PartnerPaid` / `ProviderPaid` / `ServiceRewardsDistributed` | 服务角色分账事实 |
 
 Core 的 `ProposalSubmitted` 是推举事实，Executor 不重复发出同义事件。Action 不再发 `ActionRewardMinted`。
 

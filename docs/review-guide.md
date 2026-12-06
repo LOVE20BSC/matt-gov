@@ -206,7 +206,7 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] `GroupService.joinTokenAddress == actionTokenAddress`，返回来源社区代币；来源 GroupAction 的非同代币参与资产必须从来源 `GroupActionExecutor.joinTokenAddress` 查询
 - [ ] Owner 结算读取链群的当轮参与快照，取消激活后仍可领取历史激励
 - [ ] 成员批量结算使用等长 `rounds[]`/`actionIds[]`，鉴权先于形状、形状先于数量，最多 4 项且整批原子
-- [ ] Provider/Recipient 服务批量使用等长 `sourceActionIds[]`/`groupIds[]`，最多 32 项且整批原子
+- [ ] Provider/Partner 服务批量使用等长 `sourceActionIds[]`/`groupIds[]`，最多 32 项且整批原子
 - [ ] GroupAction 成员激励没有销毁面，`memberReward` 与 `MemberRewardMinted.burnAmount` 恒为 0；验证者押金扣罚单独登记
 
 ### Group Chat
