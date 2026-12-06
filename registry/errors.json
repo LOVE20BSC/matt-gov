@@ -257,6 +257,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupActionJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupActionJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0xa3e7b03c",
+      "signature": "GroupOwnerExternalQuotaRejected(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupActionVerify.sol"
       ],
       "interfaces": [
@@ -649,6 +661,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupActionJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupActionJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0x6dde364d",
+      "signature": "ProviderNotInGroup(uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
@@ -681,6 +705,18 @@
       "repo": "action",
       "selector": "0x4a0b0bf7",
       "signature": "QuotaArrayLengthMismatch(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupActionJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0x1c797969",
+      "signature": "QuotaMemberIsGroupOwner(uint256)"
     },
     {
       "declarations": 1,
@@ -3425,16 +3461,16 @@
     }
   ],
   "summary": {
-    "declarations": 299,
+    "declarations": 302,
     "repos": {
-      "action": 109,
+      "action": 112,
       "core": 104,
       "group-chat": 45,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 270,
-    "unique_signatures": 251
+    "signatures": 273,
+    "unique_signatures": 254
   }
 }
