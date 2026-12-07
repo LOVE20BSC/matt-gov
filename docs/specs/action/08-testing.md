@@ -59,3 +59,17 @@
 | 1,000 | 17,488,250 | 37,408,763 | 1,068,394 | 1,608,129 |
 
 千行动用例中，单行动准备测得 307,692 gas，循环中最大准备批次测得 4,560,610 gas。万人场景复用 Provider 链，100 人评分批次的测量只对应其夹具。大量不同 Provider 首次写分时，按估算 gas 缩小验证批次可继续评分。
+
+## Provider 折扣后的验证 gas（`action` 提交 `a78308f`）
+
+启用追溯深度 `MAX_PROVIDER_LAYERS` 后，逐层归集对每层 Provider 的自费参与量做上限折算，并把差额记入链群 owner 的同一层得分。夹具为 `action/test/stress/GroupActionProviderDiscountGas.t.sol`；上一节的领取数字钉在 `f43580c`，早于本改动，仅供对照。
+
+| 场景 | 改造前 `ee49dc5` | 改造后 `a78308f` |
+| --- | ---: | ---: |
+| 100 成员 × 7 层，共享 7 个 Provider（ID 连续、无缓存冲突） | 5,557,464 | 6,418,573 |
+| 同上，7 个 Provider 的 ID 同余（每趟撞同一缓存槽） | 5,557,464 | 7,145,173 |
+| 700 个不同 Provider 的首轮 100 人评分 | 115,052,909 | 126,010,136 |
+
+- 自费量缓存在前两行是承重的：旁路缓存后，共享 Provider 批次即超过 8,000,000 并失败。
+- 独立 roster 共 800 行（100 个行动者 + 700 个 Provider），按每批 6 行、每笔 8,000,000 上限，需要 **134 笔**提交结清整轮，单笔峰值 7,823,462，总计 217,915,383。`testDistinctRosterSettlesTheWholeRoundWithinTheBudget` 对该结论有硬断言；碰撞 roster 另有硬门禁 `testGasSharedProvidersWithCollidingIdsStayWithinBudget`。验证窗口是否够用需按实际 roster 计算。
+- 部署字节码余量：`GroupActionExecutor` 24,491 / 24,576（85 B），`GroupActionVerify` 24,333（243 B），`GroupActionJoin` 20,726（3,850 B）。
