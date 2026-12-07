@@ -152,7 +152,7 @@
 
 ### 7.3 `By<Key>`
 
-- Key 必须与某个入参或结构体入参的直接字段同名（首字母大写）。`verifierApplicationsByRound(…, ApplicationPage page)` 的键可对应 `page.round`；检查器按类型和声明作用域匹配本文件结构体，不使用无关结构体的字段。`voteBySenderId(groupId, targetSenderId, …)` 不合格：键是 `SenderId`，入参是 `targetSenderId`。
+- Key 必须与某个入参或结构体入参的直接字段同名（首字母大写）。结构体形参按字段展开参与匹配（检查器按类型和声明作用域匹配本文件结构体，不使用无关结构体的字段），所以形参是分页结构体时，`round` 字段即可满足 `ByRound`。`voteBySenderId(groupId, targetSenderId, …)` 不合格：键是 `SenderId`，入参是 `targetSenderId`。
 - **Key 必须与入参名或字段名全等匹配**：`messagesBySenderId(groupId, senderId, …)`、`proposalIdBySubmitterId(…, submitterId)`、`voteWeightsBySenderIdsByVoterId(…, voterId)`、`votesByMemberIdByProposalId(…, memberId, proposalId)`。`Id`/`Ids` 是类型标记，不是可省后缀——写成 `BySender` 只省四个字符，却让读者无法判断 Key 是 id 还是 address（旧仓的 address 主体路径恰叫 `sender`）。匹配是单向的：`BySenderId` 配入参 `targetSenderId` 不合格（`SenderId` 不是 `targetSenderId`），反过来 `ByTargetSenderId` 合格。
 - **筛选条件没有入参时不能用 `By`**：`messagesByMentionAll(groupId, …)` 的 mention-all 是固定条件、不对应任何入参，改形容词前缀 `mentionAllMessages` / `mentionAllMessageIds`。
 - 多键按入参顺序书写：`votesByMemberIdByProposalId(tokenAddress, round, memberId, proposalId)`。
