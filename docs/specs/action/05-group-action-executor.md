@@ -91,7 +91,7 @@ Submit 的内层创建数据传 `abi.encode(GroupActionCreationParams(...))`。`
 | --- | --- |
 | `joinVerifierCandidate` | 当前投票轮已开始，说明不超过 1024 字节，行动已创建，身份在该社区有正治理权，旧质押已结清，本轮尚未得票。对应错误依次为 `RoundNotStarted`、`DescriptionTooLong`、`ActionNotCreated`、`ZeroVerifierGovPower`、`VerifierStakeUnsettled`、`VerifierCandidateHasVotes`。成功即锁定质押、入列，新说明从当轮起生效，并替换上一笔质押期间为当轮及之后安排的说明。 |
 | `resumeVerifierCandidate` | 当前投票轮已开始，行动已创建，身份有正治理权，旧质押已结清，本轮已得票。对应错误依次为 `RoundNotStarted`、`ActionNotCreated`、`ZeroVerifierGovPower`、`VerifierStakeUnsettled`、`VerifierCandidateHasNoVotes`。成功即锁定新质押、入列，沿用该轮说明和票数，保留已经安排的说明更新。 |
-| `updateVerifierCandidate` | 当前投票轮已开始，说明不超过 1024 字节，行动已创建，身份有正治理权，候选人在册，本次质押最近三次正式当选中没有已确认的失职。对应错误依次为 `RoundNotStarted`、`DescriptionTooLong`、`ActionNotCreated`、`ZeroVerifierGovPower`、`VerifierNotCandidate`、`VerifierOverdue`。说明从下一投票轮生效。与下一轮已安排或继承的说明相同则幂等返回。 |
+| `updateVerifierCandidateNextRound` | 当前投票轮已开始，说明不超过 1024 字节，行动已创建，身份有正治理权，候选人在册，本次质押最近三次正式当选中没有已确认的失职。对应错误依次为 `RoundNotStarted`、`DescriptionTooLong`、`ActionNotCreated`、`ZeroVerifierGovPower`、`VerifierNotCandidate`、`VerifierOverdue`。说明从下一投票轮生效。与下一轮已安排或继承的说明相同则幂等返回。 |
 | `exitVerifierCandidate` | 必须在册，否则回 `VerifierNotCandidate`。立即移出名单。已有票数、当选结果和质押继续有效。 |
 | `withdrawVerifierStake` | 必须有待结算质押、已离开候选名单、当轮未领先、全部待验证责任已确定结果。对应错误依次为 `NoOutstandingVerifierStake`、`VerifierCandidateStillListed`、`VerifierLeadingCurrentRound`、`VerifierDutiesPending`。待履职错误返回其中最早的轮次。成功时扣罚并退回余款，清除质押起始轮。 |
 
@@ -188,7 +188,7 @@ Executor 先按 [统一铸造链路](07-minting.md#铸造链路) 取得整笔激
 | `addProviderQuota`、`removeProviderQuota`、`withdrawProviderQuota` | `providerId` 当前持有人 | `GroupActionJoin.onlyMemberOwner` | 全部 `nonReentrant` |
 | `activateGroup`、`deactivateGroup` | `groupId` 当前持有人 | `GroupActionManager.onlyGroupOwner` | 全部 `nonReentrant` |
 | `setGroupConfig` | `groupId` 当前持有人 | `GroupActionManager.onlyGroupOwner` | 无锁（只读依赖） |
-| `joinVerifierCandidate`、`resumeVerifierCandidate`、`updateVerifierCandidate`、`exitVerifierCandidate`、`withdrawVerifierStake` | `verifierId` 当前持有人 | `GroupActionVerify.onlyMemberOwner` | 均为 `nonReentrant` |
+| `joinVerifierCandidate`、`resumeVerifierCandidate`、`updateVerifierCandidateNextRound`、`exitVerifierCandidate`、`withdrawVerifierStake` | `verifierId` 当前持有人 | `GroupActionVerify.onlyMemberOwner` | 均为 `nonReentrant` |
 | `submitOriginScores` | `verifierId` 当前持有人 | `GroupActionVerify.onlyMemberOwner` | 依赖均为只读调用 |
 | `onProposalCreated` / `onProposalSubmitted` / `onProposalVoted` | Submit / Vote | Executor 包装函数的回调鉴权 | 库内不重复判定 |
 | `mintMemberReward`、`mintMemberRewards` | `memberId` 当前持有人 | `ExecutorBase.onlyMemberOwner` | 实现留在 Executor，不走库 |
