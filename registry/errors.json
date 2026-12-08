@@ -63,42 +63,6 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionVerify.sol"
-      ],
-      "interfaces": [
-        "IGroupActionVerifyErrors"
-      ],
-      "repo": "action",
-      "selector": "0x1020b409",
-      "signature": "ApplicationOverdue(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionVerify.sol"
-      ],
-      "interfaces": [
-        "IGroupActionVerifyErrors"
-      ],
-      "repo": "action",
-      "selector": "0xc3bdbd45",
-      "signature": "ApplicationStillResponsible(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionVerify.sol"
-      ],
-      "interfaces": [
-        "IGroupActionVerifyErrors"
-      ],
-      "repo": "action",
-      "selector": "0x4b5e5960",
-      "signature": "ApplicationStopped(uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
         "action/src/interfaces/IActionExecutor.sol"
       ],
       "interfaces": [
@@ -519,8 +483,8 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
-      "selector": "0xcda5095d",
-      "signature": "NoActiveApplication(uint256)"
+      "selector": "0x15fefc37",
+      "signature": "NoOutstandingVerifierStake(uint256)"
     },
     {
       "declarations": 2,
@@ -741,18 +705,6 @@
       "repo": "action",
       "selector": "0x6ce01173",
       "signature": "QuotaNotGranted(uint256,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionVerify.sol"
-      ],
-      "interfaces": [
-        "IGroupActionVerifyErrors"
-      ],
-      "repo": "action",
-      "selector": "0x95b29597",
-      "signature": "ReapplicationInStoppedRound(uint256)"
     },
     {
       "declarations": 1,
@@ -1053,8 +1005,104 @@
         "IGroupActionVerifyErrors"
       ],
       "repo": "action",
+      "selector": "0xad1c42e5",
+      "signature": "VerifierCandidateHasNoVotes(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0x25141a1c",
+      "signature": "VerifierCandidateHasVotes(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0x54551848",
+      "signature": "VerifierCandidateStillListed(uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0xd3bea3ba",
+      "signature": "VerifierDutiesPending(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0x1f2d4c12",
+      "signature": "VerifierLeadingCurrentRound(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0xbb2a4366",
+      "signature": "VerifierNotCandidate(uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
       "selector": "0x068d9c34",
       "signature": "VerifierNotElected(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0xc5743f3f",
+      "signature": "VerifierOverdue(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0xd5f5f733",
+      "signature": "VerifierStakeUnsettled(uint256)"
     },
     {
       "declarations": 2,
@@ -3461,16 +3509,16 @@
     }
   ],
   "summary": {
-    "declarations": 302,
+    "declarations": 306,
     "repos": {
-      "action": 112,
+      "action": 116,
       "core": 104,
       "group-chat": 45,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 273,
-    "unique_signatures": 254
+    "signatures": 277,
+    "unique_signatures": 258
   }
 }

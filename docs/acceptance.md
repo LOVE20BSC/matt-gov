@@ -281,7 +281,7 @@
 - 参数透传无丢失
 
 ### 公共验证者与 Round 历史
-**覆盖要求**：覆盖自有来源与 Provider 额度来源的加入、追加、部分撤回和全部退出逐笔更新当前 Round；成员可在同一行动混合多个来源，未使用的 Provider 额度留存合约内可退还；Provider 额度授予即存入合约，成员 `join` 只消耗可用额度。Provider 只能撤回自己提供的那部分：`withdrawProviderQuota` 按链群撤回未使用额度（可部分撤回，不改成员参与量），`removeProviderQuota` 收回整笔授权（含已投入部分，总参与量归零时自动退出），且只有该 Provider 当前持有人可调用。**成员退出按资金归属处理：自有资产返还成员，Provider 来源恢复为该 Provider 对该成员的可用额度、不转出合约**，成员可再次用同一额度加入。覆盖同轮多次变更、显式零值退出、最后成员退出移除 Group、无交互 Round 继承最近历史，以及加入阶段结束后不能回写。单个撤回操作：自有 `withdraw` 发 `GroupActionWithdrawn`，`withdrawProviderQuota` 只发 `ProviderQuotaRemoved`（不改参与量），`removeProviderQuota` 对已投入部分发 `GroupActionWithdrawn`、对整笔授权发 `ProviderQuotaRemoved`；成员退出时对自有金额发 `GroupActionWithdrawn`、对每个有余额的 Provider 发 `ProviderQuotaRestored`，再发 `GroupActionExited`；代币量只由 `GroupActionJoined`/`GroupActionWithdrawn` 承载，`GroupActionExited` 不带金额。验证阶段无需前置状态准备交易即可读取目标 Round 历史，验证集合只由目标 Round 历史决定，加入轮结束后停用、恢复或新增链群都不改变该轮验证集合；验证提交按成员历史顺序使用连续游标，每个成员每轮只产生一次新的冷写入。每项行动每轮至多一位当选验证者：得票严格最高者当选，平票保留当前领先者（先达到该票数者），无有效票的轮次没有当选者；投票结束即冻结结果，不需要额外锁定交易。零票申请不参与当选；修改申请说明保持同一 `applicationId`、从下一轮生效，不追加押金、不清票、不重置当选记录；撤销申请不改变当轮当选键，除非有申请票数严格超过当选者。验证者得票名册按 `(round, applicationId)` 记录，同一投票人只占一行、金额累加，按申请 id 与按验证者 id 两个入口读到同一份集合，名册金额之和等于该申请在该轮的票数，并等于当选查询返回的 `voteAmount`。验证者押金按行动配置在首次申请时划转、修改说明不重复划转，撤回时按最近三次实际当选的失职轮次扣罚后把余款退还给该 verifierId 的当前持有人（已当选不阻止撤回；仍在加入/验证期限内时回 `ApplicationStillResponsible`），且押金不进链群激活质押账本。每个成员的 `finalScore = participationAmount × originScore`，再用全行动总 `finalScore` 分配激励，不因所属 Group 不同而改变相同参与量/得分的权重；目标轮未完成验证时行动分配查询返回 `0`。当选者未完成全部验证批次时，本轮行动激励保持为 `0`，底层 Proposal 激励仍可按规则铸造或销毁，且不允许未经授权的其他验证者接管（当选键无超时、无接管，下一轮重新选举）。
+**覆盖要求**：覆盖自有来源与 Provider 额度来源的加入、追加、部分撤回和全部退出逐笔更新当前 Round；成员可在同一行动混合多个来源，未使用的 Provider 额度留存合约内可退还；Provider 额度授予即存入合约，成员 `join` 只消耗可用额度。Provider 只能撤回自己提供的那部分：`withdrawProviderQuota` 按链群撤回未使用额度（可部分撤回，不改成员参与量），`removeProviderQuota` 收回整笔授权（含已投入部分，总参与量归零时自动退出），且只有该 Provider 当前持有人可调用。**成员退出按资金归属处理：自有资产返还成员，Provider 来源恢复为该 Provider 对该成员的可用额度、不转出合约**，成员可再次用同一额度加入。覆盖同轮多次变更、显式零值退出、最后成员退出移除 Group、无交互 Round 继承最近历史，以及加入阶段结束后不能回写。单个撤回操作：自有 `withdraw` 发 `GroupActionWithdrawn`，`withdrawProviderQuota` 只发 `ProviderQuotaRemoved`（不改参与量），`removeProviderQuota` 对已投入部分发 `GroupActionWithdrawn`、对整笔授权发 `ProviderQuotaRemoved`；成员退出时对自有金额发 `GroupActionWithdrawn`、对每个有余额的 Provider 发 `ProviderQuotaRestored`，再发 `GroupActionExited`；代币量只由 `GroupActionJoined`/`GroupActionWithdrawn` 承载，`GroupActionExited` 不带金额。验证阶段无需前置状态准备交易即可读取目标 Round 历史，验证集合只由目标 Round 历史决定，加入轮结束后停用、恢复或新增链群都不改变该轮验证集合；验证提交按成员历史顺序使用连续游标，每个成员每轮只产生一次新的冷写入。每项行动每轮至多一位当选验证者：得票严格最高者当选，平票保留当前领先者（先达到该票数者），无有效票的轮次没有当选者；投票结束即冻结结果，不需要额外锁定交易。说明更新从下一轮生效，退出时保留当轮票数与领先记录。验证者票数及投票人按轮次与 `verifierId` 记录。同一投票人只占一行，金额累加并与该身份当轮票数对账。取回押金需已退列、当轮未领先且本次质押覆盖的最近三次正式当选均有结果。结清时扣罚并退款给该身份当前持有人。退出当轮结清后可重新入列。已获票者沿用说明和票数，零票者可换新说明。新的质押范围排除旧当选责任。每个成员的 `finalScore = participationAmount × originScore`，再用全行动总 `finalScore` 分配激励，不因所属 Group 不同而改变相同参与量/得分的权重；目标轮未完成验证时行动分配查询返回 `0`。当选者未完成全部验证批次时，本轮行动激励保持为 `0`，底层 Proposal 激励仍可按规则铸造或销毁，且不允许未经授权的其他验证者接管（当选键无超时、无接管，下一轮重新选举）。
 
 **测试方式**：
 - 单元测试：`action/test/GroupActionExecutor.t.sol` 的 Round 历史、验证场景
@@ -293,12 +293,12 @@
 - 停用链群的入选轮验证不被阻断
 - 未完成验证时行动分配查询为 `0`
 - 当选者未完成全部验证时行动激励为 0
-- 验证者押金只在撤回申请时结算：失职轮次扣罚、余款跟随 verifierId 的当前持有人；停止接票不退押金
-- 验证者得票名册与票数、当选查询返回的 `voteAmount` 三者恒等，两个入口结果一致
+- 退出候选名单时保留质押。取回时结算失职扣罚，余款退给 `verifierId` 的当前持有人
+- 得票名册中的投票额之和与该候选人的票数一致，当选者的票数与按轮选举查询的 `voteAmount` 一致
 - 底层 Proposal 激励独立处理
 
 ### Phase 与验证者边界
-**覆盖要求**：覆盖 Phase 边界与同步观测分账、最近 10 条观测优先及二分回溯、初始化 `ADJUST_THRESHOLD` 动态校准、首个成功推举自动同步、治理 Round 与 Phase 的一对一映射及历史不可回写；覆盖无当选者、验证者票为零、平票保留当前领先者、申请说明修改的生效轮次（下一轮）、撤销不改变当轮当选键、当选者连续批次提交与非当选者被拒（`VerifierNotElected`）、`verifierElectedRounds` 只列已结束轮次。
+**覆盖要求**：覆盖 Phase 边界与同步观测分账、最近 10 条观测优先及二分回溯、初始化 `ADJUST_THRESHOLD` 动态校准、首个成功推举自动同步、治理 Round 与 Phase 的一对一映射及历史不可回写；覆盖无当选者、验证者票为零、平票保留当前领先者、候选说明修改从下一轮生效、退出后保留当轮票数和当选记录、当选者连续批次提交与非当选者被拒（`VerifierNotElected`）、`electedRoundsByVerifierId` 只列已结束投票的当选轮次。
 
 **测试方式**：
 - 单元测试：`core/test/Phase.t.sol` 的同步、校准场景
@@ -342,7 +342,7 @@
 - 失败场景正确回滚
 
 ### GroupService 结算
-**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、来源 GroupAction 的验证者申请（当前 MemberNFT 持有人按该入口资格申请，没有 GroupService 成员登记）、零票行动的验证申请、Owner 取消激活后领取已参与轮次的服务激励。`GroupService.joinTokenAddress` 等于服务绑定的 `actionTokenAddress`，即来源社区代币本身。来源 GroupAction 若使用其他参与资产（例如 LP Pair），用来源社区 `tokenAddress + sourceActionId` 调用其 `joinTokenAddress` 查询。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。
+**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、来源 GroupAction 按 `verifierId` 记录的候选人质押和当轮验证结果、零票候选人的质押、Owner 取消激活后领取已参与轮次的服务激励。`GroupService.joinTokenAddress` 等于服务绑定的 `actionTokenAddress`，即来源社区代币本身。来源 GroupAction 若使用其他参与资产（例如 LP Pair），用来源社区 `tokenAddress + sourceActionId` 调用其 `joinTokenAddress` 查询。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。
 
 Provider 激励覆盖 0 至 `MAX_PROVIDER_LAYERS` 层追溯和比例配置。检查各层预算和逐来源份额分别向下取整，合计比例允许达到 100%。缺层份额回到该来源行动的 owner 分账基数，同一来源的多层份额合并领取并发出一条 `ProviderPaid`。验证实际铸造后按有预算的层分账、重复领取的 `ProviderRewardAlreadyMinted`、零额的 `ZeroProviderReward`、合伙人二次分配及其 100% 边界、服务合约中的取整尾差，以及转账和销毁事件对账。
 

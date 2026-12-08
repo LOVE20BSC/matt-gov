@@ -15,11 +15,11 @@
 | GroupAction | `removeProviderQuota` 按输入顺序写账并发已用额度的 `GroupActionWithdrawn` 与 `ProviderQuotaRemoved`，全部项写完后只做一次汇总退款。退款成功后仅为本批真正归零的成员按输入顺序发 `GroupActionExited`。重复项、任一项失败或汇总退款失败整笔回滚。`addProviderQuota` 与 `removeProviderQuota` 保留调用方自定的批次大小，调用者可按交易 gas 预算拆分，失败后缩小输入重试。 |
 | LP / GroupAction | 默认 profile 与默认 compiler 的部署尺寸。`forge build --sizes` 使用 `foundry.toml` 的默认优化配置且不使用 `via_ir`。`LpExecutor` 与 `GroupActionExecutor` runtime 均不超过 24,576 字节，共享接口本身不增加 runtime bytecode。 |
 | GroupAction | 五条 `joined*` 分页与两份按轮历史符合分页契约；当前参与关系按 `tokenAddress + actionId + groupId + memberId` 维护，无公共强制清理入口。 |
-| GroupAction | 每轮唯一当选验证者、批次连续游标、全链群验证完成后冻结分数；验证完成只记录 `generatedActionReward`，不提前铸造。 |
+| GroupAction | 每轮唯一当选验证者，批次游标连续，全链群验证完成后冻结分数并记录 `generatedActionReward`。候选人退出后保留已有票和当选责任。本轮有票者结清后通过恢复入口沿用说明及票数，本轮零票者可重新入列并换用新说明。 |
 | GroupAction | 首次有效成员领取时铸造整笔提案奖励；有效参与、验证和成员得分任一无效时不会消耗整笔奖励；成员级去重正确，成员激励 `burnAmount` 恒为 0。 |
 | GroupService | 构造只接收 GroupAction Executor，并从其 `MINT_ADDRESS()` 派生 Mint 与其余依赖；不存在 `join`、`exit`、`ServiceJoined`、`ServiceExited` 或其他服务参与写入，但实现共享 `IActionParticipationView` 的三项只读查询。`joinTokenAddress` 等于服务绑定的 `actionTokenAddress`（来源社区代币）；来源 GroupAction 的非同代币参与资产只能从来源 Executor 的对应 token/action 查询。 |
-| GroupService | 两个金额查询分别汇总来源社区全部 GroupAction 的激活质押与全部验证者申请押金，两类资金都使用服务的 `actionTokenAddress`。`joinedAmountByMemberId` 对同一 MemberNFT 兼任 owner 和验证者及跨多个来源行动的实际质押求和；当前来源加入轮读取最新余额，过去轮次保持轮末快照，键为 `phase - 1`。覆盖全部申请人、零票或落选、停止、逾期未取消、修改说明、成功取消后移除全额（含销毁量）、取消失败保留全额，以及不扣除预计惩罚。 |
-| GroupService | owner、公共验证者、Provider 和合伙人资格完全由来源 GroupAction 的按轮结果与配置形成；参与金额查询不创建服务成员、加入、退出或 Group Chat 资格，也不改变申请、投票、验证和奖励归档。没有独立加入动作的成员仍能按真实角色领取。 |
+| GroupService | 两个金额查询分别汇总来源社区全部 GroupAction 的激活质押与验证候选人质押，两类资金都使用服务的 `actionTokenAddress`。`joinedAmountByMemberId` 对同一 MemberNFT 兼任 owner 和验证者及跨多个来源行动的实际质押求和；当前来源加入轮读取最新余额，过去轮次保持轮末快照，键为 `phase - 1`。覆盖零票、落选、退出候选名单、逾期、修改说明、成功取回后移除全额（含销毁量），以及取回失败时保留全额。 |
+| GroupService | owner、公共验证者、Provider 和合伙人资格完全由来源 GroupAction 的按轮结果与配置形成；参与金额查询不创建服务成员、加入、退出或 Group Chat 资格，也不改变候选人、投票、验证和奖励归档。没有独立加入动作的成员仍能按真实角色领取。 |
 | GroupService | 首次有效角色领取才铸造服务提案奖励；来源分母、角色权重、逐项取整和错误优先级符合规格；Provider/合伙人平行 `sourceActionIds[]` 与 `groupIds[]` 必须等长，最多 32 项，超限回 `TooManyRewards(actual, 32)`，任一元素失败整批回滚；合伙人及 Provider 候选分页和批量领取可续跑。 |
 | Provider 激励 | 来源追溯深度与服务比例数组覆盖 0 至 `MAX_PROVIDER_LAYERS` 层，拒绝超过层数上限或合计超过 100% 的配置。按加入期末归属计分，遇到缺失归属、循环、owner 或来源深度不足时由 owner 承接。每层分别取整，同一来源的多层份额合并领取。服务已铸造时按实际有预算的层分账，整轮 Provider 领取对零分母链群只读一次来源总额。 |
 | 群聊集成 | GroupActionChatManager 只接受精确绑定的 GroupAction Executor、`Callback` 模式和已初始化的行动，其他情况统一回 `ActionNotExist`；Provider-only 成员和近期投票者可发言；重复激活回 `AlreadyManaged`；三个 Manager 的 Vote getter 与 Action Manager 的 Submit getter 必须与实际依赖一致。 |

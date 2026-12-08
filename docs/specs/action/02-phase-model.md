@@ -24,7 +24,7 @@ Action Executor 共享 Core 投票轴，但参与、验证和铸币生命周期�
 | LP / GroupAction 参与快照 | `memberIdsByActionId` |
 | GroupAction 参与历史 | `joinInfo`、`joinedAmountByGroupId`、`groupIdsByRound`、`memberIdsByGroupId`、`providerAmountsByMemberId`、`verificationInfosByRound` |
 | GroupAction 激活质押历史 | `totalActivationStakeByRound`、`activationStakeByGroupIdByRound`（快照键为激活/停用时的 `phase - 1`） |
-| GroupAction 验证者押金历史 | `totalVerifierStakeByRound`、`totalVerifierStakeByRoundByVerifierId`（快照键为申请押金变化时的 `phase - 1`） |
+| GroupAction 验证者押金历史 | `totalVerifierStakeByRound`、`totalVerifierStakeByRoundByVerifierId`（快照键为候选人质押变化时的 `phase - 1`） |
 
 激活质押和验证者押金变动时，GroupAction 使用交易流程中已读取的 Phase，经 `ActionRoundAxis.joinRoundAtPhase(phase)` 得到历史键。查询当前来源加入轮时反映最新余额，较早轮次保留该轮结束时快照。GroupService 的两个金额查询分别读取两类来源历史的社区总量和 `memberId` 总量后相加。
 

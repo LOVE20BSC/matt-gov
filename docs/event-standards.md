@@ -233,7 +233,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | action.group | 根键 → actionId → round → groupId → 配置值 → 旧值 | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged` |
 | action.participation | 根键 → actionId → memberId → round → groupId → providerId → 数值/布尔 → 文本数组 | `GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited`、`LpJoined`、`LpWithdrawn`、`LpExited`、`MemberRewardMinted` |
 | action.quota | 根键 → actionId → groupId → providerId → memberId → 数值 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
-| action.verification | 根键 → actionId → 主体 id（`memberId`/`groupId`/`voterId`/`verifierId`）→ round → `applicationId`/`verifierId` → 次级 id（被投的验证者、上一申请或准备归属的 `providerId`）→ 数值/布尔 → 文本/数组 | `OriginScoresSubmitted`、`VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationPunished`、`VerifierApplicationStopped`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`ApplicationVoteRecorded`、`GroupActionRewardStatsPrepared` |
+| action.verification | 根键 → actionId → 主体 id（`memberId`/`groupId`/`voterId`/`verifierId`）→ 轮次 → 次级 id（`verifierId`/`providerId`）→ 质押起始轮 → 数值/布尔 → 文本/数组 | `OriginScoresSubmitted`、`VerifierCandidateJoined`、`VerifierCandidateResumed`、`VerifierCandidateDescriptionUpdated`、`VerifierCandidateExited`、`VerifierStakeDeposited`、`VerifierStakeWithdrawn`、`VerifierVoteRecorded`、`GroupActionRewardStatsPrepared` |
 | action.partners | 根键 → sourceActionId → round → groupId → 新表 → 旧表 | `PartnersChanged` |
 | action.service | 根键 → serviceActionId → round → 对象链（groupId 或 actionTokenAddress）→ 源链/角色 → 数值 | `PartnerPaid`、`ProviderPaid`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
 | gc.management | 根键 → 对象标识（id 或对象地址）→ actor id → actor 地址 → 新值组 → 旧值组 | `AdminChanged`、`MemberStatusChanged`、`AdminSenderBanChanged`、`GroupChatActivated`、`PostingAllowedChanged`、`ScopeSourceChanged`、`BanSourceChanged`、`BeforePostPluginChanged`、`AfterPostPluginChanged` |
@@ -264,7 +264,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - 不加 `inputTokenSymbol`（§6.6：机器可读的值不得用 `string`，资产标识一律用 address）、不加路由 / Router 地址（不可变部署参数不进事件，§3.2；单币场景 path 可推导，多跳路由单发子事件，不预留空字段）。
 - **事件名保留 `Hub` 前缀**（`periphery/src/interfaces/ILOVE20Hub.sol`）：`Hub` 是**可读性约定**（一眼看出层级），不承担唯一性职责（§5.1.1）。`LiquidityStaked` / `LiquidityAdded` 为完成时态的事实句，`WithToken` / `WithNative` 限定资金形态，与入口函数一一对应。`caller` 占第三个 indexed 槽；`memberOwner` **不进 Hub 事件**——Hub 层不复制归属快照，core `LiquidityStaked.memberOwner` 已提供，同 tx hash 可联立。
 
-成员级后置累计票数写 `voteAmountTotal`，轮级总量写 `totalVoteAmount`：`total*` 前缀按 `dev-standards.md` §5.2 保留给社区级聚合，成员级累计沿用 `action` 已冻结的 `ApplicationVoteRecorded.voteAmountTotal` 词形；两者是不同维度，不是同一字段的两种写法。
+成员级后置累计票数写 `voteAmountTotal`，轮级总量写 `totalVoteAmount`：`total*` 前缀按 `dev-standards.md` §5.2 保留给社区级聚合，成员级累计沿用 `action` 已冻结的 `VerifierVoteRecorded.voteAmountTotal` 词形；两者是不同维度，不是同一字段的两种写法。
 
 ### 6.2 根键与链路
 
@@ -281,9 +281,9 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - 分配优先级：根键 → 主对象 id 链 → actor。主对象键占满时，actor 降为非 indexed 字段。
 - 纯链路事件（`GroupActionChatActivated`）的 3 个槽给 `tokenAddress`、`actionId`、`groupId`；`operator` 入 payload。`TokenGroupActivated` 的三个槽给 `tokenAddress`、`groupId`、`operator`。
 - `string` / `bytes` / 动态数组绝不 indexed；禁止 anonymous event。
-- actor 与主对象 id 应当 indexed；同组事件必须在迁移中对齐（`VerifierApplicationStopped`、`StakesMerged`）。
+- actor 与主对象 id 应当 indexed；同组事件必须在迁移中对齐（`VerifierCandidateExited`、`StakesMerged`）。
 - `gc.management` 族的 actor 在只剩一个槽时按「对象标识形态」择一：对象标识是 **id** 时第三个槽给 actor **地址**（`AdminChanged`、`MemberStatusChanged`、`AdminSenderBanChanged`）；对象标识是**地址**时第三个槽给 actor **id**（`ScopeSourceChanged`、`BanSourceChanged`、`BeforePostPluginChanged`、`AfterPostPluginChanged`）；对象只有根键时 id 与地址都 indexed（`PostingAllowedChanged`、`GroupChatActivated`；后者的 `ownerId` 是 actor id 且恒等于 `groupId`）。这样每个事件至少提供一个对象键和一个 actor 的可过滤形式——钱包按地址订阅、协议按 id 对账各取所需。
-- **已登记的三槽取舍**：`ApplicationVoteRecorded` 的三个槽被 `tokenAddress` / `actionId` / `applicationId` 占满，`voterId` 与 `verifierId` 降为 payload；它不与同族前 6 条「actor indexed」对齐，是槽位优先级的结果，不是漂移。`PartnersChanged` / `PartnerPaid` 的三个槽被 `sourceTokenAddress` / `sourceActionId` / `groupId` 占满，`partnerIds`（动态数组，禁止 indexed）与 `partnerId` 不能作为 topic；按收款人检索必须从 payload 建链下索引，不改为可过滤而牺牲对象键。
+- **已登记的三槽取舍**。`VerifierVoteRecorded` 以 `tokenAddress`、`actionId` 和 `verifierId` 为索引，`voterId` 放在 payload，便于按候选人查票。`PartnersChanged` / `PartnerPaid` 的三个槽被 `sourceTokenAddress` / `sourceActionId` / `groupId` 占满，`partnerIds`（动态数组，禁止 indexed）与 `partnerId` 不能作为 topic；按收款人检索必须从 payload 建链下索引，不改为可过滤而牺牲对象键。
 - **`core.stake` 的 `caller` / `memberOwner` 不占 indexed 槽**：`LiquidityStaked` / `BoostStaked` 的三个槽已被 `tokenAddress`（根键）/ `round`（轮次键）/ `memberId`（主对象 id）占满，按上面的优先级 `caller` 与 `memberOwner` 落 payload。它们的用途是**在事件流内自包含地还原调用链**（回填 `memberId` 与 `tx.from` 之间缺失的那一层），属于「拿到这条日志后现看」而非「按地址订阅」，与钱包按 actor 地址过滤的需求不同——后者已有 core 的 `memberId` 可先定位到人。同族的 `StakesMerged` 把 `round` 降为 payload 换得 `sourceMemberId` / `targetMemberId` 两个槽，是因为它的两个成员 id 都是主对象；两条规则一致：**主对象键优先于轮次键，轮次键优先于 actor 地址**。
 
 ### 6.4 角色词表
@@ -346,7 +346,8 @@ v1 基线：
 | `ServiceActionCreated.providerIncentiveRatios` | ≤`MAX_PROVIDER_LAYERS` 项 |
 | `GroupActionJoined.verificationValues` | ≤16 项，每项 ≤1024 字节 |
 | `OriginScoresSubmitted.scores` | ≤`MAX_VERIFICATION_BATCH`（100） |
-| `VerifierApplicationSubmitted.description` | ≤1024 字节 |
+| `VerifierCandidateJoined.description` / `VerifierCandidateDescriptionUpdated.description` | 各 ≤1024 字节 |
+| `VerifierStakeWithdrawn.failedRounds` | ≤3 项 |
 | `AirdropSnapshotUriUpdated.snapshotUri` / `prevSnapshotUri` | 各 ≤256 字节（`MAX_SNAPSHOT_URI_BYTES = 256`） |
 
 新值在 `updateSnapshotUri` 写入/emit 前按 `bytes(snapshotUri).length` 校验，旧值为上一次同样受该上限约束的存储值，两个 `string` 字段同界。
@@ -367,7 +368,7 @@ v1 基线：
 
 当前派生缓存清单与推导来源见 `.scratch/events-spec/01-gap-table.md` §7，包括 Launch credit、Stake LP 基准、pair 地址、Phase 观测、holder 集合、手续费结算除数、`govRatioAtMint`、验证排名、provider 索引、join block/amount、mint nonce、ban operator 状态、admin 有效性与消息索引。
 
-以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`OriginScoresSubmitted.scores[]` 与 `memberId` 的逐项绑定（只保证同批同轮）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按来源行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减、`GroupActionVerify` 的 `hasPreviousApplication` 身份对（由申请事件全集推导）。
+以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`OriginScoresSubmitted.scores[]` 与 `memberId` 的逐项绑定（只保证同批同轮）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按来源行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减。
 
 **同 payload 内的恒等冗余优先删除，不登记为派生缓存**：若某字段恒等于同一事件 payload 中另外两个字段的乘积或比值，它不构成独立事实，携带即冗余，删除后折叠能力不下降。`LiquidityStaked` 的成员后置治理权即属此类——它恒等于同事件的 `liquidityShares × promisedWaitingPhases`（`Stake._govPowerOf` 的实现），因此不设 `govPower` 字段；`BoostStaked` 的 payload 里没有 `liquidityShares`，同名字段不可由本事件推导，故保留。这与 §6.7「旧值由新值恒等可推时可以省略」同源，区别只在省略的是同 payload 内的派生量而非旧值。
 
@@ -421,7 +422,7 @@ v1 基线：
 | GroupConfig | 激活、停用、配置变更 | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged` |
 | Participation | LP / GroupAction 的加入、提取与退出 | `LpJoined`、`LpWithdrawn`、`LpExited`、`GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited` |
 | ProviderQuota | 配额增加、移除、退出恢复 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
-| Verification | 申请、描述更新、停止、处罚、取消、质押、退款、原始分、投票 | `VerifierApplicationSubmitted`、`VerifierApplicationDescriptionUpdated`、`VerifierApplicationStopped`、`VerifierApplicationPunished`、`VerifierApplicationCancelled`、`VerifierStakeDeposited`、`VerifierStakeRefunded`、`OriginScoresSubmitted`、`ApplicationVoteRecorded` |
+| Verification | 候选人加入、恢复、修改说明、退出、存入质押、结算质押、投票、原始分 | `VerifierCandidateJoined`、`VerifierCandidateResumed`、`VerifierCandidateDescriptionUpdated`、`VerifierCandidateExited`、`VerifierStakeDeposited`、`VerifierStakeWithdrawn`、`VerifierVoteRecorded`、`OriginScoresSubmitted` |
 | Partners | 设置合伙人分账、服务分账 | `PartnersChanged`、`PartnerPaid`、`ProviderPaid` |
 | Rewards | Core 提案奖励、Executor 成员/角色结算、服务分发与销毁 | `ProposalRewardMinted`、`MemberRewardMinted`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
 | GroupActionRewardStats | 分批准备已结束轮次的链群行动激励总额与指定 Provider 的归属 | `GroupActionRewardStatsPrepared` |
@@ -484,7 +485,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
 5. 事件签名以各仓 `src/interfaces/` 为准；本文不复制签名。
 6. 共享事件类的全部发射者必须在本文 §4.2 与 ABI 基线中列明。
 7. 顺序测试必须覆盖依赖序（§3.4 第 5 条），包括 `FeeReclassified → FeesSettled`、`FeeReclassified → StakeWithdrawn`/`LiquidityStaked`、`FeesSettled → StakeWithdrawn`、`TokenMinted`/`LaunchCountAdded` → 依赖它们的 `GovRewardMinted`。
-8. 累计值测试必须断言 `cumulative == fold`，至少覆盖 `RoundRewardReserved.totalRewardReserved`、`OriginScoresSubmitted.totalFinalScore`、`LaunchCountAdded.issuedCount`、`ApplicationVoteRecorded.voteAmountTotal`、`FeesSettled.totalBurnedToken`/`totalParentTokenBurned`、`MemberMinted.totalBurnedForMint`、`VoteCast.voteAmountTotal`/`totalVoteAmount`、`RewardBurned`/`ProposalRewardBurned` 共享的 `totalRewardBurned`、`GovRewardMinted`/`ProposalRewardMinted` 的 `totalRewardMinted`，以及按事件逐个枚举的聚合量：`totalGovPower` 在 `LiquidityStaked`/`BoostStaked`/`Unstaked`/`StakesMerged`；`totalValidBoostShares` 在 `BoostStaked`/`Unstaked`；`totalBoostShares` 在 `BoostStaked`/`StakeWithdrawn`；`totalLiquidityShares` 在 `LiquidityStaked`/`StakeWithdrawn`；`totalWithdrawableLp` 在 `FeeReclassified`/`LiquidityStaked`/`StakeWithdrawn`；`totalFeeLp` 在 `FeeReclassified`/`FeesSettled`。两个 `valid*` 总量必须等于同轮 `Added - Removed`，两个余额/份额总量必须等于 `totalStake` 的同名字段——只断言其中一个锚点不算覆盖。
+8. 累计值测试必须断言 `cumulative == fold`，至少覆盖 `RoundRewardReserved.totalRewardReserved`、`OriginScoresSubmitted.totalFinalScore`、`LaunchCountAdded.issuedCount`、`VerifierVoteRecorded.voteAmountTotal`、`FeesSettled.totalBurnedToken`/`totalParentTokenBurned`、`MemberMinted.totalBurnedForMint`、`VoteCast.voteAmountTotal`/`totalVoteAmount`、`RewardBurned`/`ProposalRewardBurned` 共享的 `totalRewardBurned`、`GovRewardMinted`/`ProposalRewardMinted` 的 `totalRewardMinted`，以及按事件逐个枚举的聚合量：`totalGovPower` 在 `LiquidityStaked`/`BoostStaked`/`Unstaked`/`StakesMerged`；`totalValidBoostShares` 在 `BoostStaked`/`Unstaked`；`totalBoostShares` 在 `BoostStaked`/`StakeWithdrawn`；`totalLiquidityShares` 在 `LiquidityStaked`/`StakeWithdrawn`；`totalWithdrawableLp` 在 `FeeReclassified`/`LiquidityStaked`/`StakeWithdrawn`；`totalFeeLp` 在 `FeeReclassified`/`FeesSettled`。两个 `valid*` 总量必须等于同轮 `Added - Removed`，两个余额/份额总量必须等于 `totalStake` 的同名字段——只断言其中一个锚点不算覆盖。
 9. 例外路径测试必须逐条覆盖 E1–E4：
    - E1：`TokenMinted → GenesisTokenCreated`/`TokenLaunched`，事件中的地址与部署地址一致；
    - E2：mock 返回值与预计算不同，事件报告实际返回值；

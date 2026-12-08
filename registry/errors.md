@@ -12,9 +12,6 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `ActionTokenParentMismatch(address,address,address)` | `0x4757480b` | `IGroupServiceExecutorErrors` | 1 |
 | action | `AlreadyCreated(address,uint256)` | `0xca699de2` | `IActionExecutorErrors` | 1 |
 | action | `AlreadyInOtherGroup(uint256,uint256,uint256)` | `0x246d0493` | `IGroupActionJoinErrors` | 1 |
-| action | `ApplicationOverdue(uint256,uint256)` | `0x1020b409` | `IGroupActionVerifyErrors` | 1 |
-| action | `ApplicationStillResponsible(uint256,uint256)` | `0xc3bdbd45` | `IGroupActionVerifyErrors` | 1 |
-| action | `ApplicationStopped(uint256)` | `0x4b5e5960` | `IGroupActionVerifyErrors` | 1 |
 | action | `BatchLengthMismatch(uint256,uint256)` | `0x81b5b207` | `IActionExecutorErrors` | 1 |
 | action | `BelowMinJoinAmount(uint256,uint256)` | `0x21bb7f42` | `IGroupActionJoinErrors` | 1 |
 | action | `DeactivationLockedInActivatedRound(uint256,uint256)` | `0xb1f4faaf` | `IGroupActionManagerErrors` | 1 |
@@ -49,7 +46,7 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `JoinNotOpen(address,uint256,uint256,uint256)` | `0x81013803` | `IGroupActionJoinErrors`, `ILpExecutorErrors` | 2 |
 | action | `MemberRewardPoolEmpty(address,uint256)` | `0x86b94627` | `IActionExecutorErrors` | 1 |
 | action | `MemberRewardRoundedToZero(address,uint256,uint256)` | `0xd632d7c1` | `IActionExecutorErrors` | 1 |
-| action | `NoActiveApplication(uint256)` | `0xcda5095d` | `IGroupActionVerifyErrors` | 1 |
+| action | `NoOutstandingVerifierStake(uint256)` | `0x15fefc37` | `IGroupActionVerifyErrors` | 1 |
 | action | `NotGroupOwner(uint256)` | `0x54a55079` | `IGroupActionManagerErrors`, `IGroupServiceExecutorErrors` | 2 |
 | action | `NotJoined(address,uint256,uint256)` | `0x847d1a6f` | `IGroupActionJoinErrors`, `ILpExecutorErrors` | 2 |
 | action | `NotMemberOwner(uint256)` | `0x33393244` | `IActionExecutorErrors` | 1 |
@@ -68,7 +65,6 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `QuotaMemberIsGroupOwner(uint256)` | `0x1c797969` | `IGroupActionJoinErrors` | 1 |
 | action | `QuotaMemberIsProvider(uint256)` | `0x3791977c` | `IGroupActionJoinErrors` | 1 |
 | action | `QuotaNotGranted(uint256,uint256,uint256)` | `0x6ce01173` | `IGroupActionJoinErrors` | 1 |
-| action | `ReapplicationInStoppedRound(uint256)` | `0x95b29597` | `IGroupActionVerifyErrors` | 1 |
 | action | `RemarkTooLong(uint256,uint256,uint256)` | `0x56fa372b` | `IGroupPartnersErrors` | 1 |
 | action | `RewardAlreadyMinted(address,uint256,uint256,uint256)` | `0xf41a3e9f` | `IActionExecutorErrors` | 1 |
 | action | `RewardArraysLengthMismatch(uint256,uint256)` | `0xe91d3a16` | `IGroupServiceExecutorErrors` | 1 |
@@ -93,7 +89,15 @@ Revert site locations are not committed (they drift on every refactor); run with
 | action | `VerificationKeyEmpty(uint256)` | `0x018dba2b` | `IGroupActionManagerErrors` | 1 |
 | action | `VerificationKeyTooLong(uint256,uint256,uint256)` | `0xcbe7d4ac` | `IGroupActionManagerErrors` | 1 |
 | action | `VerificationValueTooLong(uint256,uint256,uint256)` | `0x762fe301` | `IGroupActionJoinErrors` | 1 |
+| action | `VerifierCandidateHasNoVotes(uint256,uint256)` | `0xad1c42e5` | `IGroupActionVerifyErrors` | 1 |
+| action | `VerifierCandidateHasVotes(uint256,uint256)` | `0x25141a1c` | `IGroupActionVerifyErrors` | 1 |
+| action | `VerifierCandidateStillListed(uint256)` | `0x54551848` | `IGroupActionVerifyErrors` | 1 |
+| action | `VerifierDutiesPending(uint256,uint256)` | `0xd3bea3ba` | `IGroupActionVerifyErrors` | 1 |
+| action | `VerifierLeadingCurrentRound(uint256,uint256)` | `0x1f2d4c12` | `IGroupActionVerifyErrors` | 1 |
+| action | `VerifierNotCandidate(uint256)` | `0xbb2a4366` | `IGroupActionVerifyErrors` | 1 |
 | action | `VerifierNotElected(uint256,uint256)` | `0x068d9c34` | `IGroupActionVerifyErrors` | 1 |
+| action | `VerifierOverdue(uint256,uint256)` | `0xc5743f3f` | `IGroupActionVerifyErrors` | 1 |
+| action | `VerifierStakeUnsettled(uint256)` | `0xd5f5f733` | `IGroupActionVerifyErrors` | 1 |
 | action | `WithdrawAmountExceeded(uint256,uint256)` | `0xbffdd230` | `IGroupActionJoinErrors`, `ILpExecutorErrors` | 2 |
 | action | `ZeroActionTokenAddress()` | `0x95bf90a9` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ZeroEffectiveJoinAmount(address,uint256,uint256)` | `0xcf075bed` | `IActionExecutorErrors` | 1 |
@@ -281,4 +285,4 @@ Revert site locations are not committed (they drift on every refactor); run with
 | tools | `ZeroGasLimit()` | `0x3e267f95` | `IBatchTransferErrors` | 1 |
 | tools | `ZeroRecipient(uint256)` | `0xef28bd44` | `IBatchTransferErrors` | 1 |
 
-Total: 302 declarations, 254 unique signatures.
+Total: 306 declarations, 258 unique signatures.

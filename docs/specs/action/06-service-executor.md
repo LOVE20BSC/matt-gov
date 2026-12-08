@@ -61,15 +61,15 @@ Submit 的内层创建数据传 `abi.encode(GroupServiceCreationParams(...))`。
 
 三个内置 Executor 共享 [`IActionParticipation.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IActionParticipation.sol) 中 `IActionParticipationView` 声明的 `joinedAmountByActionId`、`joinedAmountByMemberId` 与 `joinTokenAddress` 三项只读能力。`IActionParticipation` 继承该视图并增加 `exit`，完整接口由 LP 与 GroupAction 实现。GroupService 只实现共享只读视图，没有服务参与写入。三个查询以服务的 `serviceTokenAddress + serviceActionId` 定位服务 Proposal，`serviceActionId` 不选择单个底层来源 GroupAction。
 
-`joinedAmountByActionId` 返回来源社区全部 GroupAction 在指定来源加入轮仍未释放的链群激活质押与验证者申请押金之和。`joinedAmountByMemberId` 返回同一总量中归属于指定 `memberId` 的部分。作为链群 owner 时，用于匹配激活质押的身份键是 `groupId`。作为验证者时，用于匹配申请押金的身份键是 `verifierId`。`groupId` 与 `verifierId` 都是 MemberNFT 的 `memberId`。同一 MemberNFT 同时持有两种角色或涉及多个来源行动时，各笔实际锁定金额相加。
+`joinedAmountByActionId` 返回来源社区全部 GroupAction 在指定来源加入轮仍未释放的链群激活质押与验证候选人质押之和。`joinedAmountByMemberId` 返回同一总量中归属于指定 `memberId` 的部分。作为链群 owner 时，用于匹配激活质押的身份键是 `groupId`。作为验证者时，用于匹配候选人质押的身份键是 `verifierId`。`groupId` 与 `verifierId` 都是 MemberNFT 的 `memberId`。同一 MemberNFT 同时持有两种角色或涉及多个来源行动时，各笔实际锁定金额相加。
 
 两类锁定资金都使用来源社区代币，也就是服务的 `actionTokenAddress`。`joinTokenAddress` 返回该社区代币。当服务代币是来源社区代币的直接父币时，两者不同。它不是来源 GroupAction 的成员参与资产，后者可能使用 LP token 等其他代币。来源资产须以来源社区 `tokenAddress` 和来源 `actionId` 调用 `GroupActionExecutor.joinTokenAddress` 查询，服务行动 ID 不能代替来源行动 ID。
 
 两个金额按来源加入轮读取，轮次等于 `phase - 1`。查询当前来源加入轮时反映最新锁定余额，查询过去轮次时返回该轮结束时快照。来源端 `totalActivationStakeByRound`、`activationStakeByGroupIdByRound`、`totalVerifierStakeByRound` 与 `totalVerifierStakeByRoundByVerifierId` 都按同一轮次键保存记录。
 
-验证者申请押金按全部申请人的原始锁定金额计数，与申请是否获得票、是否当选或是否逾期失职无关。已停止或已逾期但在成功取消前的申请仍计入，查询不扣除按失职记录估算的惩罚。修改说明或停止接票不改变金额。成功取消申请会从该交易所属的 `phase - 1` 轮次起移除整笔原始押金，包括退款前销毁的部分。取消失败时整笔押金保留，所有轮次读数不变。较早轮次在之后发生取消时仍保留原有轮末快照。
+候选人质押按取回前锁定的全额计入。退出候选名单或逾期失职后，质押继续计入。取回成功时，从当前 `phase - 1` 轮的读数移除整笔金额，包括销毁的部分。取回失败时，各轮继续保留原有金额。历史轮保留轮末快照。
 
-这些查询只表示来源社区的锁定质押参与量，不创建服务成员、服务加入或服务退出状态。它们不改变 Group Chat 参与资格、角色奖励资格、申请与投票归档、验证结果或既有惩罚与奖励结算。
+这些查询只表示来源社区的锁定质押参与量，不创建服务成员、服务加入或服务退出状态。它们不改变 Group Chat 参与资格、角色奖励资格、候选人与投票归档、验证结果或既有惩罚与奖励结算。
 
 [组织验收](../../acceptance.md#groupservice-结算) 按「服务预算 → 轮级来源分母 → 角色权重 → 取整」的顺序判断：服务 Proposal 激励为零、轮次未完成验证或来源分母为零时先回滚 `MemberRewardPoolEmpty(tokenAddress, round)`；分母非零而该成员没有任何角色权重时回滚 `ZeroRewardWeight(tokenAddress, actionId, memberId)`；有权重和预算但结算额取整为零时回滚 `MemberRewardRoundedToZero(tokenAddress, round, memberId)`。无效请求不会提前触发整笔提案奖励铸造。
 

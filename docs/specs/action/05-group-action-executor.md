@@ -14,11 +14,11 @@ GroupAction 使用 MemberNFT 身份，`groupId` 是链群主体的 `memberId`，
 
 `GroupActionManager` 负责行动建立、链群的激活与停用、链群配置变更，以及链群集合、质押和描述快照的查询。`onProposalCreated` 写入创建配置和创建轮，供加入、验证与结算读取。
 
-Submit 的内层创建数据传 `abi.encode(GroupActionCreationParams(...))`。`providerTraceDepth` 的取值范围是 0 至 `MAX_PROVIDER_LAYERS`，该上限由 GroupAction 和 GroupService 共同使用。直接 Provider 的层索引为 0，之后每层是上一层 Provider 在同一链群的首次归属。深度为 0 时，各层行动激励均按本群总分归属链群 owner。鉴权与重复创建守卫后验证编码，无法解码时回滚 `InvalidGroupActionCreationData`，追溯深度越界时回滚 `ProviderTraceDepthExceeded`。参与代币的 `totalSupply()` 调用回滚时报告 `InvalidJoinTokenAddress(joinTokenAddress)`。调用成功但返回值无法按 `uint256` 解码时，由 ABI 解码回滚。`maxJoinAmountRatio` 和 `activationMinGovRatio` 最高为 `1e18`，`verifierPunishmentRatio` 必须严格位于 `(0, 1e18)`。`verifierStakeAmount = 0` 表示申请免押金。`GroupActionCreated` 记录完整创建配置，包括追溯深度和验证模板。
+Submit 的内层创建数据传 `abi.encode(GroupActionCreationParams(...))`。`providerTraceDepth` 的取值范围是 0 至 `MAX_PROVIDER_LAYERS`，该上限由 GroupAction 和 GroupService 共同使用。直接 Provider 的层索引为 0，之后每层是上一层 Provider 在同一链群的首次归属。深度为 0 时，各层行动激励均按本群总分归属链群 owner。鉴权与重复创建守卫后验证编码，无法解码时回滚 `InvalidGroupActionCreationData`，追溯深度越界时回滚 `ProviderTraceDepthExceeded`。参与代币的 `totalSupply()` 调用回滚时报告 `InvalidJoinTokenAddress(joinTokenAddress)`。调用成功但返回值无法按 `uint256` 解码时，由 ABI 解码回滚。`maxJoinAmountRatio` 和 `activationMinGovRatio` 最高为 `1e18`，`verifierPunishmentRatio` 必须严格位于 `(0, 1e18)`。`verifierStakeAmount = 0` 表示入列时免押金。`GroupActionCreated` 记录完整创建配置，包括追溯深度和验证模板。
 
 创建成功时只解码一次。创建出错时单独复验编码，编码有效则原样传出创建失败的原因，包括 Phase 的错误。
 
-链群配置中，`maxCapacity = 0` 使用理论容量，`maxJoinAmount` 和 `maxAccounts` 为零表示未另设链群级上限。非零最大加入量须大于或等于最小加入量。链群描述与验证者申请说明各限 1024 字节。`descriptionByRound` 按**投票轮**读取链群描述，与 `GroupActivated` 和 `GroupConfigChanged` 的轮次一致。空缺轮继承最近一次记录，从未设置时返回空串。
+链群配置中，`maxCapacity = 0` 使用理论容量，`maxJoinAmount` 和 `maxAccounts` 为零表示未另设链群级上限。非零最大加入量须大于或等于最小加入量。链群描述与验证候选人说明各限 1024 字节。`descriptionByRound` 按**投票轮**读取链群描述，与 `GroupActivated` 和 `GroupConfigChanged` 的轮次一致。空缺轮继承最近一次记录，从未设置时返回空串。
 
 **验证信息**：由 [`IGroupActionVerify.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupActionVerify.sol) 继承 [`IVerificationInfo`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IVerificationInfo.sol)，`IGroupActionExecutor` 再继承 `IGroupActionVerify`。验证信息分为两层：
 
@@ -65,7 +65,7 @@ Submit 的内层创建数据传 `abi.encode(GroupActionCreationParams(...))`。`
 | `actionIdsWithActiveGroups(tokenAddress, offset, limit, reverse)` | 该社区内至少有一个激活链群的行动，即上一条的社区级投影 |
 | `tokenAddressesByGroupId(groupId, offset, limit, reverse)` | 该链群当前有激活行动的社区；链群在最后一个行动停用后退出该集合 |
 
-`isGroupActive(tokenAddress, actionId, groupId)` 是 `activeGroupIds` 的成员判定，`hasActiveGroups(tokenAddress, memberId)` 是 `actionIdsByGroupId` 的存在性短路，都不另设计数入口。四组索引只反映**当前**激活状态，不保留停用历史；某轮验收集合与被结算对象一律读 `groupIdsByRound` / `memberIdsByGroupId` 的按轮历史，不看这里。Provider 额度与验证者申请的分页分别在 [参与资产](03-participation.md) 与 [验证者申请与当选](#验证者申请与当选) 中定义，分页签名同本节。
+`isGroupActive(tokenAddress, actionId, groupId)` 是 `activeGroupIds` 的成员判定，`hasActiveGroups(tokenAddress, memberId)` 是 `actionIdsByGroupId` 的存在性短路，都不另设计数入口。四组索引只反映**当前**激活状态，不保留停用历史；某轮验收集合与被结算对象一律读 `groupIdsByRound` / `memberIdsByGroupId` 的按轮历史，不看这里。Provider 额度与验证候选人的分页分别在 [参与资产](03-participation.md) 与 [验证候选人与当选](#验证候选人与当选) 中定义，分页签名同本节。
 
 ## Round 历史
 
@@ -79,41 +79,58 @@ Submit 的内层创建数据传 `abi.encode(GroupActionCreationParams(...))`。`
 
 原存储示意为 `mapping(round => mapping(groupId => mapping(memberId => ParticipationData)))`；外层仍须隔离 token 和 action。沿用旧 RoundHistory 语义：无记录表示继承最近历史，退出通过显式记录零值形成终止点，不能直接删除历史记录。
 
-## 验证者申请与当选
+## 验证候选人与当选
 
-验证者席位申请是**常设登记**：成员在行动创建轮及之后的任意轮次提交一次申请，该申请从提交轮起对之后每一轮都有效，不必逐轮重新申请。申请资格看提交时的治理权。**每项行动每轮至多一位当选验证者**：投票结束时，当轮实际投给各申请的 `voteAmount` 严格最高者当选；平票保留**当前领先者**（先达到该票数者），不按 `applicationId` 或申请时间破平。当选不需要额外操作或锁定交易：投票一结束，结果就由当轮票数确定；没有任何有效票的轮次没有当选者，该轮不能提交评分。排名榜、分割线、按名次开放区块与 `SPLITS` 机制均已删除。
+同一社区的同一行动中，候选人直接用成员身份 `verifierId` 定位。名单可跨轮延续。说明、名单、选票和当选结果以投票轮为键。质押记录 `stakeStartRound` 标记这笔质押担保责任的起始投票轮。值为零表示当前没有待结算的质押。即使配置的质押额为零，也要先结算这一条责任记录才能重新入列。函数、错误和事件的声明见 [IGroupActionVerify](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupActionVerify.sol)。
 
-**行动可跨轮复用，申请常设、计票按轮**：Proposal 在创建轮之后的任意轮次都可以再次推举、投票、加入、验证与结算，每一轮是一条独立的流水线。为此：
+### 入列、退出与质押结算
 
-- **票数按轮隔离**：`voteAmountByApplicationId[tokenAddress][actionId][round][applicationId]` 只存该轮票数，当选判定与一切查询都读该值。不存在跨轮累计值——把不同轮的票加在一起既没有语义（选民集合不同），也会让旧申请压过当轮新申请。
-- **申请常设、修改说明不换 ID**：`submitVerifierApplication` 在行动创建轮及之后的任意轮次可用，申请自提交轮起生效并对之后每一轮持续有效。同一成员在同一行动只有一条当前申请；对已有当前申请的成员再次提交**只更新说明**——保持同一 `applicationId`，新说明从下一轮（`effectiveRound = round + 1`）生效，不追加押金、不清除当轮票数、不重置 `electedRounds` 记录，申请停止或失职时回滚 `ApplicationStopped(applicationId)` / `ApplicationOverdue(applicationId, round)`。只有撤回后可再次申请：新申请 `applicationId` 单调递增、从零计票，且在停止轮当轮重新申请回滚 `ReapplicationInStoppedRound(round)`。
-- **按轮查询**：`verifierApplication(tokenAddress, round, actionId, verifierId)` 回答「该成员在该轮以哪份申请站台」。该映射用 `RoundHistoryUint256` 按 `[tokenAddress][actionId][verifierId]` 记录：申请时在提交轮写入当时的 `applicationId`，撤回时在该轮写入该申请，读取按 RoundHistory 的懒继承语义取「不晚于该轮的最近记录」；若该轮解析出的申请在更早轮次已撤回，返回零值结构体。无记录返回零值结构体。
-- **验证按当轮当选**。`submitOriginScores` 只作用于当前验证轮，只有该轮当选者可以提交。验证者身份按该轮的 `electedApplicationId` 解析，修改说明沿用同一申请。
-- **当选历史**：`verifierElectedRounds(tokenAddress, actionId, applicationId, offset, limit, reverse)` 分页返回该申请已结束的当选轮次；进行中的投票轮不计入。当选键与当选历史只由投票回调维护，投票结束后不再变化。
+五个写入口先校验 `verifierId` 的当前 NFT 持有人，然后按下列顺序校验。MemberNFT 的 `ownerOf` 及代币交互错误按原样透传。
 
-验证者、验证和激励查询接口见 [`IGroupActionExecutor.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupActionExecutor.sol)。
+| 入口 | 鉴权后的校验顺序与行为 |
+| --- | --- |
+| `joinVerifierCandidate` | 当前投票轮已开始，说明不超过 1024 字节，行动已创建，身份在该社区有正治理权，旧质押已结清，本轮尚未得票。对应错误依次为 `RoundNotStarted`、`DescriptionTooLong`、`ActionNotCreated`、`ZeroVerifierGovPower`、`VerifierStakeUnsettled`、`VerifierCandidateHasVotes`。成功即锁定质押、入列，新说明从当轮起生效，并替换上一笔质押期间为当轮及之后安排的说明。 |
+| `resumeVerifierCandidate` | 当前投票轮已开始，行动已创建，身份有正治理权，旧质押已结清，本轮已得票。对应错误依次为 `RoundNotStarted`、`ActionNotCreated`、`ZeroVerifierGovPower`、`VerifierStakeUnsettled`、`VerifierCandidateHasNoVotes`。成功即锁定新质押、入列，沿用该轮说明和票数，保留已经安排的说明更新。 |
+| `updateVerifierCandidate` | 当前投票轮已开始，说明不超过 1024 字节，行动已创建，身份有正治理权，候选人在册，本次质押最近三次正式当选中没有已确认的失职。对应错误依次为 `RoundNotStarted`、`DescriptionTooLong`、`ActionNotCreated`、`ZeroVerifierGovPower`、`VerifierNotCandidate`、`VerifierOverdue`。说明从下一投票轮生效。与下一轮已安排或继承的说明相同则幂等返回。 |
+| `exitVerifierCandidate` | 必须在册，否则回 `VerifierNotCandidate`。立即移出名单。已有票数、当选结果和质押继续有效。 |
+| `withdrawVerifierStake` | 必须有待结算质押、已离开候选名单、当轮未领先、全部待验证责任已确定结果。对应错误依次为 `NoOutstandingVerifierStake`、`VerifierCandidateStillListed`、`VerifierLeadingCurrentRound`、`VerifierDutiesPending`。待履职错误返回其中最早的轮次。成功时扣罚并退回余款，清除质押起始轮。 |
 
-`submitVerifierApplication` 的校验顺序按默认序（参数 → 存在性 → 资格）：先算当前轮（`RoundNotStarted(1, 0)`），再校 `description` 长度（`DescriptionTooLong(length, 1024)`），再判行动存在性（`ActionNotCreated(tokenAddress, actionId)`），最后判治理权（无治理权回滚 `ZeroVerifierGovPower(tokenAddress, verifierId)`）。`E-GAV-02` 的「资格先于参数、存在性最后」已被本卷重排为上述顺序，链下按新顺序处理即可。公共验证者比例 `publicVerifierRatio` 不属于申请流程，由 GroupService 按服务 Proposal 绑定（见 [Service Executor](06-service-executor.md)）。新申请写入当前申请、按轮申请索引、申请历史、说明历史与押金；修改说明不再走「撤销 + 重建」，说明更新发 `VerifierApplicationDescriptionUpdated(tokenAddress indexed, actionId indexed, applicationId indexed, effectiveRound, description)`，新申请发 `VerifierApplicationSubmitted(tokenAddress indexed, actionId indexed, verifierId indexed, round, applicationId, previousApplicationId, hasPreviousApplication, description)`。`verifierApplication(tokenAddress, round, actionId, verifierId)` 按 RoundHistory 懒继承回答「该轮以哪份申请站台」，无记录时返回零值结构体（`applicationId = 0`）。申请名单只有一个读取入口：`verifierApplicationsByRound(tokenAddress, round, actionId, active, offset, limit, reverse)`，回 `(applications[], voteAmounts[], totalCount)`，按 `active` 二选一读取该轮的两份互不重叠的名册：
+退出、质押结算和重新入列可以在同一投票轮完成。已获票者使用恢复入口保留当轮说明。如果随后当选，本轮由新质押担保。候选人已退出但仍在本轮领先时，已有票可能使其最终当选。等到别人超过其票数，或最终当选责任有了结果，才能结合其他未结责任判断是否可以取回质押。
 
-- `active = true`：该轮结束时仍在册、未撤回的申请（`activeApplicationIds` 的轮快照）。
-- `active = false`：该轮**获得过票之后**撤回的申请（`withdrawnVotedApplicationIds`）。当轮零票就撤回的申请两份名册都不出现，所以两者相加**不等于**该轮全部申请；`totalCount` 只是所选名册的真实条数，`limit = 0` 即取该名册基数。
-- `active = true` 的名册**不等于「可接票」名单**：`stopVerifierApplication` 只写 `applicationStoppedRound`、不从集合移除，最近三次当选存在逾期失职的申请也仍在册，两类都会被投票回调拒收（`ApplicationStopped` / `ApplicationOverdue`），调用方须按记录里的 `stoppedRound` 与 `failedRounds` 自行筛选，因此一页里可投条数可能少于 `limit`。
+`requiredVerifierStake` 返回行动创建时固定的质押额。`verifierStake` 返回本次结算前的毛额。`verifierStakeWithdrawalStatus` 与取回交易共用检查，返回能否取回、首个阻塞原因、质押起始轮、升序排列的待履职轮次和失职轮次，以及目前确认的扣罚与扣罚后余款。本轮领先属于单独的阻塞原因。轮次数组只列本次质押覆盖的正式当选轮次。
 
-`voteAmounts[]` 与申请下标对齐，给出该申请在该轮的票数；申请记录中的说明按该轮快照展示，停止、失职与扣罚按查询时点计算。这是本接口唯一直接回含变长字段记录体的分页查询——申请记录含变长 `description`（不超过 1024 字节）与最多 3 个失职轮的 `failedRounds[]`，按集合读取原则本应只回 id 再加按 id 批量，但该查询的消费方只有链下展示；若日后出现链上调用方，须改为「只回 id + 按 id 批量」。**页体积上界约为 `limit × 1024` 字节**（每条 `description` 受 1024 字节上限约束，另有固定字段），调用方按此估算返回体积。当轮任意验证者的票数用 `voteAmountsByVerifierIds(tokenAddress, round, actionId, verifierIds[])` 按下标对齐批量读取，无票回 `0`、不回滚。单个验证者的投票名册有两个分页入口：`applicationVoters(tokenAddress, round, actionId, applicationId, offset, limit, reverse)` 按申请 id 直读，`applicationVotersByVerifierId(tokenAddress, round, actionId, verifierId, offset, limit, reverse)` 先用该轮申请历史解析出申请再读同一份集合（该轮没有该成员的申请即返回空数组与 `0`，不回滚）。两者都回 `(voterIds[], voteAmounts[], totalCount)`：下标对齐，`voteAmounts` 是该投票人对该申请在该轮的累计票，`totalCount` 是名册人数；只取总数传 `limit = 0`，不另设计数入口。名册只追加、从不删除，因此 `reverse` 即首次投票的逆序；不变式是 `voteAmountByApplicationId == Σ voteAmounts`，且与 `verifier()` 给出的当选票数恒等。名册以 `(round, applicationId)` 为键：修改说明不改变 `applicationId`，当轮名册与票数保留；撤回后重新申请产生新 `applicationId`，新申请名册从空开始，旧申请的票与名册只能按 `applicationId` 查。名册规模由投票人数决定（无界），因此只提供分页、不提供全量读取；页内成员是两个 `uint256`，定长。其余索引与列表查询按标准分页语义越界返回空数组与真实总数、不回滚。
+扣罚金额为 `floor(stakeAmount × verifierPunishmentRatio × 失职次数 / (3 × 1e18))`。取回交易在销毁扣罚额和退回余款的同时从锁定总额中移除整笔质押。`VerifierStakeWithdrawn` 记录质押起始轮、实际退款、实际销毁和失职轮次。非零质押存入时发 `VerifierStakeDeposited`。入列、恢复、修改说明和退出各有独立事件。新质押只覆盖从新的起始轮开始的当选。此前结清的记录仍可查阅。
 
-行动创建时从 `GroupActionCreationParams` 读取 `verifierStakeAmount`。链上配置由 `requiredVerifierStake(tokenAddress, actionId)` 查询。配置非零时，**每次新建申请**（首次申请与撤回后重新申请）都把该数量的行动代币从当前持有人转入 Executor；仅修改已有申请的说明时既不退还也不再划转，余额或授权不足时整笔回滚、不留下申请。押金只在撤回申请时结算：按最近三次实际当选的失职轮次扣罚（`stakeAmount × verifierPunishmentRatio × 失职次数 / (3 × 1e18)`，向下取整，扣罚代币销毁并发 `VerifierApplicationPunished`），余款全额退还给该 verifierId 的当前持有人并发 `VerifierStakeRefunded`。`verifierStake(tokenAddress, actionId, verifierId)` 在持有当前申请时返回配置额，否则返回 0。押金与链群激活质押分属独立账本，不计入 `staked`/`totalStaked`/`stakedByMemberId`，不影响 `hasActiveGroups`。两类锁定资金都不形成服务成员或服务退出状态，但都按来源社区行动计入 GroupService 的参与查询。押金划转由 `VerifierStakeDeposited`/`VerifierStakeRefunded` 带金额留痕；`VerifierApplicationSubmitted` 承载状态并带 `description`、被替换的 `previousApplicationId` 与 `hasPreviousApplication`，`VerifierApplicationCancelled` 只带 `applicationId`，两者都不带金额。
+`totalVerifierStakeByRound` 和 `totalVerifierStakeByRoundByVerifierId` 分别按来源社区和身份聚合仍锁定的毛额。快照键是来源加入轮 `phase - 1`。退出和失职后，质押仍计入总额直至取回成功。加入轮结束后快照冻结。这些金额与链群激活质押分账，供 [GroupService 的参与查询](06-service-executor.md) 读取。
 
-**停止接票与撤回**。`stopVerifierApplication` 只把申请标记为停止接票（`VerifierApplicationStopped(tokenAddress indexed, actionId indexed, verifierId indexed, applicationId, round)`）：已有票数与当选记录保留，停止前获得的票仍可能使其当选，已当选的本轮验证任务仍需完成；停止不退押金，也不能再修改说明（`ApplicationStopped`），重复停止同回该错误。`cancelVerifierApplication` 根据最近三次实际当选的责任判断能否撤回。仍负有待完成的验证责任时，撤回回滚 `ApplicationStillResponsible(applicationId, round)`。已逾期未完成的轮次进入 `failedRounds`，存在逾期失职时申请不能再接票（投票、修改说明回 `ApplicationOverdue(applicationId, round)`）。获准撤回后写入撤回轮、从有效申请集合移除、结算押金并发 `VerifierApplicationCancelled`，已归档的当选记录仍可查询。同一投票轮停止后又重新申请回 `ReapplicationInStoppedRound(round)`。
+### 计票与履职结果
 
-`IGroupActionVerify` 另提供 `totalVerifierStakeByRound(tokenAddress, round)` 与 `totalVerifierStakeByRoundByVerifierId(tokenAddress, round, verifierId)`，按来源加入轮返回仍未成功取消的申请押金。金额是实际划入时锁定的原始毛额，不扣除预计惩罚，与得票和当选结果无关。修改说明、停止接票、零票落选或逾期失职都不改变读数。成功取消会在该交易所属的 `phase - 1` 轮次移除整笔原押金，包括随后销毁的部分；取消失败时整笔押金保留，所有轮次读数不变。当前加入轮反映最新余额，较早轮次保留轮末快照。两个入口的具体声明以 [`IGroupActionVerify.sol`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IGroupActionVerify.sol) 为准。
+指定票使用 `abi.encode(verifierId)`。Core Vote 是回调调用者，并传入当前投票轮。空数据只计行动票。非空数据必须恰为 32 字节，否则回滚 `InvalidVoteDataLength`。然后依次检查在册和本次质押覆盖的最近三次正式当选结果，分别以 `VerifierNotCandidate` 或 `VerifierOverdue` 拒收。待履职轮次仍可继续接票。核验通过后，零票回调结束，正数票累加到该轮该身份的票数和投票人记录，并发 `VerifierVoteRecorded`。
 
-普通投票传 `0x`。要同时把这笔票记给验证者，传 `abi.encode(verifierId)`，非空数据须恰为 32 字节，否则回滚 `InvalidVoteDataLength(length, 32)`。Executor 先解析该验证者的当前申请（没有当前申请回 `NoActiveApplication(verifierId)`），再校验申请可接票：已停止回 `ApplicationStopped(applicationId)`，最近三次当选存在逾期失职回 `ApplicationOverdue(applicationId, round)`；票数为零时跳过记票与当选更新。非零票把本次增量累加到该申请在该轮的票数、把投票人并入该验证者在该轮的名册，并更新当选键：新申请票数严格超过当前当选者才替换，平票保留当前领先者，替换时把旧当选者的当轮记录从 `electedRounds` 移除。修改说明不改变 `applicationId`，票数与当选状态因此保留；停止或撤回也不主动回退已获得的票与已产生的当选键——只有票数严格超过才会换人。每次记账发出 `ApplicationVoteRecorded`，带 `voterId`、`applicationId`、`verifierId`、本次 `voteAmountAdded` 与该申请在该轮的 `voteAmountTotal`（后置累计）；投票人不省略也不靠同交易内的 `VoteCast` 关联，投票名册由此事件流可直接折叠。
+每轮至多一位当选验证者。票数严格超过当前领先者时替换领先者，平票保留原领先者。投票结束即确定结果。每名验证者的当选数组尾部可暂存当前领先轮，换人时改写该尾项，历史查询与扣罚只取已结束投票的轮次。退出和恢复都保留此前票数，验证授权按当轮当选的身份决定。
+
+- 第 `R+1` 阶段是第 `R` 轮的加入期，已当选者有待履职责任。
+- 从第 `R+2` 阶段起，如果冻结后的参与名单为空，结果为 `NotRequired`。有参与且全部验证完成时为 `Completed`，所有成员得零分也属于完成。有参与且尚未全部验证时继续待履职。
+- 第 `R+3` 阶段起，有参与且尚未全部验证的当选轮为 `Failed`。在同一笔质押下，第四次当选最早发生在第一次当选的验证期限结束后。接票检查会在添加这次当选前发现失职，因此最近三次覆盖所有未决或未结算的失职轮次。已当选的后续任务仍可在各自验证阶段完成。
+
+### 查询口径
+
+| 查询 | 返回口径 |
+| --- | --- |
+| `verifierCandidateIdsByRound` | 当前投票轮为实时名单，历史轮为轮末名单。查看未来轮时继承当前名单，实际名单随入列、退出变化。删除用末位补位，`reverse` 仅反转存储顺序。翻阅实时名单应固定区块。 |
+| `verifierCandidateByRound` | 给定身份在该轮是否在册，以及该轮生效的说明。曾得票的退出者仍返回说明。给定身份未在册且零票时返回 `false` 和空串。未来轮可用于预览已安排的说明。 |
+| `votedVerifierIdsByRound`、`voteAmountsByVerifierIds` | 得过正数票的身份按首次得票顺序列出，包括已退出的身份。按 ID 批量查票数时按输入下标对齐，无票返回零。 |
+| `voterIdsByVerifierId` | 按首次投票顺序列出给某候选人投票的身份，及每个投票者的该轮累计票数。同一投票者只出现一次。 |
+| `verifierElectionByRound` | 返回身份、票数与结果。当前投票轮状态为 `Voting`，身份是领先者，无领先者时为零。轮零、未来轮或历史轮无人当选时为 `NoWinner`。历史轮有当选者时返回 `Pending`、`Completed`、`NotRequired` 或 `Failed`，随履职推进更新。 |
+| `electedRoundsByVerifierId` | 已结束投票的全部当选轮次，包含已结清的旧质押记录。 |
+
+分页使用 `(offset, limit, reverse)`，返回定长元素和真实总数。`limit = 0` 可只取总数，越界返回空页。得票者和投票者的集合只追加，`reverse` 分别按首次得票和首次投票顺序倒序读取。历史当选轮次按升序排列。
+
+### 评分与验证后续
 
 `submitOriginScores` 只作用于当前验证轮（不收 `round` 入参）；校验顺序固定为「鉴权 → 批级参数 → 逐元素参数 → 当选者 → 状态」：先判批次数组非空（空数组回 `OriginScoresEmpty()`）与单批项数（超过协议上界 100 回滚 `VerificationBatchTooLarge(count, 100)`），再逐项判原始分不超过 100（`ScoreLimitExceeded(index, score, 100)`），随后判是否当轮当选者（否则回 `VerifierNotElected(verifierId, round)`），最后判链群完成游标、`startIndex`/`count` 与该链群历史成员数（已完成回 `GroupVerificationAlreadyComplete(groupId, round)`，`startIndex` 不等于当前已验证数回 `StartIndexMismatch(expected, actual)`，越界回 `ScoreCountExceeded(startIndex, count, maxCount)`）。`E-GAV-03` 的处置是**保持逐元素分数校验在状态检查之前**（不是移到之后）：当选后提交越界分数先看到 `ScoreLimitExceeded(index, score, 100)`，与 `test/GroupActionVerifyFlow.t.sol` 的 `ScoreLimitExceeded(0, 101, 100)` 断言一致。全部校验成功才计分；同一成员记录只消费一次。未验证的分数查询返回 `(0, false)`，与已验证零分区分。提交成功后发 `OriginScoresSubmitted`，除本轮分数数组外还带该轮跨链群后置累计 `totalFinalScore`、`verifiedGroupCount`、整轮的 `roundVerified` 与本批次是否推满该链群游标的 `groupVerified`（该链群 `verifiedMemberCount` 追平该链群该轮成员数）。
 
 存储记「扣分」而非原始分：已验证成员仅当原始分低于 100 时写一次 `100 − 原始分` 的冷槽，满分零写入（沿用旧 `GroupVerify.sol` 的 gas 记法）；「已验证」不占存储位，由成员在目标 Round 链群集合中的位置早于该链群已验证游标推导——该推导依赖前文「加入结束后不得回写目标 Round」：目标轮集合快照冻结后，已验证游标前缀与实际计分集合恒等。查询接口仍按 `(score, verified)` 返回；读路径由单槽读取变为按轮点查（链群归属、已验证游标、集合定位与扣分读取），精确命中为 O(1)，未命中回退到最近已记录轮（二分），结算路径经库调用复用同一解码。每组的轮级累计量用累加器，不按成员二次写。原始分上限 100 仍由 `ScoreLimitExceeded(index, score, 100)` 在写入前显式校验，减法记法的下溢不是校验手段。
-
-`hasVerifierApplicationByRound` 读取社区与验证者维度的历史申请索引：提交时把行动登记进该验证者的按轮有效申请索引；撤回时从撤回轮起移出，并在撤回轮写入撤回集合（该轮仍算有效），下一轮起不再有效。停止接票不改变该索引，因此停止后当轮与后续轮仍返回真，直到撤回。
 
 当轮当选验证者提交评分，NFT 转移后由新持有人续验。整项行动验完之前，`generatedActionReward` 和 `generatedActionRewardByGroupId` 返回零。最后一批完成全行动验证时，总分和 Proposal 激励均为正才登记该行动。行动激励和链群切片查询使用登记时记录的 Proposal 激励。`totalGeneratedActionReward` 返回社区当轮的行动激励总额，`totalGeneratedActionRewardByVerifierId` 返回其中由指定验证者完成验证的行动激励总额。`actionIdsWithGeneratedActionReward` 按指定社区和轮次分页列出已登记的行动，默认按验证完成的先后顺序排列。达标但没有可分配验证结果的 Proposal 激励继续预留。未达标份额由 Core 的逐项销毁入口处理。
 
@@ -125,7 +142,7 @@ Submit 的内层创建数据传 `abi.encode(GroupActionCreationParams(...))`。`
 
 整轮查询可以使用已汇总前缀并计算剩余行动。外部 Provider 的来源索引更短时，可从其来源索引读取完整结果。客户端可用 `eth_call` 查询进度或模拟推进。需要写入汇总时提交交易。[Core 推举](../core/05-submit.md)
 
-**验证者信任模型（接受的取舍）**：原始分是验证者的自由裁量输入，合约只约束 `0 ≤ originScore ≤ 100`（`ScoreLimitExceeded`）与累计游标，不提供回避、交叉复核、挑战期或罚没；押金只担保「持有当前申请」，撤回时按最近三次当选的失职轮次扣罚后返还。对失信验证者的约束全部落在治理轮（逐轮投票与当选），而单轮当选后不可替换、无接管，本轮行动激励可能被独占或因全 0 得分永久停留未结算（无销毁路径）；链下必须在投票前读取 `OriginScoresSubmitted` 等链上留痕，不能把当轮纠正寄望于合约。
+**验证者信任模型**。原始分由验证者判断，合约约束分数范围及连续提交进度。押金担保按时完成验证，扣罚根据已确认的失职轮次计算。评分权限固定给当轮当选身份。验证者失联或所有评分均为零时，本轮行动激励保持未结算。社区可以在后续选举前查阅 `OriginScoresSubmitted` 等历史记录，判断验证者的表现。
 
 ## 行动激励
 
@@ -144,22 +161,21 @@ Executor 先按 [统一铸造链路](07-minting.md#铸造链路) 取得整笔激
 ## 实现约束
 
 - 退出零值与无记录继续使用旧 RoundHistory 的显式记录语义；不得通过清空 mapping 伪造退出。
-- 每项行动每轮至多一位当选验证者：无申请、全员零票或没有申请严格超过当前领先者时，当轮没有新当选者。当选结果在投票结束时由票数自然确定，不增加冻结或锁定交易；已当选者失联则该轮无法完成验证（无候补、无接管）。
+- 每项行动每轮至多一位验证者。选举在投票结束时以当时的领先者确定结果。最终当选者决定该轮的评分权限。
 - 验证者席位竞选是 BSC 新逻辑；旧 `LOVE20TKM/extension-group/src/GroupVerify.sol` 的 `submitOriginScores` 仅作为连续批次和原始分校验的参考，不是该机制来源。
 - 链群身份不存在的错误落点：链群管理路径回滚 `GroupNotExist(groupId)`；`join`、`addProviderQuota`、`removeProviderQuota` 的链群参数先分校——`groupId == 0` 回滚 `ZeroGroupId()`，非零但不存在回滚 `GroupNotExist(groupId)`。链群未激活的错误落点：`deactivateGroup`、`setGroupConfig`、`join`、`addProviderQuota` 回滚 `GroupNotActive(groupId)`。验证路径不检查链群当前激活状态。
-- 行动存在性判定（`createdRound == 0`）统一回滚 `ActionNotCreated(tokenAddress, actionId)`：`activateGroup`、`submitVerifierApplication` 与成员结算的第一段守卫都用它；成员结算的第二段仍按轮次判，`round < createdRound` 归 `RoundBeforeActionCreated(round, createdRound)`（见[铸造](07-minting.md#铸造链路)的错误表）。
+- 行动存在性判定（`createdRound == 0`）统一回滚 `ActionNotCreated(tokenAddress, actionId)`：`activateGroup`、候选人入列、恢复、编辑与成员结算的第一段守卫都用它；成员结算的第二段仍按轮次判，`round < createdRound` 归 `RoundBeforeActionCreated(round, createdRound)`（见[铸造](07-minting.md#铸造链路)的错误表）。
 - Provider 额度的授予、调整与枚举见 [共同模型](03-participation.md#provider-额度接口)；额度授予即存入合约，`join` 只按使用量消耗可用额度（授权额度只由 Provider 动作变动）、不再转移代币；划转量由 `ProviderQuotaAdded`/`ProviderQuotaRemoved` 逐成员发出，`withdrawProviderQuota` 按链群撤回未使用额度（可部分）并发 `ProviderQuotaRemoved`，成员参与量不变；`removeProviderQuota` 收回整笔授权：已投入部分同额减少参与量并发 `GroupActionWithdrawn`，授权额度清零（`ProviderQuotaRemoved.quotaTotal = 0`）。
 - 三个协议级上界是**编译期常量**，不进构造函数、不设 getter：原始分上限 100（`ScoreLimitExceeded(index, score, 100)`）、单个验证批次项数上限 100（`VerificationBatchTooLarge(count, 100)`）、描述字段 1024 字节（`DescriptionTooLong(length, 1024)`）。它们对所有部署、所有社区、所有行动一致，属协议语义的一部分；本协议没有管理员身份（构造函数不保存部署者、不授予特权），做成配置项同样写入即不可改，只会增加部署参数与错配面。
 - 参与代币量只由 `GroupActionJoined` 与 `GroupActionWithdrawn` 记录（Provider 额度恢复另发 `ProviderQuotaRestored`）：`GroupActionJoined` 带 `amount`、来源键 `providerId` 与 `verificationValues`；`GroupActionWithdrawn` 自有撤回为 `providerId = 0`，Provider 撤回带其 `providerId`；`GroupActionExited` 带 `groupId`、不带金额。
 - 链群配置事件：三个事件的 `round` 都是**投票轮**（`IPhase.currentPhase()`，与 `descriptionByRound` 的快照键同轴），不是加入轮。`activateGroup` 发 `GroupActivated`，携带激活押金 `stakeAmount` 与 4 项初始链群级配置（`maxCapacity`、`minJoinAmount`、`maxJoinAmount`、`maxAccounts`）及 `description`；`setGroupConfig` 发 `GroupConfigChanged`，按新组→旧组携带上述 4 项与 `description` / `prevDescription`；`deactivateGroup` 发 `GroupDeactivated`。旧值不是布尔取反可推，必须逐项携带。`GroupActivated` / `GroupDeactivated` 只带本次增减的 `stakeAmount`；`activationStakeAmountByActionId`、`totalActivationStakeAmount`、`activationStakeAmountByMemberId` 按增量折叠、不设后置锚点（低频两点族），`joinedAmountByActionId` 同理。`deactivatedRound` 取最后一条 `GroupDeactivated.round`；其后出现 `GroupActivated` 即按清零语义取 0。见[事件规范 §7.2](../../event-standards.md#72-action)。
 - Provider 额度写批量例外仅覆盖 `addProviderQuota` / `removeProviderQuota`。这两个授权外层入口保留调用方自定的批次大小，不设协议固定上限。批次列表和交易 gas 预算由调用者决定，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不会成为第三方必须完整遍历或完成的后续流程。额度事件和 `removeProviderQuota` 的逐项写账、汇总退款及真实归零退出顺序见[共同模型](03-participation.md#provider-额度接口)，这不属于[事件规范 §4.4](../../event-standards.md#44-正常退出与仓位生命周期)的退出四步。
-- 代币划转按资金类别各自留痕：参与量走 `GroupActionJoined`/`GroupActionWithdrawn`，Provider 额度恢复走 `ProviderQuotaRestored`，链群激活质押走 `GroupActivated`/`GroupDeactivated`，验证者押金走 `VerifierStakeDeposited`/`VerifierStakeRefunded`；状态类事件不带金额。
+- 代币划转按资金类别各自留痕：参与量走 `GroupActionJoined`/`GroupActionWithdrawn`，Provider 额度恢复走 `ProviderQuotaRestored`，链群激活质押走 `GroupActivated`/`GroupDeactivated`，验证者押金走 `VerifierStakeDeposited`/`VerifierStakeWithdrawn`；状态类事件不带金额。
 - **无锁入口** `submitOriginScores` 与 `setGroupConfig` 仅调用 Phase、Stake、MemberNFT 和 joinToken 的只读接口。评分完成时只记录该轮 `generatedActionReward`，不在验证阶段铸造。若将来加入外部资金操作或回调，须在同批变更中加锁。`setPartners` 适用同一规则。见 [服务 Executor](06-service-executor.md)。
 - 退出与退款视图职责见[共同模型](03-participation.md#撤回与退出)和[事件规范 §4.4](../../event-standards.md#44-正常退出与仓位生命周期)。混合来源 `exit` 的自有退款回调仍读到尚未恢复的 Provider 余额，两条参与分页与群归属计数继续保留。每个 Provider 来源只更新自身余额并发 `ProviderQuotaRestored`，逐来源恢复不改索引。全部来源恢复后如该行动与成员归零，移除其当前索引项并更新群归属计数，其他行动或社区关系不变，最后发 `GroupActionExited`。仅自有且归零时，退款外呼前完成上述索引与关系更新。Provider-only 不触发退款回调。普通自有 `withdraw` 每笔发一条金额事件，该行动与成员归零时再发退出事件。
 - **库内 modifier 的 `self` 形参**：`GroupActionJoin` / `GroupActionVerify` / `GroupActionManager` 的 `onlyMemberOwner`/`onlyGroupOwner` 保留了 `Layout storage self` 形参但未读取，目的是与库函数调用形状一致；登记为已接受写法，不加 `unused` 标记、不改签名。
-- **验证者申请的校验顺序（已由错误卷重排）**：`submitVerifierApplication` 的顺序为「轮次（`RoundNotStarted`）→ 参数（`DescriptionTooLong`）→ 行动存在性（`ActionNotCreated`）→ 资格（`ZeroVerifierGovPower`）」，与 dev-standards §5.2.2 一致。`E-GAV-02` 已在本卷（`action-error-review-2026-11`）落地，不再留待后续。
 - **库内回调不判调用者**：`GroupActionVerify.onProposalVoted`（及库内同类回调）不检查 `msg.sender`，由 Executor 包装函数先判投票回调来自 Vote——库函数假定调用方已鉴权。两者的组合才构成完整校验。
-- **两个轮次空间并存**：`GroupActionVerify` 同时持有投票轴 `voteRound`（票数、当选与名册按投票轮回溯）与验证轴 `verifyRound`（`submitOriginScores` 只认当前验证轮，`verifyRound = voteRound + 1`）。两者不可合并成一个 `round`；读写时按轴名区分，事件里的 `round` 按各自事件口径。
+- **两个轮次空间并存**。投票轮取当前阶段，票数、当选和名册以此为键。当前验证轮取 `phase - 2`，`submitOriginScores` 对该轮的当选者鉴权。
 - **`MemberOwner.ownerOrZero` 的吞错范围**：只捕获 `ERC721NonexistentToken` 并返回零地址，其他错误原样冒泡。不要把它当作「吞掉所有 `ownerOf` 失败」的封装；新增调用方须按这一范围理解返回值。
 
 ## 入口与鉴权主体（库内实现）
@@ -172,7 +188,8 @@ Executor 先按 [统一铸造链路](07-minting.md#铸造链路) 取得整笔激
 | `addProviderQuota`、`removeProviderQuota`、`withdrawProviderQuota` | `providerId` 当前持有人 | `GroupActionJoin.onlyMemberOwner` | 全部 `nonReentrant` |
 | `activateGroup`、`deactivateGroup` | `groupId` 当前持有人 | `GroupActionManager.onlyGroupOwner` | 全部 `nonReentrant` |
 | `setGroupConfig` | `groupId` 当前持有人 | `GroupActionManager.onlyGroupOwner` | 无锁（只读依赖） |
-| `submitOriginScores`、`submitVerifierApplication`、`cancelVerifierApplication` | `verifierId` 当前持有人 | `GroupActionVerify.onlyMemberOwner` | 后两者 `nonReentrant` |
+| `joinVerifierCandidate`、`resumeVerifierCandidate`、`updateVerifierCandidate`、`exitVerifierCandidate`、`withdrawVerifierStake` | `verifierId` 当前持有人 | `GroupActionVerify.onlyMemberOwner` | 均为 `nonReentrant` |
+| `submitOriginScores` | `verifierId` 当前持有人 | `GroupActionVerify.onlyMemberOwner` | 依赖均为只读调用 |
 | `onProposalCreated` / `onProposalSubmitted` / `onProposalVoted` | Submit / Vote | Executor 包装函数的回调鉴权 | 库内不重复判定 |
 | `mintMemberReward`、`mintMemberRewards` | `memberId` 当前持有人 | `ExecutorBase.onlyMemberOwner` | 实现留在 Executor，不走库 |
 
@@ -192,14 +209,14 @@ Executor 是单例，全部逻辑落在一个地址上会超过 EIP-170 的 24,5
 
 | 库 | 接口文件 | 对应旧文件 | 内容 |
 | --- | --- | --- | --- |
-| `GroupActionVerify` | `IGroupActionVerify.sol`（`is IVerificationInfo`） | `GroupVerify.sol` | 验证提交与连续游标、扣分写入（满分免写）与位置化已验证推导、`finalScore`/`totalFinalScore` 汇总、验证者申请/停止/撤销（含押金划转、扣罚与退还）与当选查询、验证信息查询、投票回调的票数记账与当选更新、投票名册 |
+| `GroupActionVerify` | `IGroupActionVerify.sol`（`is IVerificationInfo`） | `GroupVerify.sol` | 验证提交与连续游标、扣分写入（满分免写）与位置化已验证推导、`finalScore`/`totalFinalScore` 汇总、候选人名单、说明、押金结算与当选履职查询、验证信息查询、投票回调的票数记账与当选更新、投票名册 |
 | `GroupActionJoin` | `IGroupActionJoin.sol` | `GroupJoin.sol` | `join`、`withdraw`、`exit`、Provider 额度五件、Round 历史读写、参与索引与归属计数维护、成员验证信息值写入、`joinInfo`、`joinedAmountByGroupId` |
 | `GroupActionManager` | `IGroupActionManager.sol` | `GroupManager.sol` | `activateGroup`、`deactivateGroup`、`setGroupConfig`、`groupState`，以及创建回调写入行动配置、验证信息模板与创建轮；链群集合/质押/描述快照查询（`activeGroupIds` 族、`staked` 族、`tokenAddressesByGroupId`、`actionIdsWithActiveGroups`、`descriptionByRound`、`hasActiveGroups`、`maxJoinAmount`——实现即在此；沿用旧 GroupManager 口径（`hasActiveGroups` 判定成员自身作为链群主体在社区是否存在激活行动），按当前加入轮读取行动票占比与 joinToken 当前 `totalSupply`；本 Executor 未创建该行动（无 `joinTokenAddress` 记录）时返回 `0`，不发起 `totalSupply` 外呼）；推举回调当前只校验调用者，无状态写入 |
 | `GroupActionRewards` | 无独立接口文件（函数声明在 `IGroupActionExecutor.sol` 与 `IMemberRewardExecutor.sol`） | 窗口内从 Executor 拆出的奖励模块 | 成员级激励查询与铸造、按层 Provider 激励与来源分页、已结束轮次的链群行动激励汇总、按轮产出行动分页 |
 
 成员级激励铸造独立成库 `GroupActionRewards`：成员结算三件（`mintMemberReward`/`mintMemberRewards`/`memberReward`）声明在基座 `IMemberRewardExecutor`，实现与 Provider 归属聚合同库；Executor 只做转发。该库没有独立接口文件，声明散在主接口与基座接口里。
 
-`IGroupActionExecutor` 声明依赖 getter、`currentVerifyRound`、行动激励查询和验证完成后写入的激励聚合查询。现有链群级参与快照继续通过 `IGroupActionJoin` 声明；行动成员名单与成员加入行动名单两条分页由 [`IActionParticipationIndexes`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IActionParticipationIndexes.sol) 声明，验证者申请快照通过 `IGroupActionVerify` 声明。
+`IGroupActionExecutor` 声明依赖 getter、`currentVerifyRound`、行动激励查询和验证完成后写入的激励聚合查询。现有链群级参与快照继续通过 `IGroupActionJoin` 声明；行动成员名单与成员加入行动名单两条分页由 [`IActionParticipationIndexes`](https://github.com/LOVE20BSC/action/blob/main/src/interfaces/IActionParticipationIndexes.sol) 声明，候选人与履职快照通过 `IGroupActionVerify` 声明。
 
 **库不能继承接口**（Solidity 不允许），所以「接口文件 ↔ 库」是**声明归属的映射**，编译期唯一强制的契约是 Executor 继承全部接口、其包装函数再调用对应库：接口签名漂移在 Executor 编译不过，库侧签名漂移则在该调用点编译不过。
 
@@ -207,7 +224,7 @@ Executor 是单例，全部逻辑落在一个地址上会超过 EIP-170 的 24,5
 
 Executor 直接执行 `isGroupMember`、行动与社区激励总额、单行动链群切片，以及服务逐项调用的单行动单层与选层 Provider 归属查询。各层归属共用 `GroupActionRewards` 的取分规则。整轮汇总、Provider 来源分页和质押历史读取采用下列拆库安排。
 
-以 `action` 提交 `f43580c` 和仓库默认编译参数为基准，`GroupActionExecutor` 的运行字节码为 24,491 字节，EIP-170 上限为 24,576 字节。在同一个 ABI 面里加入归属反查的两条读入口、删除 `verificationInfos`、`verificationValue` 与 `verifierApplications`，并把 `verifierApplicationsByRound` 的两种名册改为一个 `active` 形参区分之后为 24,072 字节、余量 504 字节；**后续再增读入口必须在本批变更内先删除等量的既有入口**，不许靠调低编译参数腾空间。被删的两个入口的值由按轮的 `verificationInfosByRound` 完全覆盖（值只在加入时写入，传当前加入轮即最新值），不是能力削减。下表记录每次仅将该项实现内联后的对照体积。
+以 `action` 提交 `f43580c` 和仓库默认编译参数为基准，`GroupActionExecutor` 的运行字节码为 24,491 字节，EIP-170 上限为 24,576 字节。在同一个 ABI 面里加入归属反查的两条读入口、删除 `verificationInfos`、`verificationValue` 与 `verifierApplications`，并把 `verifierApplicationsByRound` 的两种名册改为一个 `active` 形参区分之后为 24,072 字节、余量 504 字节；**后续再增读入口必须在本批变更内先删除等量的既有入口**，不许靠调低编译参数腾空间。被删的两个入口的值由按轮的 `verificationInfosByRound` 完全覆盖（值只在加入时写入，传当前加入轮即最新值），不是能力削减。以下为各项单独内联时的历史对照体积。候选人接口重构后，在同一编译配置下运行字节码为 23,867 字节，距上限还有 709 字节。
 
 | 由业务库读取的链上查询 | 内联后的执行器运行字节码 |
 | --- | ---: |
@@ -244,7 +261,7 @@ Executor 直接执行 `isGroupMember`、行动与社区激励总额、单行动�
 
 **验证面**：验证值按 schema 位置绑定，链下必须保序；`joinedRound` 是当前段起点，退出后重新加入会覆写；归属计数是裸计数，成对性只由三个写点的组合保证；`removeProviderQuota` 与 `withdrawProviderQuota` 批量语义不对称，重复 `memberId` 整批回滚；`_restoreProviders` 先物化 `values()` 快照再删元素，遍历安全。
 
-**申请面**：申请 id 只增，旧申请的票与名册永久保留，该轮各申请票数之和可大于实际投票数；「已验证」只能读 `roundVerified` 集合，不能读扣分槽（满分不占存储位）；当选键无超时、无接管，当选者失联则整轮零激励；已撤回申请的票与名册只能按 `applicationId` 查。
+**候选人与履职**。退列或取回质押后，当轮获票和投票人仍按 `verifierId` 查询。已完成验证以 `roundVerified` 为准。候选名单、轮次当选结果与本次质押的履职范围分别可读。
 
 **配置面**：`setGroupConfig` 即时生效，不按轮历史；`activatedRound` / `deactivatedRound` 记录**投票轮**，只用于一处相等判定，链群描述快照也按投票轮记录；三个质押计数器维度不同（自身投入 / Provider 额度 / 可用额度），不可互相换算；验证者当选键与当选历史只由投票回调维护，投票结束后不再变化，没有独立的锁定/冻结入口。
 
@@ -254,6 +271,6 @@ Executor 直接执行 `isGroupMember`、行动与社区激励总额、单行动�
 
 - `E-GAM-05`：`_checkActivationMinGovRatio` 在 `minGovRatio == 0` 时提前返回，因此 `ZeroTotalGovPower` 只在配置了治理下限的链群上可达；这是有意口径（未配置下限即无需检查社区治理权），链下不得把 `ZeroTotalGovPower` 当成通用激活路径。
 - `E-GAS-01`：`GroupActionStorage` 的 6 个协议常量是错误载荷上界的来源，且刻意不进构造函数、不设 getter；链下断言 `maxCount` 时必须按规格常量取值，不能读链上。
-- `E-GAV-05`：`onProposalVoted` 在 `voteAmount == 0` 时先查该验证者当前轮申请，无申请即回滚整个 `vote()`（`NoActiveApplication`）；这是「零票也不得静默通过」的口径。
+- `E-GAV-05`：指定候选人的 `onProposalVoted` 先检查在册与失职状态，再处理零票回调。未在册与已确认失职分别回滚 `VerifierNotCandidate` 和 `VerifierOverdue`。
 - `E-GAE-02`：`submitOriginScores` 是唯一不加 `nonReentrant` 的写入口，理由是它只有存储写入、无外部调用与代币转账；新增外呼时必须同时补守卫。
 - `E-MO-01` / `E-MO-02`（透传面登记 X-06）：`MemberOwner.ownerOrZero` 对 `ownerOf` 原样 rethrow，意味着链群操作可能携带任意 revert data；归一化只认 `ERC721NonexistentToken` selector、不认来源合约，因此 `memberNFTAddress` 配错时可能把其它含义的同 selector 误判为「身份不存在」并转成 `GroupNotExist`。链下解码链群操作失败时须同时校验 revert data 是否来自预期的 NFT 合约。
