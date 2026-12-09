@@ -230,7 +230,8 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | core.proposal | 根键 → round → 对象/actor id 链（1–2 个）→ 地址 → 枚举 → bytes → 文本 | `ProposalCreated`、`ProposalSubmitted`、`VoteCast` |
 | core.distributor | 根键 → 对象/角色地址或配置值 → 数值 | `AirdropConfigured`、`AirdropClaimed`、`AirdropSnapshotUriUpdated` |
 | action.config | 根键 → actionId → 配置地址 → 配置数值 → 数值或文本数组 | `GroupActionCreated`、`ServiceActionCreated`、`LpActionCreated` |
-| action.group | 根键 → actionId → round → groupId → 配置值 → 旧值 | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged` |
+| action.group | 根键 → actionId → round → groupId → actor → 配置值 → 旧值 → bytes | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged`、`GroupDeactivationCallbackFailed` |
+| action.relation | 根键 `groupId` → memberId → parentId → joinRound → actor | `ParentSet` |
 | action.participation | 根键 → actionId → memberId → round → groupId → providerId → 数值/布尔 → 文本数组 | `GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited`、`LpJoined`、`LpWithdrawn`、`LpExited`、`MemberRewardMinted` |
 | action.quota | 根键 → actionId → groupId → providerId → memberId → 数值 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
 | action.verification | 根键 → actionId → 主体 id（`memberId`/`groupId`/`voterId`/`verifierId`）→ 轮次 → 次级 id（`verifierId`/`providerId`）→ 质押起始轮 → 数值/布尔 → 文本/数组 | `OriginScoresSubmitted`、`VerifierCandidateJoined`、`VerifierCandidateResumed`、`VerifierCandidateDescriptionUpdated`、`VerifierCandidateExited`、`VerifierStakeDeposited`、`VerifierStakeWithdrawn`、`VerifierVoteRecorded`、`GroupActionRewardStatsPrepared` |
@@ -419,7 +420,9 @@ v1 基线：
 | 对象 | 状态迁移 | 事件类 |
 |---|---|---|
 | ActionConfig | GroupAction / Service / LP 初始化 | `GroupActionCreated`、`ServiceActionCreated`、`LpActionCreated` |
-| GroupConfig | 激活、停用、配置变更 | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged` |
+| GroupActivation | 链群激活、停用及停用回调失败 | `GroupManager.GroupActivated`、`GroupManager.GroupDeactivated`、`GroupDeactivationCallbackFailed` |
+| GroupConfig | Executor 解析激活配置、配置变更 | `GroupActionExecutor.GroupActivated`、`GroupConfigChanged` |
+| GroupMemberRelation | 首次设置成员父级 | `ParentSet` |
 | Participation | LP / GroupAction 的加入、提取与退出 | `LpJoined`、`LpWithdrawn`、`LpExited`、`GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited` |
 | ProviderQuota | 配额增加、移除、退出恢复 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
 | Verification | 候选人加入、恢复、修改说明、退出、存入质押、结算质押、投票、原始分 | `VerifierCandidateJoined`、`VerifierCandidateResumed`、`VerifierCandidateDescriptionUpdated`、`VerifierCandidateExited`、`VerifierStakeDeposited`、`VerifierStakeWithdrawn`、`VerifierVoteRecorded`、`OriginScoresSubmitted` |
@@ -429,9 +432,9 @@ v1 基线：
 
 `LpExecutor` 的清仓必须统一。只要本地加入状态被清除（全额 `withdraw` 或 `exit`），必须同时产出 `LpWithdrawn`（金额事实）与 `LpExited`（生命周期事实），顺序按 §4.4。GroupAction 的 `exit` 同样必须先发全部金额或额度恢复事实，再发 `GroupActionExited`。`removeProviderQuota` 先按输入顺序发已用额度的 `GroupActionWithdrawn` 与 `ProviderQuotaRemoved`，更新本批真实归零成员的行动索引项与关系计数，完成一次汇总退款后，才为本批真正归零的成员按输入顺序发 `GroupActionExited`。
 
-`GroupDeactivated` 是**可逆**的 active→inactive 状态迁移：`activateGroup` 允许对已停用的群重新激活并把 `deactivatedRound` 重置为 0。它不是终态，不适用 E4 的 `*Exited` 规则；索引器按最后一次 `GroupActivated` / `GroupDeactivated` 折叠 `active`，不得把停用当永久关闭。`deactivatedRound` 的折叠规则：取最后一条 `GroupDeactivated.round`；若其后还有 `GroupActivated`，按该事件隐含的清零语义取 0。
+`GroupManager.GroupDeactivated` 是**可逆**的 active→inactive 状态迁移：`activateGroup` 允许对已停用的群重新激活并把 `deactivatedRound` 重置为 0。它不是终态，不适用 E4 的 `*Exited` 规则；索引器按最后一次 `GroupManager.GroupActivated` / `GroupManager.GroupDeactivated` 折叠 `active`，不得把停用当永久关闭。`deactivatedRound` 的折叠规则：取最后一条 `GroupManager.GroupDeactivated.round`；若其后还有 `GroupManager.GroupActivated`，按该事件隐含的清零语义取 0。`GroupActionExecutor.GroupActivated` 表示 Executor 已解析并保存行动配置。
 
-`GroupActivated` / `GroupDeactivated` 只携带本次增减的 `stakeAmount`。因果链上的三个聚合量（`activationStakeAmountByActionId`、`totalActivationStakeAmount`、`activationStakeAmountByMemberId`）按增量折叠，不设后置锚点：这是「每群一次写入 + 低频停用/重启」的两点族，不是每轮高频聚合，增量不会因配置变更失配。
+`GroupManager.GroupActivated` / `GroupManager.GroupDeactivated` 只携带本次增减的 `stakeAmount`。因果链上的三个聚合量（`activationStakeByActionId`、`totalActivationStake`、`activationStakeByGroupId`）按增量折叠，不设后置锚点：这是「每群一次写入 + 低频停用/重启」的两点族，不是每轮高频聚合，增量不会因配置变更失配。
 
 `GroupActionCreated` / `ServiceActionCreated` / `LpActionCreated` 只承载初始配置。创建轮由 Core `ProposalCreated.round` 与各 Executor 的持久创建记录共同确定；不存在独立的 action 注册事件。
 
@@ -452,7 +455,7 @@ v1 基线：
 
 ### 7.4 跨仓折叠
 
-- **群对象**：`MemberMinted`（`memberId` 即 `groupId`，携带名称/所有者）+ 对应的 `TokenGroupActivated` 或 `GroupActionChatActivated` 链路事件 + `GroupActivated`（组配置）+ `GroupChatActivated`（聊天配置）+ 后续 `*Changed`，折叠结果必须等于三仓 view 的并集。
+- **群对象**：`MemberMinted`（`memberId` 即 `groupId`，携带名称/所有者）+ 对应的 `TokenGroupActivated` 或 `GroupActionChatActivated` 链路事件 + `GroupManager.GroupActivated`（GroupAction 激活状态与质押）+ `GroupActionExecutor.GroupActivated`（GroupAction 配置）+ `GroupChatActivated`（聊天配置）+ 后续 `*Changed`，折叠结果必须等于三仓 view 的并集。
 - **管理员有效性**：`AdminChanged`（快照旧/新 + membership）+ core ERC-721 `Transfer`（owner 变化）。
 - **质押的两层折叠**：`periphery.hub` 的质押事实（本次备齐量、退回量、`caller`）与同一 tx hash 的 core `LiquidityStaked` / `BoostStaked`（份额、治理权、等待期、各种 `total*`）叠加后才还原完整业务投影。任一层单独都不完整：Hub 不知道份额，core 不知道双边入参形态。判定标准是 §3.3 的折叠完整性，按「同一 `tokenAddress` + `memberId` 的 Hub 事实 + core 事实」联合折叠，不要求任一层自足。
 - **组 LP 无第二层**：`periphery.pair` 的组 LP 事实不写任何 core 账本，`prepared − remaining` 恒等于 Router 实际入池量（同 tx 内 Router / Pair 的 `Transfer` 与 `Mint` 日志可对账）。它因此是**单层完整**的：拿到这一条日志即可还原该次组 LP 的备齐量与退回量。
