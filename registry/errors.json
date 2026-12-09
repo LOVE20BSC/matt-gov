@@ -87,10 +87,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupManager.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupManagerErrors"
       ],
       "repo": "action",
       "selector": "0xb1f4faaf",
@@ -159,10 +159,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupManager.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupManagerErrors"
       ],
       "repo": "action",
       "selector": "0xe36ee043",
@@ -195,23 +195,37 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupManager.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupManagerErrors"
       ],
       "repo": "action",
       "selector": "0xd28fa9ad",
       "signature": "GroupNotActive(uint256)"
     },
     {
-      "declarations": 2,
+      "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol",
+        "action/src/interfaces/IGroupManagerExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupManagerExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0xb47221c9",
+      "signature": "GroupNotCreated(address,uint256)"
+    },
+    {
+      "declarations": 3,
+      "files": [
+        "action/src/interfaces/IGroupManager.sol",
+        "action/src/interfaces/IGroupMemberRelation.sol",
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors",
+        "IGroupManagerErrors",
+        "IGroupMemberRelationErrors",
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
@@ -229,6 +243,18 @@
       "repo": "action",
       "selector": "0xa3e7b03c",
       "signature": "GroupOwnerExternalQuotaRejected(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupMemberRelation.sol"
+      ],
+      "interfaces": [
+        "IGroupMemberRelationErrors"
+      ],
+      "repo": "action",
+      "selector": "0xa0bb5381",
+      "signature": "GroupOwnerParentAssignmentRejected(uint256)"
     },
     {
       "declarations": 1,
@@ -253,6 +279,18 @@
       "repo": "action",
       "selector": "0x783aa4d5",
       "signature": "InexactJoinTokenTransfer(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupManager.sol"
+      ],
+      "interfaces": [
+        "IGroupManagerErrors"
+      ],
+      "repo": "action",
+      "selector": "0xde542e3d",
+      "signature": "InexactStakeTransfer(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -289,6 +327,18 @@
       "repo": "action",
       "selector": "0xca9ef3f9",
       "signature": "InsufficientProviderQuota(uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupManager.sol"
+      ],
+      "interfaces": [
+        "IGroupManagerErrors"
+      ],
+      "repo": "action",
+      "selector": "0xcb0c249f",
+      "signature": "InsufficientStakeReserve(address,uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -403,6 +453,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupManager.sol"
+      ],
+      "interfaces": [
+        "IGroupManagerErrors"
+      ],
+      "repo": "action",
+      "selector": "0xf48fa9ec",
+      "signature": "InvalidProposalExecutor(address,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
@@ -453,6 +515,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupMemberRelation.sol"
+      ],
+      "interfaces": [
+        "IGroupMemberRelationErrors"
+      ],
+      "repo": "action",
+      "selector": "0x24630e1a",
+      "signature": "JoinRoundNotStarted()"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IActionExecutor.sol"
       ],
       "interfaces": [
@@ -477,6 +551,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupMemberRelation.sol"
+      ],
+      "interfaces": [
+        "IGroupMemberRelationErrors"
+      ],
+      "repo": "action",
+      "selector": "0x3f476c8e",
+      "signature": "MemberSelfParentAssignmentRejected(uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupActionVerify.sol"
       ],
       "interfaces": [
@@ -487,13 +573,25 @@
       "signature": "NoOutstandingVerifierStake(uint256)"
     },
     {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupManagerExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupManagerExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0x9a7b7d3e",
+      "signature": "NotGroupManager(address)"
+    },
+    {
       "declarations": 2,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol",
+        "action/src/interfaces/IGroupManager.sol",
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors",
+        "IGroupManagerErrors",
         "IGroupServiceExecutorErrors"
       ],
       "repo": "action",
@@ -561,6 +659,18 @@
       "repo": "action",
       "selector": "0xaafa066e",
       "signature": "OriginScoresEmpty()"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupMemberRelation.sol"
+      ],
+      "interfaces": [
+        "IGroupMemberRelationErrors"
+      ],
+      "repo": "action",
+      "selector": "0xc7a85bf1",
+      "signature": "ParentNotInGroup(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -899,6 +1009,18 @@
       "signature": "TotalProviderIncentiveRatioExceeded(uint256,uint256)"
     },
     {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupMemberRelation.sol"
+      ],
+      "interfaces": [
+        "IGroupMemberRelationErrors"
+      ],
+      "repo": "action",
+      "selector": "0x89d3c18e",
+      "signature": "UnauthorizedExecutor(address,uint256)"
+    },
+    {
       "declarations": 2,
       "files": [
         "action/src/interfaces/IGroupServiceExecutor.sol",
@@ -1203,6 +1325,18 @@
       "repo": "action",
       "selector": "0xed5fd4bb",
       "signature": "ZeroOwnerRewardRemaining(uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupMemberRelation.sol"
+      ],
+      "interfaces": [
+        "IGroupMemberRelationErrors"
+      ],
+      "repo": "action",
+      "selector": "0x30beee2b",
+      "signature": "ZeroParentId()"
     },
     {
       "declarations": 2,
@@ -3402,7 +3536,7 @@
     },
     {
       "declarations": [
-        "action:IGroupActionManagerErrors,IGroupServiceExecutorErrors",
+        "action:IGroupManagerErrors,IGroupMemberRelationErrors,IGroupServiceExecutorErrors",
         "group-chat:IGovVotedBanSourceErrors,IGroupAdminErrors,IGroupChatBanListErrors,IGroupChatErrors,IGroupMemberErrors"
       ],
       "signature": "GroupNotExist(uint256)"
@@ -3437,7 +3571,7 @@
     },
     {
       "declarations": [
-        "action:IGroupActionManagerErrors,IGroupServiceExecutorErrors",
+        "action:IGroupManagerErrors,IGroupServiceExecutorErrors",
         "group-chat:IGroupChatErrors"
       ],
       "signature": "NotGroupOwner(uint256)"
@@ -3509,16 +3643,16 @@
     }
   ],
   "summary": {
-    "declarations": 306,
+    "declarations": 318,
     "repos": {
-      "action": 116,
+      "action": 128,
       "core": 104,
       "group-chat": 45,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 277,
-    "unique_signatures": 258
+    "signatures": 288,
+    "unique_signatures": 269
   }
 }
