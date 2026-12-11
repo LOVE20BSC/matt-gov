@@ -307,7 +307,7 @@
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-GAJ-01` | 规格补写 | [`05-group-action-executor.md`](../../docs/specs/action/05-group-action-executor.md) 的「状态口径」：两级归属计数是裸计数，成对性只由三个写点组合保证，链下不得把计数当独立真值 |
+| `M-GAJ-01` | 规格补写 | [`05-group-action-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/05-group-action-executor.md) 的「状态口径」：两级归属计数是裸计数，成对性只由三个写点组合保证，链下不得把计数当独立真值 |
 | `M-GAJ-02` | 口径登记 | `join` 先写 `ActionTarget` 注册表、后写本地账本，失败整笔回滚；与 `LpExecutor.join` 的顺序差异不产生可观测状态，05 规格已按「外部先写」描述 |
 | `M-GAJ-03` | 规格补写 | 同上：验证信息值按 schema 位置绑定，链下必须保序，传错顺序会静默错配 |
 | `M-GAJ-04` | 规格补写 | 同上：`joinedRound` 是当前段起点，退出后重新加入会覆写，首次加入轮不可从状态读出 |

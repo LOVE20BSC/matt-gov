@@ -1,10 +1,12 @@
 # Group Chat 迁移差异
 
+> 架构状态更新于 2026-12-10。本文中的 `actionTargetAddress` 与旧 Manager 名称记录迁移当时的接线方式。当前群聊精确绑定具体 GroupAction Executor，入口见[当前群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/README.md)与 [ADR-007](../adr/007-direct-proposal-executor.md)。
+
 用户确认：群聊几乎原样迁移，功能、流程、查询和失败行为保持；业务身份统一为 MemberNFT，删除地址主体平行路径。群内 NFT 委托已整体移除（2026-10-31），见下节与 [ADR-005](../adr/005-remove-group-chat-delegation.md)；消息正文与提及上限已改为协议常量（2026-11-02），见下节与 [ADR-006](../adr/006-group-chat-limits-as-protocol-constants.md)。
 
 ## 封禁投票查询统一读已结算状态（2026-11-06）
 
-`GovVotedBanSource` 的查询视图不再按群 NFT 持有者是否有代码分流，单条与批量统一读已结算事实，消除 [05-chat-types.md](group-chat/05-chat-types.md)「查询视图」段此前登记的单条/批量不一致：
+`GovVotedBanSource` 的查询视图不再按群 NFT 持有者是否有代码分流，单条与批量统一读已结算事实，消除 [05-chat-types.md](https://github.com/LOVE20BSC/matt-gov/blob/e360109e2f529f4fc7bd57276be7d24f35db09b5/docs/specs/group-chat/05-chat-types.md)「查询视图」段此前登记的单条/批量不一致：
 
 - **合约**：删除 `_sourceHasCode(uint256 groupId)`（原实现为 `MemberOwner.ownerOrZero(GROUP_ADDRESS, groupId).code.length != 0`），以及它在 `voteWeightsBySenderIdsByVoterId`、`voteStatusBySenderId`、`votedSenderIds`、`votersBySenderId` 的短路；四个视图改为直接读 `_chatState[groupId]`，不再 `STATICCALL` `MemberNFT.ownerOf`。写入路径不变，仍以 `_sourceOrRevert` 先回 `GroupNotExist(groupId)` / `BanVoteWeightSourceUnavailable(groupId, source)`。
 - **行为**：持有者无代码时，`voteWeightsBySenderIdsByVoterId` 返回与入参等长的零数组、`voteStatusBySenderId` 返回 `(false, 0, 0)`、`votedSenderIds` 与 `votersBySenderId` 返回空数组且 `totalCount = 0`；现在四者与 `voteStatusBySenderIds`、`isBanned`、`isSenderIdBannedBatch` 一致，返回已结算权重与名单（可能已陈旧）。群不存在时 `_chatState[groupId]` 为空，新旧结果相同。
@@ -31,7 +33,7 @@
 
 ## 移除群内 NFT 委托（2026-10-31）
 
-用户确认：删除 `GroupChatDelegate`，群聊授权只认 NFT 当前持有人。这是对「原样迁移」的明确差异，现行行为以 [01-lifecycle.md](group-chat/01-lifecycle.md) 为准：
+用户确认：删除 `GroupChatDelegate`，群聊授权只认 NFT 当前持有人。这是对「原样迁移」的明确差异，现行行为以 [01-lifecycle.md](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/01-lifecycle.md) 为准：
 
 - **删除合约与接口**：`GroupChatDelegate.sol`、`IGroupChatDelegate.sol`；四个合约与接口删除 `GROUP_DELEGATE_ADDRESS` getter；`GroupChat` / `GroupAdmin` / `GroupMember` / `GroupChatBanList` 不再解析 owner/delegate。
 - **构造链**：`GroupAdmin` 构造函数改为 `(groupAddress, maxAdminIds)`，不再从委托合约派生 `GROUP_ADDRESS`；部署脚本少部署一个合约（13 → 12），`11_deploy.sh` / `21_check.sh` / `31_verify.sh` 的键集合与校验项同步。
@@ -67,11 +69,11 @@
 
 - **原因**：两族原本同 selector、不同返回形态。`GroupChat` 通过 `IPostScopeSource` 定向调用只读首字，按布尔 ABI 调用 `IGroupChat` 则会把 `PostRejectionReason` 丢掉；反向按二元组 ABI 调用 scope source 会因返回数据不足回滚。改名后 `canPost` 只剩高层预检查一种形态。
 - **语义**：scope source 只回答“该 sender 是否允许发言”，不返回拒绝原因；拒绝原因仍由 `GroupChat` 汇总为 `PostRejectionReason`。
-- 规格见 [规则槽位](group-chat/02-rules.md#标准接口) 与 [发言](group-chat/03-posting.md#预检查)。
+- 规格见 [规则槽位](https://github.com/LOVE20BSC/matt-gov/blob/aad7732e5aeb6c629c85cf44c988e24be810a295/docs/specs/group-chat/02-rules.md#标准接口) 与 [发言](https://github.com/LOVE20BSC/matt-gov/blob/aad7732e5aeb6c629c85cf44c988e24be810a295/docs/specs/group-chat/03-posting.md#预检查)。
 
 ## 委托接受开关（2026-10-29）
 
-用户确认：删除按群白名单，改为按目标 memberId 的**委托接受开关**。本节是相对“原样迁移”的明确差异，现行行为以 [01-lifecycle.md](group-chat/01-lifecycle.md) 为准：
+用户确认：删除按群白名单，改为按目标 memberId 的**委托接受开关**。本节是相对“原样迁移”的明确差异，当时的行为见 [01-lifecycle.md](https://github.com/LOVE20BSC/matt-gov/blob/5f967ff1f85d328d4e081d7a6701d01f0b898a01/docs/specs/group-chat/01-lifecycle.md)：
 
 - 删除 `setAllowedDelegatorGroupIds` / `allowedDelegatorGroupIds` / `allowedDelegatorGroupIdsCount`、事件 `DelegatorGroupPermissionChanged`、错误 `DelegatorGroupIdNotAllowed`，以及查询 `canSetDelegateTo`。
 - `setDelegatorWhitelistEnabled` / `isDelegatorWhitelistEnabled` / `DelegatorWhitelistChanged` 改为 `setDelegationAcceptanceEnabled` / `isDelegationAcceptanceEnabled` / `DelegationAcceptanceChanged`；新增错误 `DelegateNotAcceptingNewDelegations(uint256 delegateId)`。
@@ -79,7 +81,7 @@
 - 开关是 delegateId 的属性，不随 delegate NFT 转移变化：新持有人继承当前值并可自行开关，旧持有人不再能开关；委托失效只由 owner 快照失配决定。
 - 开关只约束新指定，不参与有效性判断：关闭后既有委托继续生效（`effectiveDelegateId`、`ownerOrDelegateId`、`delegatedGroupIds.isEffective` 均不变），撤销或 owner 快照失配才失效。
 - 校验顺序：自指 → delegate NFT 存在性 → 接受开关 → 幂等；无效请求不被幂等静默吞掉。
-- 事件族 `gc.delegation` 只保留 `DelegationAcceptanceChanged`；`event-standards.md`、[07-events-errors.md](group-chat/07-events-errors.md)、[08-testing.md](group-chat/08-testing.md) 已同步。Group Chat 门禁：**168 tests 全绿**，事件基线与错误注册表已重生成。
+- 事件族 `gc.delegation` 只保留 `DelegationAcceptanceChanged`；`event-standards.md`、[07-events-errors.md](https://github.com/LOVE20BSC/matt-gov/blob/5f967ff1f85d328d4e081d7a6701d01f0b898a01/docs/specs/group-chat/07-events-errors.md)、[08-testing.md](https://github.com/LOVE20BSC/matt-gov/blob/5f967ff1f85d328d4e081d7a6701d01f0b898a01/docs/specs/group-chat/08-testing.md) 已同步。Group Chat 门禁：**168 tests 全绿**，事件基线与错误注册表已重生成。
 
 ## 事件与基类改名（2026-10-27）
 
@@ -139,7 +141,7 @@ Group Chat 门禁：**148 tests 全绿**；`build --deny warnings`、`lint`、`c
 ## 纠正此前未经核验的表述
 
 - 旧 GroupChat 已是一 NFT 一 Chat，Manager 已激活同一个 GroupChat，不是“可能独立创建 Chat”。
-- 旧 TokenMainManager 的持币阈值是严格大于 1 个最小单位；2026-10-19 决策改为 **任一非零余额即满足**（`> 0`），规格 [05-chat-types.md](group-chat/05-chat-types.md) 与实现同步更新。
+- 旧 TokenMainManager 的持币阈值是严格大于 1 个最小单位；2026-10-19 决策改为 **任一非零余额即满足**（`> 0`），规格 [05-chat-types.md](https://github.com/LOVE20BSC/matt-gov/blob/ceed0e0466fe5b627a2f6efa4d7fbe17ec16a575/docs/specs/group-chat/05-chat-types.md) 与实现同步更新。
 - 旧行动黑名单读取当前 Vote Round 的行动票权，分母为全社区当前治理票；不固定在 Proposal 创建 Round。
 - 旧 GroupDelegate 实现在 group 仓库；迁到 group-chat 并限制消费者，不是给全局 MemberNFT 添加授权。
 - 旧群内委托还可以管理管理员、成员和人工黑名单，不能被精简为“只能改开关与槽位”。
@@ -157,7 +159,7 @@ Group Chat 门禁：**148 tests 全绿**；`build --deny warnings`、`lint`、`c
 | 事件 | `PostMessage` / `MentionSenderId` / `MentionAll` / `FailAfterPostPlugin` | 五个配置事件各增 `uint256 indexed operatorId`；`Activate(uint256,address)` → `Activate(uint256,uint256,address)` | — | — |
 | 错误 | `GroupNotExist` / `ChatAlreadyActivated` / `ChatNotActivated` / `PostingNotAllowed` / `RoundNotStarted` / `Reentrant` / `SourceNotContract` / `PluginNotContract` / `ContentEmpty` / `ContentTooLong` / `TooManyMentionedSenderIds` / `QuotedMessageNotFound` / `MessageNotFound` / `MentionAllUnauthorized` / `ScopeRejected` / `BanRejected` / `ScopeSourceFailed` / `BanSourceFailed` | `SenderAddressNotSenderIdOwner()` → `NotMemberOwner(uint256 memberId)`；`GroupNotExist()` → `GroupNotExist(uint256 groupId)` | `NotGroupOwner(uint256 groupId)`、`NotGroupOperator(uint256 groupId, uint256 operatorId)`、`DuplicateMemberId(uint256 memberId)` | `DefaultGroupIdNotSet()` / `GroupDefaultsHasNoCode()` / `GroupDefaultsGroupMismatch()` / `GroupDelegateGroupMismatch()` |
 
-构造签名 `(groupAdmin, originBlocks, phaseBlocks, maxContentLength, maxMentionedSenderIds)` → `(groupAdmin, phaseAddress)`，正文与提及上限改为协议常量 `MAX_CONTENT_LENGTH` / `MAX_MENTIONED_SENDER_IDS` 而非构造参数；`currentRound()` 签名保留，语义改为直接映射 Phase（Phase 前回滚 `RoundNotStarted`，从 1 起）；`Message.round` 由发言时的 Phase 轮次固定（[04-query.md](group-chat/04-query.md)）。缺失成员角色 ID（sender/member/admin/delegate/mention/voter）回 `ERC721NonexistentToken(id)`；非 owner 的发言/delegate 写入口回 `NotMemberOwner(senderId)` / `NotMemberOwner(delegateId)`；GovVoted 的 voter 非 owner 回 `NotMemberOwner(voterId)`；群 owner 非 owner 回 `NotGroupOwner(groupId)`，owner/delegate/admin 复合鉴权回 `NotGroupOperator(groupId, operatorId)`；数组内重复成员回 `DuplicateMemberId(memberId)`；delegate 查询缺失 delegate 返回 false/0/空，不回滚；缺失群回 `GroupNotExist(groupId)`。旧 `NotChatOwner` / `NotChatOwnerOrDelegateIdOwner` / `DuplicateMentionedSenderId` 已删除。
+构造签名 `(groupAdmin, originBlocks, phaseBlocks, maxContentLength, maxMentionedSenderIds)` → `(groupAdmin, phaseAddress)`，正文与提及上限改为协议常量 `MAX_CONTENT_LENGTH` / `MAX_MENTIONED_SENDER_IDS` 而非构造参数；`currentRound()` 签名保留，语义改为直接映射 Phase（Phase 前回滚 `RoundNotStarted`，从 1 起）；`Message.round` 由发言时的 Phase 轮次固定（[04-query.md](https://github.com/LOVE20BSC/matt-gov/blob/47e32264438f1c513f553a222963e275c6dbca4e/docs/specs/group-chat/04-query.md)）。缺失成员角色 ID（sender/member/admin/delegate/mention/voter）回 `ERC721NonexistentToken(id)`；非 owner 的发言/delegate 写入口回 `NotMemberOwner(senderId)` / `NotMemberOwner(delegateId)`；GovVoted 的 voter 非 owner 回 `NotMemberOwner(voterId)`；群 owner 非 owner 回 `NotGroupOwner(groupId)`，owner/delegate/admin 复合鉴权回 `NotGroupOperator(groupId, operatorId)`；数组内重复成员回 `DuplicateMemberId(memberId)`；delegate 查询缺失 delegate 返回 false/0/空，不回滚；缺失群回 `GroupNotExist(groupId)`。旧 `NotChatOwner` / `NotChatOwnerOrDelegateIdOwner` / `DuplicateMentionedSenderId` 已删除。
 
 ### GroupAdmin / GroupMember
 
@@ -204,7 +206,7 @@ Group Chat 门禁：**148 tests 全绿**；`build --deny warnings`、`lint`、`c
 
 ### 插件与来源（`plugins/`）
 
-`IBeforePostPlugin.beforePost` / `IAfterPostPlugin.afterPost` **保留** `address senderAddress` 参数，`GroupChat._post` 继续传 `msg.sender`；地址在此仅作审计字段（[00-overview.md](group-chat/00-overview.md)）。
+`IBeforePostPlugin.beforePost` / `IAfterPostPlugin.afterPost` **保留** `address senderAddress` 参数，`GroupChat._post` 继续传 `msg.sender`；地址在此仅作审计字段（[00-overview.md](https://github.com/LOVE20BSC/matt-gov/blob/ceed0e0466fe5b627a2f6efa4d7fbe17ec16a575/docs/specs/group-chat/00-overview.md)）。
 
 ### 部署脚本
 
@@ -214,4 +216,4 @@ Group Chat 门禁：**148 tests 全绿**；`build --deny warnings`、`lint`、`c
 
 ## 验收
 
-按 [群聊规格](group-chat/README.md) 回归保留功能；对删除项检查 ABI、状态、事件和消费者均无残留。对身份替换、委托隔离、Manager 付款/持有和黑名单当前轮权重作差异测试，证据记录在 [组织验收](../acceptance.md)。
+按 [群聊规格](https://github.com/LOVE20BSC/matt-gov/blob/0bce9308809371dafc1d5d4f75a6192bf407a00b/docs/specs/group-chat/README.md) 回归保留功能；对删除项检查 ABI、状态、事件和消费者均无残留。对身份替换、委托隔离、Manager 付款/持有和黑名单当前轮权重作差异测试，证据记录在 [组织验收](../acceptance.md)。

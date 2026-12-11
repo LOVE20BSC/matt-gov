@@ -40,9 +40,9 @@
 **唯一的批量入口不设长度上限**：只读、无状态写，体量由调用方自己选，超限只是调用方自己的 out-of-gas，减小批量即可重试。
 
 ### ✅ 5. 文档同步（已完成）
-- [ISubmit.sol](../../interfaces/core/ISubmit.sol) - 接口定义
-- [05-submit.md](../../docs/specs/core/05-submit.md) - 规格文档
-- [CHANGES-core.md](../../docs/specs/CHANGES-core.md) - 变更清单
+- [ISubmit.sol（后续复核快照）](https://github.com/LOVE20BSC/matt-gov/blob/a8dfe57508e8f71ff8ba9ec8b31cc484087ac27a/interfaces/core/ISubmit.sol) - 接口定义
+- [05-submit.md（后续复核快照）](https://github.com/LOVE20BSC/matt-gov/blob/a8dfe57508e8f71ff8ba9ec8b31cc484087ac27a/docs/specs/core/05-submit.md) - 规格文档
+- [CHANGES-core.md（后续复核快照）](https://github.com/LOVE20BSC/matt-gov/blob/a8dfe57508e8f71ff8ba9ec8b31cc484087ac27a/docs/specs/CHANGES-core.md) - 变更清单
 - [CONTEXT.md](../../CONTEXT.md) - Proposal 记录命名
 - [review-guide.md](../../docs/review-guide.md) - 批量边界一条补豁免条件
 - [step1-interface-review-2026-09-15.md](step1-interface-review-2026-09-15.md) - 审查报告

@@ -1,9 +1,11 @@
 # ActionTarget 事件赋值与发射审查
 
+> 历史审查。本文对应 ActionTarget 旧架构，保留原基线与发现。当前实现从 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)和[直接 Executor 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)开始核对。本卷所引规格可在[历史规格快照](https://github.com/LOVE20BSC/matt-gov/blob/56cb97d804ec45ece4a6311c85efc1da246e0855/docs/specs/action/01-action-target.md)查看。
+
 > 对象 `action/src/ActionTarget.sol`（531 行，`contract`）
 > 声明 `action/src/interfaces/IActionTarget.sol`（`IActionTargetEvents`，L6-32）
 > 基线 `action@e849e36`（工作区干净）；审查日期 2026-11-03
-> 判据 `docs/event-standards.md` v1.1（下称 §x.y）、`docs/specs/action/01-action-target.md`、`07-minting.md`
+> 判据 `docs/event-standards.md` v1.1（下称 §x.y）、[历史 `01-action-target.md` 规格](https://github.com/LOVE20BSC/matt-gov/blob/56cb97d804ec45ece4a6311c85efc1da246e0855/docs/specs/action/01-action-target.md)、`07-minting.md`
 
 ## 一、结论
 

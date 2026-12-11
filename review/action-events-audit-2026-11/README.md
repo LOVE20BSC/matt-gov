@@ -1,5 +1,7 @@
 # action 仓事件赋值与发射专项审查
 
+> 历史审查。本文保留 ActionTarget 旧架构的审查基线、发现和处置。当前实现采用直接 Proposal Executor，后续分析应从 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)、[Action 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)与 [action 源码](https://github.com/LOVE20BSC/action/tree/main/src)重新核对。
+
 > 范围 `action/src/` 全部 14 个源文件 + 11 个接口文  
 > 基线 `action@a231afe`（复核日 2026-11-04；`src/` 自 `e849e36` 至 `a231afe` 无实质变化，逐合约行号按 `e849e36` 基准）  
 > 提交 `action@8478619`（本地，未推送）：只含 `vm.expectEmit` 的 emitter 断言与 `check-events.py` 的 5 参规则；`src/GroupServiceExecutor.sol` 与基线 `a231afe` 逐字一致，结算聚合仍排在明细之后（§3.4 E6）  

@@ -6,7 +6,7 @@
 
 ## 背景
 
-`Launch` 的链上查询原先只覆盖三个维度：全量已发射代币列表（`tokens`）、某社区子币列表（`childTokens`）、符号到地址（`tokenAddressBySymbol`），另有父币地址单点读取。规格 [08-launch.md §代币登记与查询](../specs/core/08-launch.md#代币登记与查询) 与「按成员聚合的发射历史由 `TokenLaunched.launcherMemberId` 链下索引」共同确立了一条倾向：按维度聚合的发射历史不做链上账本，交给索引器。旧仓中 `childTokensByLauncher*`、`launching*`、`launched*`、`participatedTokens*` 一类枚举也已在迁移时被删除（[CHANGES-core.md §不迁移的业务](../specs/CHANGES-core.md)）。
+`Launch` 的链上查询原先只覆盖三个维度：全量已发射代币列表（`tokens`）、某社区子币列表（`childTokens`）、符号到地址（`tokenAddressBySymbol`），另有父币地址单点读取。规格 [08-launch.md §代币登记与查询](https://github.com/LOVE20BSC/core/blob/main/docs/specs/08-launch.md#代币登记与查询) 与「按成员聚合的发射历史由 `TokenLaunched.launcherMemberId` 链下索引」共同确立了一条倾向：按维度聚合的发射历史不做链上账本，交给索引器。旧仓中 `childTokensByLauncher*`、`launching*`、`launched*`、`participatedTokens*` 一类枚举也已在迁移时被删除（[CHANGES-core.md §不迁移的业务](../specs/CHANGES-core.md)）。
 
 但 `distributor` 不是发射者身份：它是发射者显式指定的**首批供应接收地址**（`LaunchInitParams.distributor` 用于首币，`launchToken` 的入参用于子币），`LOVE20Token` 构造函数把 `LAUNCH_AMOUNT` 直接铸给它，语义见 [白皮书 §9 发射权与代币树](https://github.com/LOVE20BSC/core/blob/main/docs/whitepaper-core.md)。目前该地址只出现在 `GenesisTokenCreated` / `TokenLaunched` 事件里、转发给代币构造函数与分发回调，Launch 与 LOVE20Token 都不保存「代币 → distributor」，因此链上无法从某个 distributor 反查它收过哪些代币的首批供应。前端与索引器要展示「某分发地址发射过的代币」只能自己订阅事件重建，而事件索引天然存在重组、补块与多部署实例对齐的问题。
 
@@ -23,7 +23,7 @@
 - v1 只返回代币地址数组；不返回 name/symbol/供应量/时间（Launch 本就不保存这些元数据），不另设 `*Count` 入口，不新增事件或错误。
 - 实现改动限定为 `core/src/Launch.sol` 与 `core/src/interfaces/ILaunch.sol`（自有 ABI 唯一来源），不改 `LOVE20Token`、`AirdropDistributor`、`Pagination`，不新建 Reader/Query 合约。
 - 函数按 `naming-standards.md` 定名 `tokensByDistributor`：`By<Key>` 的 Key 与入参 `distributor` 同名，不用禁用的 `get*` 前缀，不加 `List/Page/Paginated` 后缀，不重载。
-- 规格同步：[08-launch.md](../specs/core/08-launch.md) 的查询账本由四个改为五个并说明 distributor 语义与链上例外，[CHANGES-core.md](../specs/CHANGES-core.md) 注明新增聚合维度不恢复被删除的「按发射者/募资状态」枚举。
+- 规格同步：[08-launch.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/08-launch.md) 的查询账本由四个改为五个并说明 distributor 语义与链上例外，[CHANGES-core.md](../specs/CHANGES-core.md) 注明新增聚合维度不恢复被删除的「按发射者/募资状态」枚举。
 
 ### 与「聚合一律链下」的关系
 

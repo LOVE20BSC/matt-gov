@@ -271,7 +271,7 @@ _scoreBatch  ──► finalScoreByGroupId[round][group] += Σ
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-GAV-01` | 规格补写 | [`05-group-action-executor.md`](../../docs/specs/action/05-group-action-executor.md) 的「状态口径」：旧申请的票与名册永久保留，该轮各申请票数之和可大于实际投票数 |
+| `M-GAV-01` | 规格补写 | [`05-group-action-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/05-group-action-executor.md) 的「状态口径」：旧申请的票与名册永久保留，该轮各申请票数之和可大于实际投票数 |
 | `M-GAV-02` | 规格补写 | 同上：已验证只能读 `roundVerified` 集合，不能读扣分槽（满分不占存储位） |
 | `M-GAV-03` | 规格补写 | 同上：申请 id 只增，旧申请说明永久保留，`applicationIdCount` 无上限 |
 | `M-GAV-04` | 规格补写 | 同上：`lockedVerifierId` 无超时、无接管，锁定者失联则整轮零激励；治理只能重开轮 |

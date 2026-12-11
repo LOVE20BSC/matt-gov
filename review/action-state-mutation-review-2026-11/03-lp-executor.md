@@ -202,7 +202,7 @@
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-LP-01` | 规格补写 | [`04-lp-executor.md`](../../docs/specs/action/04-lp-executor.md) 的「状态口径」：两个加入数组是流水不是余额分解，撤回不缩放，累计扣减可无界增长 |
+| `M-LP-01` | 规格补写 | [`04-lp-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/04-lp-executor.md) 的「状态口径」：两个加入数组是流水不是余额分解，撤回不缩放，累计扣减可无界增长 |
 | `M-LP-02` | 规格补写 | 同上：四种不可结算情形在读面压成 `(0, 0, false)`，需要原因只能试算写入口的 revert |
 | `M-LP-03` | 口径登记 | 零分母与「激励为零」共用 `MemberRewardPoolEmpty` 已由 04 规格授权，源码不改 |
 | `M-LP-04` | 规格补写 | 同上：`deduction()` 不自校验（缺 `phaseStartBlock` / `phaseBlocks`），链下不得用它反推加入流水 |

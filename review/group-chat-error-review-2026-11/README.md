@@ -1,5 +1,7 @@
 # `group-chat/src` 错误赋值与发送 Review（2026-11）
 
+> 历史审查。本文保留 ActionTarget 旧接线方式下的审查基线、发现和处置。当前四个 typed Manager 的绑定和透传边界见[群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/README.md)、[ADR-007](../../docs/adr/007-direct-proposal-executor.md) 与 [group-chat 源码](https://github.com/LOVE20BSC/group-chat/tree/main/src)。
+
 > 基线：`group-chat@72d7226`（2026-11-03）。`GovVotedBanSource`、`TokenManagerBase`、`TokenActionScopeManagerBase` 的行号按该提交；`TokenActionScopeManagerBase:145/:148` 为 state 卷 `TAM-01` 之后的当前行号。
 > 判据：`matt-gov/docs/error-standards.md`、`matt-gov/docs/dev-standards.md`。
 > 范围：仅 `group-chat/src`；core / action 的错误卷此前已单独处理，不跨仓。

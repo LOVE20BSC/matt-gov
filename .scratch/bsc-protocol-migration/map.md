@@ -1,5 +1,7 @@
 # LOVE20BSC 协议与组织迁移地图
 
+下文保存起步阶段的迁移决策。当前仓库边界、Proposal 执行器、首币分发和前端发布路径见现行清单与规格。 [仓库清单](../../docs/repositories.md) · [现行规格入口](../../docs/specification-structure.md) · [直接 Proposal Executor](../../docs/adr/007-direct-proposal-executor.md) · [首币分发 ADR](../../docs/adr/2026-11-12-genesis-distributor-becomes-airdrop-distributor.md) · [专项迁移档案](../interface-diff/README.md#专项迁移记录)
+
 ## Destination
 
 形成 LOVE20BSC 新组织的可执行迁移与协议改造规格：明确 LOVE20TKM 旧仓库到新仓库的保留、合并、删除或新建方案，锁定 BSC 版协议核心行为、部署、前端、文档和验收边界，直到剩余决策都可以交给后续实现任务。

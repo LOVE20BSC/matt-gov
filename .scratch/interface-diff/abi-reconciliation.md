@@ -1,10 +1,12 @@
 # 三层 ABI 对账收口
 
-本文件是实现前的 ABI 开工门槛。旧代码只读，固定提交见 [`docs/repositories.md`](../../docs/repositories.md#旧代码基线)；新 ABI 以 [`interfaces/`](../../interfaces/) 为唯一来源。逐模块的符号去向见 [`core.md`](core.md)、[`action.md`](action.md) 和 [`group-chat.md`](group-chat.md)。
+本文件记录迁移实施前的 ABI 核对与开工判定。现行接口及迁出前各层声明见[接口索引](../../interfaces/README.md)，旧协议版本见[旧代码基线](../../docs/repositories.md#旧代码基线)。各层的符号来源与去向见 [Core](core.md)、[Action](action.md) 和 [Group Chat](group-chat.md) 对账。
 
 ## 机器统计
 
-统计对象分为两种口径：分层接口表统计各文件的自有声明，不展开标准依赖继承；完整 ABI 校验另行展开继承成员。旧侧排除 `LOVE20TKM/group-chat/src/interfaces/external/` 和 `LOVE20TKM/core/src/uniswap-v2-core/interfaces/`。
+分层接口表按各文件的自有声明计数。完整 ABI 校验另行展开继承成员。旧侧统计排除 `LOVE20TKM/group-chat/src/interfaces/external/` 和 `LOVE20TKM/core/src/uniswap-v2-core/interfaces/`。
+
+下表可在以下版本核对。Core 取 `src/interfaces/` 顶层 `.sol` 文件，Action 和 Group Chat 取 Matt-Gov 当时的接口树。 [Core `5b77c9c`](https://github.com/LOVE20BSC/core/tree/5b77c9c7b7fa2926b7f528ec01d05bcb9a24f367/src/interfaces) · [Action `20a9d03`](https://github.com/LOVE20BSC/matt-gov/tree/20a9d03428c573d8a47727ffaf38504589c91ff5/interfaces/action) · [Group Chat `20a9d03`](https://github.com/LOVE20BSC/matt-gov/tree/20a9d03428c573d8a47727ffaf38504589c91ff5/interfaces/group-chat)
 
 | 层 | 新文件/接口 | 新函数 | 新事件 | 新错误 |
 | --- | ---: | ---: | ---: | ---: |
@@ -13,7 +15,7 @@
 | Group Chat | 12 / 23 | 139 | 23 | 76 |
 | **合计** | **32 / 73** | **392** | **68** | **219** |
 
-Action 行按当前 `interfaces/action/*.sol` 的自有声明重算（10 个文件、24 个 `interface` 声明、100 个 `function`、22 个 `event`、65 个 `error`，均不展开继承）；该行此前记录的 5 / 9、137 / 24 / 72 是拆分 `IGroupActionExecutorErrors` 与增补 `initialized()`/销毁入口之前的快照，已作废；`IGroupActionIndexes` 由 51 个索引函数收敛为 4 条查询后函数数由 146 降至 97，`IGroupActionExecutor` 再按实现模块拆出 `IGroupActionJoin` / `IGroupActionVerify` / `IGroupActionManager` 三个接口文件（ABI 集合不变）。Core 行按 `core/src/interfaces/` 顶层 10 个文件的声明条数重算；Group Chat 行按 `interfaces/group-chat/` 重算。三层同法重算后合计为 32 文件 / 73 接口声明 / 392 函数 / 68 事件 / 219 错误，取代此前的 27 / 55 / 412 / 69 / 215 一版。
+Action 在 `20a9d03` 的 10 个文件中有 66 条错误声明，与表格一致。原说明句曾写为 65。拆分 `IGroupActionExecutorErrors` 与增补 `initialized()`、销毁入口前，Action 一行记录为 5 / 9、137 / 24 / 72。`IGroupActionIndexes` 由 51 个索引函数收敛为 4 条查询后函数数由 146 降至 97，`IGroupActionExecutor` 再按实现模块拆出 `IGroupActionJoin`、`IGroupActionVerify`、`IGroupActionManager` 三个接口文件，保持同一 ABI 集合。三层统计曾用 27 / 55 / 412 / 69 / 215 这组数字，可在[原始对账](https://github.com/LOVE20BSC/matt-gov/blob/20a9d03428c573d8a47727ffaf38504589c91ff5/.scratch/interface-diff/abi-reconciliation.md)追溯取样口径。
 
 旧侧按仓库原始接口目录统计如下（去除 `group-chat` 的 external 镜像和 `core` 的 Uniswap V2 外部接口）：
 

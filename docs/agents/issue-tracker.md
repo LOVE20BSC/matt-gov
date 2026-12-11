@@ -1,4 +1,4 @@
-# Issue tracker
+# 问题跟踪
 
 本仓库使用本地 Markdown 维护 Issue、规格和 Wayfinder 决策票据。
 
@@ -18,7 +18,7 @@
 - 解决票据时追加答案、改为 `resolved`，再把结论链接追加到地图的 `Decisions so far`。
 - 不明确到可以写成问题的内容留在地图 `Not yet specified`，不要提前拆成票据。
 
-## Triage
+## 问题分诊
 
 每个 triage 项目使用一个类别标签和一个状态标签。由 AI 在 triage 中产生的评论或 Issue 必须以以下声明开头：
 

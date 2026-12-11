@@ -10,31 +10,27 @@
 | [CONTEXT](../CONTEXT.md) | 跨仓库术语与领域关系 |
 | [仓库清单](repositories.md) | 仓库边界和依赖 |
 | [组织验收](acceptance.md) | 跨仓库场景、发布门槛和证据 |
-| `CHANGES-*`、`.scratch/` | 迁移差异与决策历史，不是当前实现规范 |
+| `CHANGES-*`、`.scratch/`、`review/` | 在 Matt-Gov 集中维护迁移差异、过程票据、跨仓对账与绑定代码提交的历史审查证据，不是当前实现规范 |
 | `docs/adr/` | 架构决策与取舍记录，不构成实现规则 |
 
 当前规格与组织约束必须一致。发现冲突应标注并确认，不能由实现者自行选择；理解 BSC 行为不应依赖阅读旧仓库代码。
 
 ## 存放与迁移
 
-| 仓库 | 创建前 | 创建后 |
+| 仓库 | 当前规格 | 迁移档案 |
 | --- | --- | --- |
-| core | `matt-gov/docs/specs/core/` | `core/docs/specs/` |
-| action | `matt-gov/docs/specs/action/` | `action/docs/specs/` |
-| group-chat | `matt-gov/docs/specs/group-chat/` | `group-chat/docs/specs/` |
-| compatibility | `matt-gov/docs/specs/compatibility.md` | `compatibility/SPEC.md` |
+| core | [core/docs/specs/](https://github.com/LOVE20BSC/core/tree/main/docs/specs) | [CHANGES-core](specs/CHANGES-core.md) |
+| action | [action/docs/specs/](https://github.com/LOVE20BSC/action/tree/main/docs/specs) | [CHANGES-action](specs/CHANGES-action.md) |
+| group-chat | [group-chat/docs/specs/](https://github.com/LOVE20BSC/group-chat/tree/main/docs/specs) | [CHANGES-group-chat](specs/CHANGES-group-chat.md) |
+| compatibility | [compatibility/SPEC.md](https://github.com/LOVE20BSC/compatibility/blob/main/SPEC.md) | [Core ABI 适配批次](../.scratch/interface-diff/compatibility-batch-transfer.md) |
 
-前三组保留拆分文件、编号和目录内 `README.md`，不合并为单一 `SPEC.md`。接口声明随实现迁入各代码库的 `src/interfaces/`，本仓库 `interfaces/` 只保留说明；`compatibility` 目前只有一份测试规格，迁移时仍保持单文件。
+前三组保留拆分文件、编号和目录内 `README.md`。`compatibility` 采用单份测试规格 `SPEC.md`。现行接口声明随实现迁入各代码库的 `src/interfaces/`。迁出前的声明由 Matt-Gov 的 Git 历史提供。 [固定接口快照](../interfaces/README.md)
 
-迁移步骤：
-
-1. 将对应目录或文件移入目标仓库，保持内部结构；调整跨仓库链接并验证可达。
-2. 在本仓库记录迁移日期、目标路径和目标提交；删除已迁移正文，只保留记录，历史由 Git 保存。
-3. 目标仓库根 `README.md` 链接到规格入口。此后只在目标仓库修改规格。
+当前规格已迁入对应仓库，并由对应仓库维护。Matt-Gov 不保留重复规格正文，只维护迁移地图、票据、旧代码基线、接口对账、`CHANGES-*` 与跨仓审查证据。目标仓库 README 应指向各自仓库内的规格入口，规格行为随源码与测试复核。
 
 ## 范围
 
-- `core`：治理、MemberNFT、Phase、基础子币发射；首个代币由 `Launch.init` 创建，见 [Launch](specs/core/08-launch.md)。
+- `core`：治理、MemberNFT、Phase、基础子币发射；首个代币由 `Launch` 构造函数创建，见 [Launch 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/08-launch.md)。
 - `action`：LP、GroupAction 和 GroupService 等应用 Executor；共享边界不要求各 Executor 具有相同业务接口。
 - `group-chat`：群聊业务。
 - `compatibility`：外部 WETH、Uniswap V2 兼容 DEX 接口与行为验证；无生产合约，不是业务运行时依赖。
@@ -44,4 +40,4 @@
 
 代码行为与对应规格在同一提交中更新。跨仓库接口变更同时更新所有受影响规格，在 `repositories.md` 记录影响，并在 PR 中列出各仓库提交；相关集成测试通过后方可验收。
 
-迁移前在上表的本仓库位置维护规格；迁移后在目标位置维护。历史票据可保留旧名称，但不得与当前规范并列为实现依据。
+迁移档案可以保留旧名称与历史行为，但不得与目标仓库当前规格、源码和测试并列作为实现依据。

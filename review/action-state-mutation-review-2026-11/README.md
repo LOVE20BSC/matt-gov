@@ -1,5 +1,7 @@
 # action/ 状态变量变更审查 · 2026-11
 
+> 历史审查。本文保留 ActionTarget 旧架构的审查基线、发现和处置。当前实现采用直接 Proposal Executor，后续分析应从 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)、[Action 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)与 [action 源码](https://github.com/LOVE20BSC/action/tree/main/src)重新核对。
+
 > 基线 `action@0c1d1e2`（`fix(deploy): pin ActionTarget init as the first post-deploy transaction`，工作树干净）。`src/` 自 `e849e36` 无实质变化，行号相对上一稿未位移；本卷所有 `:NNN` 引用在该提交上可原样定位。错误名按落地 `action@4866cb8` 对齐（量纲拆分后的 `ZeroEffectiveJoinAmount` / `ZeroFinalScore` / `ZeroRewardWeight` 及轮级两错），行号仍按基线；未涉及改名的行仍按基线 `0c1d1e2` 表述。
 > 范围：`action/src/` **全部 14 个源文件、5,662 行**（另有 `src/interfaces/` 11 个文件、1,564 行，无状态，不单独立卷）。
 > 判据：只判**代码自身的状态一致性** —— 某变量的一次写入是否有守卫、是否与联动变量同笔、是否排在外部调用之前、谁能触发、失败时是否整笔回滚、历史轮会不会被回写。规格文档仅用于核对口径，**不作判据**。
@@ -251,7 +253,7 @@ ADR-004 只覆盖第一行。第二、三行是同一现象的另外两种形态
 1. **`M-GAM-01`（Low，唯一一条非 Info）— 已修复**：`onProposalCreated` 先判 `joinTokenAddress.code.length == 0`，再 `try IERC20(joinTokenAddress).totalSupply() {} catch`，两者统一回滚 `InvalidJoinTokenAddress`。新增用例 `testJoinTokenWithoutTotalSupplyIsRejected`（创建回滚 + 该 action 的 `maxJoinAmount()` 返回 0 不回滚）。
 2. **`M-AXS-01` / `M-AXS-04`（静默失败面）— 已修复（最终形态）**：`joinRound` 只在 `ActionRoundAxis:9` 定义一次。`ExecutorBase._joinRound():134` 是它的**单一实现**（去掉 `virtual`），`GroupActionExecutor` / `GroupServiceExecutor` / `LpExecutor` 三处 override 全部删除；`ActionTarget` 的 `registerJoinState` 也由内联 `currentRound - 1` 改为 `_joinRound()`（`:128`），两者同源；`GroupActionManager:378/485` 直接调 `ActionRoundAxis`；`GroupActionRoundAxis` / `LpRoundAxis` 删除 `joinRound`，只保留类型专属的 verify/mint，`GroupServiceExecutor` 不再引用 `GroupActionRoundAxis`（服务铸币偏移落到 `GroupServiceRoundAxis`）。剩余重复只有按类型本就不同的 `mintRound`，登记为事实而非缺陷。
 3. **`M-GAE-01` + `M-STG-04`（删死槽）— 已裁决、已修复**：`memberBurnedReward` 从 Layout 删除、唯一写入点删除、`memberReward` 的 `burnAmount` 固定返回 `0`（签名不变）；`GroupActionStorage` 190 → 188 行、58 → 57 字段。事件卷 `GAE-EV-1` 与 `event-standards §4.2` 的措辞同步为「字段恒 0 且无对应状态槽」。
-4. **`M-GSE-02`（时序前提）— 规格承载，不加源码注释**：按 `dev-standards §5.3`「代码默认不写注释」，不在 `_mintMemberReward` 加注释；时序前提写入 [`06-service-executor.md`](../../docs/specs/action/06-service-executor.md) 的「状态口径」。
+4. **`M-GSE-02`（时序前提）— 规格承载，不加源码注释**：按 `dev-standards §5.3`「代码默认不写注释」，不在 `_mintMemberReward` 加注释；时序前提写入 [`06-service-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/06-service-executor.md) 的「状态口径」。
 5. **`M-EB-01`（统一错误）— 已修复**：`_checkMintWindow` 在 `mintRound == 0` 时回滚 `RoundNotStarted(1, 0)`；`LpExecutor.t.sol` 的窗口断言同步更新。
 6. **文档性修正（零风险）— 已写入规格**：`M-AT-01`（`joinedRounds` 语义）、`M-GAV-02`（扣分槽零值二义）、`M-GRC-01`（`prev*` 是有效值）、`M-GSS-03`（`joinTokenAddress` 在服务侧的误导）、`M-GAM-05`（`stakedByMemberId` 的维度），以及 05/06 规格的「状态口径」附录。
 

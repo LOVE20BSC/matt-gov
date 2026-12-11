@@ -100,4 +100,4 @@
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
 | `M-MOS-01` | 口径登记 | 只翻译 `ERC721NonexistentToken` 一个 selector，其余错误原样透传；05 规格已按此描述，不改源码 |
-| `M-MOS-02` | 规格补写 | [`05-group-action-executor.md`](../../docs/specs/action/05-group-action-executor.md) 的「状态口径」：成员身份严格查表（`ownerOf` 失败即回滚），群身份容错（零地址回 `0`） |
+| `M-MOS-02` | 规格补写 | [`05-group-action-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/05-group-action-executor.md) 的「状态口径」：成员身份严格查表（`ownerOf` 失败即回滚），群身份容错（零地址回 `0`） |

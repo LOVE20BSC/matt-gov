@@ -89,18 +89,18 @@
 ### 单向增加开放与代质押
 **覆盖要求**：覆盖「减少 / 处分收敛，单向增加开放」这条鉴权分界在两个方向上都成立。
 
-*增项开放*：非持有人可为任意已存在的 `memberId` 调用 `stakeLiquidity` / `stakeBoost`，只调 `ownerOf` 校验存在、不比较 `msg.sender`；`_pull` 从调用者拉币；目标份额与治理权只增不减。`LiquidityStaked` / `BoostStaked` 的 `caller`（`msg.sender`）与 `memberOwner`（写入时点 `ownerOf` 快照）在「本人直接质押 / 本人经中间合约质押 / 第三方代付」三种形态下取值可区分。不存在（含 `0`）的 `memberId` 回滚 `ERC721NonexistentToken`，不落 `NotMemberOwner`。
+*增项开放*：非持有人可为任意已存在的 `memberId` 调用 `stakeLiquidity` / `stakeBoost`，只调 `ownerOf` 校验存在、不比较 `msg.sender`；通过 `safeTransferFrom` 从调用者转入资产；目标份额与治理权只增不减。`LiquidityStaked` / `BoostStaked` 的 `caller`（`msg.sender`）与 `memberOwner`（写入时点 `ownerOf` 快照）在「本人直接质押 / 本人经中间合约质押 / 第三方代付」三种形态下取值可区分。不存在（含 `0`）的 `memberId` 回滚 `ERC721NonexistentToken`，不落 `NotMemberOwner`。
 
 *减项仍收紧*：`unstake`、`withdraw`、`mergeStake` 源侧、投票、推举、铸造激励由非持有人调用时全部回滚 `NotMemberOwner`。
 
-*等待期约束*：`stakeLiquidity` / `stakeBoost` 是唯一会改变 `promisedWaitingPhases` 的两个入口。该 `memberId` 已有质押（`liquidityShares != 0 || boostShares != 0`）时非持有人必须沿用现有值，任何不等于现值（含更大值）都回滚 `PromisedWaitingPhasesDecreased`；空仓位允许自由指定（含 `MAX`），`stakeBoost` 因 `NoStakedLiquidity` 前提不存在「非持有人 + 空仓位」组合。**只有这两条事件带 `prevPromisedWaitingPhases`**；`StakesMerged` 的目标前置值由恒等推导（空仓恒为 `0`、非空仓恒等于 `targetPromisedWaitingPhases`），不补字段。
+*等待期约束*：`stakeLiquidity`、`stakeBoost` 和 `increasePromisedWaitingPhases` 是改变 `promisedWaitingPhases` 的三个入口。前两个增押入口允许任意地址为已存在的 `memberId` 增加质押；当已有质押且调用者不是 NFT 持有人时，入参必须精确沿用现有值，任何不等于现值的请求（包括上调和下调）先回滚 `PromisedWaitingPhasesRewritten`，任意调用者下调现有值再回滚 `PromisedWaitingPhasesDecreased`。空仓的 `stakeLiquidity` 可自由指定等待期（含 `MAX`），`stakeBoost` 因 `NoStakedLiquidity` 不接受空仓。独立入口 `increasePromisedWaitingPhases` 只允许 NFT 持有人调用，要求已有流动性质押；等值请求记录 `govPowerAdded = 0` 的事件。**只有 `LiquidityStaked` / `BoostStaked` 事件带 `prevPromisedWaitingPhases`**；`StakesMerged` 的目标前置值由恒等推导（空仓恒为 `0`、非空仓恒等于 `targetPromisedWaitingPhases`），不补字段。
 
-*不设滑点容忍度*：折算后剩余留在调用者钱包、不回滚、不进 Stake 余额；`slippage` 参数、`SLIPPAGE_PRECISION`、`_checkSlippage` 与 `SlippageExceeded` 均已删除，任何容差场景都不应产生该错误。滑点容忍度（最多可接受的价格变化）由调用方指定的最小量承担，`periphery` 的 `LOVE20Hub` 在调用 core 之前以 `prepared − remaining >= Min` 做全链路终点口径的事后校验。
+折算后的剩余资产留在调用者钱包。`Stake.stakeLiquidity` 按实际入池量记账，外围 `LOVE20Hub` 在调用 Stake 之后校验 `liquiditySharesAdded >= minLiquidityShares`，组 LP 路径校验实际铸得的 LP 数量 `>= minLiquidity`。未满足调用者的最小到账约束时整笔回滚。
 
-*融合可撤销抢跑*：第三方给空目标开仓后，该 `memberId` 的持有人仍可 `mergeStake` 移走仓位或 `withdraw` 清理，`firstGovPowerRound` 随之归零（社区级标记除外）；放宽 `stakeLiquidity` 不引入 `mergeStake` 之外的新 griefing 类别。
+仓位全部融合转出或完成提款后，按 Stake 规则清理成员当前仓位和首次治理权轮次记录，保留社区历史。
 
 **测试方式**：
-- 单元测试：`core/test/Stake.t.sol` 的代质押、等待期沿用、不存在 `memberId`、折算剩余留在调用者、融合可撤销五组场景
+- 单元测试：`core/test/Stake.t.sol` 的代质押、等待期沿用、不存在 `memberId`、折算剩余留在调用者、仓位清理五组场景
 - 单元测试：`core/test/Stake.t.sol` 的事件载荷判别力用例，断言 `caller` 与 `memberOwner` 分叉、`prevPromisedWaitingPhases` 与 `promisedWaitingPhases` 取值可区分
 - 验收证据：测试日志显示第三方调用成功且目标份额只增、非持有人改等待期被拒的精确错误、`caller ≠ memberOwner` 的具体地址对
 
@@ -139,13 +139,13 @@
 - NoCallback 不回调，Callback 成功调用且失败回滚
 - 首币发 `GenesisTokenCreated`（无 launcher）；成员发射发 `TokenLaunched`，并在扣减后发 `LaunchCountConsumed`
 - 首币创建与依赖绑定在构造期一次完成；`launchToken`、`mergeLaunchCount`、`addLaunchCount` 不重复校验部署状态
-- `tokens`/`childTokens` 按创建顺序分页返回且包含首币，`childTokens(ROOT_PARENT_TOKEN_ADDRESS)` 只返回首币，`offset` 越界返回空数组与真实总数
+- `tokens`、`childTokens` 和 `tokensByDistributor` 按创建顺序分页返回且包含首币，`childTokens(ROOT_PARENT_TOKEN_ADDRESS)` 只返回首币，`tokensByDistributor` 按首批供应接收地址隔离，`offset` 越界返回空数组与真实总数
 - 施加 `Test` 前缀后的最终符号重复时回滚 `TokenSymbolAlreadyExists(keccak256(bytes(finalSymbol)))`，`tokenAddressBySymbol` 命中已登记符号
 - 子币符号按 UTF-8 字节长度（等于 `TOKEN_SYMBOL_LENGTH`）与字符集校验：首字符为 ASCII `A-Z` 或 CJK 基本区汉字（`U+4E00`–`U+9FFF`），其余为 ASCII `A-Z`、`0-9` 或汉字；长度不符回滚 `InvalidTokenSymbolLength(length, TOKEN_SYMBOL_LENGTH)`，字符集不符回滚 `InvalidTokenSymbolCharacters()`
 - `parentToken` 对首币返回 `ROOT_PARENT_TOKEN_ADDRESS`、对子币返回其父币、对未登记地址返回零地址；`isLOVE20Token` 与它一致
 
 ### 首币空投分发
-**覆盖要求**：覆盖 `AirdropDistributor` 的构造配置（`TOTAL_SHARE = 1e18`、`MAX_CLAIM_DELAY_ROUNDS = 1000`、`MAX_SNAPSHOT_URI_BYTES = 256`、首币在构造期完成配置并写入非空 `genesisSnapshotUri`）、回调数据恰为 64 字节、回调鉴权、配置拒绝（零根、延迟超上限、同一 token 二次配置）、轮次夹取（`currentPhase() == 0` 时 `baseRound = 1`）、`claimDelayRounds` 为 `0` 当轮可空投铸造与为 `1` 下一轮可空投铸造、`claim` 的六层失败契约与优先级、零份额的链上链下双层拒绝、按剩余份额的比例分配与最后一人清空余额、`claimableAmount` 预检与 `claim` 返回一致、`AirdropConfigured` / `AirdropClaimed` 的字段与 indexed 布局，以及 `airdropInfos` 的分页语义与「不设独立计数入口」。URI 能力另覆盖：`updateSnapshotUri` 的校验顺序与错误集合（存在性 → 鉴权 → 参数）、创世币 `launcherMemberId = 0` 永久不可更新、发射者更新成功与非发射者拒绝、NFT 转手后权限随 `ownerOf` 实时跟随、长度 256/257 边界与空 URI、`AirdropSnapshotUriUpdated` 三字段（含旧值），以及 URI 设置前后 `claim` 的金额与状态完全一致；并核对 `snapshotUri` 作为 `AirdropInfo` 第 7 字段、`airdropInfo` / （无公开 getter） 两个单点 getter。
+**覆盖要求**：覆盖 `AirdropDistributor` 的构造配置（`TOTAL_SHARE = 1e18`、`MAX_CLAIM_DELAY_ROUNDS = 1000`、`MAX_SNAPSHOT_URI_BYTES = 256`、首币在构造期完成配置并写入非空 `genesisSnapshotUri`）、回调数据恰为 64 字节、回调鉴权、配置拒绝（零根、延迟超上限、同一 token 二次配置）、轮次夹取（`currentPhase() == 0` 时 `baseRound = 1`）、`claimDelayRounds` 为 `0` 当轮可空投铸造与为 `1` 下一轮可空投铸造、`claim` 的六层失败契约与优先级、零份额的链上链下双层拒绝、按剩余份额的比例分配与最后一人清空余额、`claimableAmount` 预检与 `claim` 返回一致、`AirdropConfigured` / `AirdropClaimed` 的字段与 indexed 布局，以及 `airdropInfos` 的分页语义与「不设独立计数入口」。URI 能力另覆盖：`updateSnapshotUri` 的校验顺序与错误集合（存在性 → 鉴权 → 参数）、创世币 `launcherMemberId = 0` 永久不可更新、发射者更新成功与非发射者拒绝、NFT 转手后权限随 `ownerOf` 实时跟随、长度 256/257 边界与空 URI、`AirdropSnapshotUriUpdated` 三字段（含旧值），以及 URI 设置前后 `claim` 的金额与状态完全一致；并核对 `snapshotUri` 作为 `AirdropInfo` 第 8 字段、`airdropInfo` 单点 getter 与其余字段不另设单点 getter。
 
 **测试方式**：
 - 单元测试：`core/test/AirdropDistributor.t.sol` 的配置、空投铸造、比例分配与 URI 更新场景
@@ -157,9 +157,9 @@
 - 首币在 `AirdropDistributor` 构造期即完成配置，`Launch` 构造函数不调用回调；首币与子币的 Root、起始轮次、`totalClaimedShare` 相互独立
 - 非 `LAUNCH_ADDRESS` 调用 `onTokenLaunched` 回滚 `NotLaunchContract`。分发数据长度错误在解码前回滚 `InvalidDistributorDataLength`
 - `claim` 的校验顺序固定为 存在性 → 状态 → 参数 → 账本 → 资格 → 外部，先命中先回滚；`share == 0` 由链上**显式**回滚 `InvalidProof()`，位置在 `ShareExceedsRemaining` 与证明校验之前，不依赖链下生成器，也不出现「空投铸造成功但拿到 0 代币并失去资格」的静默结果
-- `claim` 不设调用者限制（`claimer` 即 `msg.sender`，只能给自己空投铸造）；第 8 步算出的 `amount` 不做零值检查，第 9 步写状态先于第 10 步转账；转账失败透传 OZ `SafeERC20FailedOperation`，`claim` 的错误全集为 5 个自有 selector + 该透传错误
-- `amount = floor(balanceOf(this) × share ÷ remainingShare)`；全部份额空投铸造完后合约余额为零，且每个人累计所得不超过其份额比例
-- `AirdropClaimed` 五个字段逐个正确，`totalRemainingShare` 是扣除本次后的值；`airdropInfos` 含首币、`offset` 越界返回空数组与真实 `totalCount`，且第 7 字段 `snapshotUri` 与单点 getter 一致
+- `claim` 不设调用者限制（`claimer` 即 `msg.sender`，只能给自己空投铸造）；第 8 步算出的 `amount` 不做零值检查，第 9 步写状态先于第 10 步转账。转账失败透传代币回滚数据或返回 `SafeERC20FailedOperation`，`claim` 的错误全集为 5 个自有 selector + 该透传错误
+- `amount = floor(balanceOf(this) × share ÷ remainingShare)`；全部份额空投铸造完后当时的合约余额与剩余份额均为零，实际到账按每次领取时余额计算并向下取整
+- `AirdropClaimed` 五个字段逐个正确，事件 `remainingShare` 是扣除本次后的值，对应 `AirdropInfo.totalRemainingShare`；`airdropInfos` 含首币、`offset` 越界返回空数组与真实 `totalCount`，且第 8 字段 `snapshotUri` 与 `airdropInfo(tokenAddress)` 的字段一致
 - URI 是**发现提示、不是授权**：链上不校验 URI 指向的文件内容与 Root 匹配，也不因 URI 改变调整空投铸造逻辑；设置 URI 前后 `claim` 的金额、状态与事件完全一致。创世 URI 在新部署构造期写入并发出旧值为空的事件，此后不可更新；前端优先使用本地快照，root 一致则不请求 URI，本地失效才回退 HTTP(S) URI；两种来源都比较文件 root 与链上值，再用 `claimableAmount` 校验当前钱包的 share/proof；不匹配则提交前拦截、不展示可空投铸造数量；整文件的证明与份额总和由生成、同步和发布预检验证，前端不重建整棵树；`snapshotUri` 受 256 字节链上上限约束，两个 string 事件字段同界
 - `updateSnapshotUri` 的鉴权写在 `onlySnapshotUriUpdater` modifier 且是函数体第一道判定；modifier 第一行是 `TokenNotConfigured` 存在性检查、第二行起才是鉴权，未配置 token 不得落到 `ownerOf(0)` 的 OZ `ERC721NonexistentToken`；`launcherMemberId == 0`（创世币）直接回 `NotSnapshotUriUpdater(caller, 0)`，权限随 MemberNFT 转手实时读 `ownerOf`、不缓存地址
 - 快照生成器保证 `Σleaves == 1e18` 精确相等；链上没有 Root 更新、暂停或取回入口
@@ -203,7 +203,9 @@
 - 自转账不破坏持有人统计
 
 ### GroupAction 参与索引与 Group Chat 主体
-**覆盖要求**：覆盖 `isGroupMember` 的归属计数与五条 `joined*` 索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`）的标准分页语义（`offset` 越界返回空数组与真实总数、`limit` 超剩余按剩余返回、`reverse` 逆序、`limit = 0` 只取总数）与 `totalCount` 一致性，以及 `isGroupMember` 与 `joinedTokenAddressesByGroupIdByMemberId` 的同源一致性；覆盖按轮历史两读（`groupIdsByRound`、`memberIdsByGroupId`）返回目标轮快照且加入阶段结束后稳定；覆盖同一成员跨社区、跨行动参与，Provider-only 参与（`ownAmount = 0`、`providerAmount > 0`）也形成当前归属，退出一个行动但仍有其他关系时归属不变，最后一个关系退出后 `isGroupMember` 才返回假。覆盖三个 typed Manager、普通 owner 管理型 Chat、规则槽位、插件、消息与分页行为；覆盖成员、管理员、发言、提及、黑名单目标和黑名单投票者均按 `memberId` 运行，并确认不存在默认 MemberNFT 映射、默认身份发言入口、地址黑名单/投票/查询或其他地址主体接口，也不存在链群内 NFT 委托。治理黑名单覆盖社区群的成员治理权、行动群的成员实投票数、两者共用的全社区治理权分母、支持票严格超过反对票 `10` 倍且达到 `0.3%` 的双阈值、撤票和任何人刷新。Group Chat 的链群资格以成员名单或 `isGroupMember` 为任一满足；最后一个 GroupAction 归属正常退出后，才失去归属分支。GroupService 没有独立加入、退出或成员登记，其角色只形成奖励领取权，不形成群聊参与权。owner 快照及消息/事件调用地址只用于 NFT 转移有效性和审计，不得成为业务主体。
+**覆盖要求**：覆盖 `isGroupMember` 的归属计数与五条 `joined*` 索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`）的标准分页语义（`offset` 越界返回空数组与真实总数、`limit` 超剩余按剩余返回、`reverse` 逆序、`limit = 0` 只取总数）与 `totalCount` 一致性，以及 `isGroupMember` 与 `joinedTokenAddressesByGroupIdByMemberId` 的同源一致性；覆盖按轮历史两读（`groupIdsByRound`、`memberIdsByGroupId`）返回目标轮快照且加入阶段结束后稳定；覆盖同一成员跨社区、跨行动参与，Provider-only 参与（`ownAmount = 0`、`providerAmount > 0`）也形成当前归属，退出一个行动但仍有其他关系时归属不变，最后一个关系退出后 `isGroupMember` 才返回假。覆盖四个 typed Manager、普通 owner 管理型 Chat、规则槽位、插件、消息与分页行为；覆盖成员、管理员、发言、提及、黑名单目标和黑名单投票者均按 `memberId` 运行，并确认不存在默认 MemberNFT 映射、默认身份发言入口、地址黑名单/投票/查询或其他地址主体接口，也不存在链群内 NFT 委托。Group Chat 的链群资格以成员名单或 `isGroupMember` 为任一满足；最后一个 GroupAction 归属正常退出后，才失去归属分支。GroupService 没有独立加入、退出或成员登记，其角色只形成奖励领取权，不形成群聊参与权。owner 快照及消息/事件调用地址只用于 NFT 转移有效性和审计，不得成为业务主体。
+
+治理封禁验收覆盖社区群的成员治理权、行动主群和治理群对绑定行动的实投票数、四类托管群使用的当前全社区治理权分母、撤票和任何人刷新。`GovVotedBanSource` 在构造时固定 `MIN_SUPPORT_TO_OPPOSE_MULTIPLIER` 与 `BAN_THRESHOLD_RATIO`。分母为正时，支持权重必须严格大于反对权重乘以配置倍率，并达到分母乘以配置比率。`anvil31337_dev` 使用 `10` 倍和 `3e15`（`0.3%`，精度为 `1e18`）。各部署按目标网络参数和链上 getter 核对，测试覆盖严格倍率与最低支持占比的边界。 [群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/05-chat-types.md#黑名单) · [Anvil 开发配置](https://github.com/LOVE20BSC/anvil/blob/main/params/anvil31337_dev/group-chat.params)
 
 **测试方式**：
 - 单元测试：`action/test/GroupActionExecutor.t.sol` 的参与索引分页与归属计数场景
@@ -212,13 +214,13 @@
 - 验收证据：索引查询日志、Group Chat 资格判断日志
 
 **判定标准**：
-- 三条分页查询的 `offset` / `limit` / `reverse` / `totalCount` 语义符合标准分页契约
+- 五条 `joined*` 分页查询的 `offset` / `limit` / `reverse` / `totalCount` 语义符合标准分页契约
 - 归属计数在最后一个关系退出后才归零
 - Group Chat 无地址主体接口
 - Executor 归属判断使用 `isGroupMember`
 - GroupService 角色不创建 Group Chat 参与关系
 
-三个 Manager 都通过 `IManagerBase.VOTE_ADDRESS()` 暴露实际 Vote 地址；只有 `GroupActionChatManager` 通过 `IGroupActionChatManager.SUBMIT_ADDRESS()` 暴露 Submit，其值必须等于 `IVote(VOTE_ADDRESS()).SUBMIT_ADDRESS()`。`TypedManagers.t.sol` 直接断言三个 Vote getter 和 Action Manager Submit getter；`DeployGroupChat.t.sol::testT193_managerExposesActualVoteAndSubmitBindings`、`DeployGroupChat.s.sol` 与独立 `21_check.sh` 从实际部署地址验证同一绑定。
+四个 Manager 都通过 `IManagerBase.VOTE_ADDRESS()` 暴露实际 Vote 地址；两个 GroupAction Manager 都通过 `IGroupActionChatManager.SUBMIT_ADDRESS()` 暴露 Submit，其值必须等于 `IVote(VOTE_ADDRESS()).SUBMIT_ADDRESS()`。`TypedManagers.t.sol` 直接断言四个 Vote getter 和两个 Submit getter；部署脚本与独立 `21_check.sh` 从实际部署地址验证全部绑定，`DeployGroupChat.t.sol::testT193_managerExposesActualVoteAndSubmitBindings` 覆盖两个 GroupAction Manager。
 
 ### Proposal Executor 模式、重复创建与绑定
 **覆盖要求**：覆盖 `NoCallback` 与 `Callback` 对 EOA/合约地址的接受规则、创建/推举/投票回调、`creationData` 原样转发、同一 `tokenAddress + actionId` 的重复创建，以及三个内置 Executor 的实际依赖 getter。`Callback` 模式即使 `creationData` 为 `0x` 也触发；`NoCallback` 不回调。行动创建数据由具体 Executor 自行解析，不存在特殊地址前缀。
@@ -266,7 +268,7 @@
 - 成员查询和事件都报告零销毁
 - 验证者押金扣罚不会增加 GroupAction 成员激励的销毁账本
 
-### Proposal Target 回调
+### Proposal Executor 回调
 **覆盖要求**：创建回调收到 `creationData`。首次和后续推举回调各自收到本次的 `submitData`、记账轮次和推举者。投票回调收到对应提案的 `voteData`、投票者和票数增量。`submitNewProposal` 在同一笔内先调用 `onProposalCreated`，再调用 `onProposalSubmitted`。`Callback` 模式即使数据为 `0x` 也触发。回调失败时对应外层交易整体回滚。
 
 **测试方式**：
@@ -312,7 +314,7 @@
 - Phase 历史不可回写
 
 ### 行动轮次统一性
-**覆盖要求**：覆盖 `Phase 1..3` 对 LP 行动和 `Phase 1..4` 对 GroupAction、GroupService 的冷启动期，各 Executor 的 `currentVoteRound()`、`currentJoinRound()`、`currentMintRound()` 与适用的 `currentVerifyRound()` 在尚未开始阶段时回滚 `RoundNotStarted` 且不返回 `0`。覆盖 LP 使用 3 阶段模型（投票-加入-铸币），GroupAction 使用 4 阶段模型（投票-加入-验证-铸币）。GroupService 提供基座 Round 查询及 `IActionParticipationView` 的三项来源参与只读查询。服务参与余额由来源 GroupAction 的锁定质押派生，角色结果复用来源 GroupAction 同轮验证。全局 Phase 为 p 时，投票 Round 为 p，LP/GroupAction 加入 Round 为 p-1；GroupAction/GroupService 验证 Round 为 p-2、铸币 Round 为 p-3。GroupService 的 `currentJoinRound()` 不创建服务成员，也不改变来源 GroupAction 的参与资产。
+**覆盖要求**：覆盖 `Phase 1..3` 对 LP 行动和 `Phase 1..4` 对 GroupAction、GroupService 的冷启动期，各 Executor 的 `currentVoteRound()`、`currentJoinRound()`、`currentMintRound()` 与适用的 `currentVerifyRound()` 在尚未开始阶段时回滚 `RoundNotStarted` 且不返回 `0`。覆盖 LP 使用 3 阶段模型（投票-加入-铸币），GroupAction 使用 4 阶段模型（投票-加入-验证-铸币）。GroupService 提供基座 Round 查询及 `IActionParticipationView` 的三项来源参与只读查询。服务参与余额为共享 GroupManager 在来源社区锁定的激活质押，加上绑定 GroupAction Executor 的验证候选人质押，角色结果复用来源 GroupAction 同轮验证。全局 Phase 为 p 时，投票 Round 为 p，LP/GroupAction 加入 Round 为 p-1，LP 铸币 Round 为 p-2，GroupAction/GroupService 验证 Round 为 p-2、铸币 Round 为 p-3。GroupService 的 `currentJoinRound()` 不创建服务成员，也不改变来源 GroupAction 的参与资产。
 
 **测试方式**：
 - 单元测试：`action/test/LpExecutor.t.sol`、`action/test/GroupActionExecutor.t.sol`、`action/test/GroupServiceConstructor.t.sol::testRoundGetters` 和 `action/test/GroupServiceEdgeCases.t.sol` 的 Phase 1-3/4 查询场景
@@ -332,7 +334,7 @@
 **覆盖要求**：覆盖目标 Uniswap V2 兼容 DEX 的 Factory/Pair/Router 在 `Stake` 场景下的 LP Shares 铸造、`sqrt(k)` 手续费重分类、结算阈值、结算不重复扣减 `withdrawableLp`、兑换报价、储备/基线更新、按份额提取和失败回滚；不得仅以 ABI 可编译作为兼容性结论。
 
 **测试方式**：
-- 单元测试：`compatibility/test/UniswapV2Compatibility.t.sol` 的 Stake 集成场景
+- 单元测试：[`CompatibilityProbe.t.sol`](https://github.com/LOVE20BSC/compatibility/blob/main/test/CompatibilityProbe.t.sol) 的 `test_10_stakeReplay` 与 `test_11_offRatioDeposit`
 - 对比测试：与 Uniswap V2 参考实现的数值一致性
 - 验收证据：兼容性测试报告、目标网络实测日志
 
@@ -348,7 +350,7 @@ Provider 激励覆盖 0 至 `MAX_PROVIDER_LAYERS` 层追溯和比例配置。检
 
 `totalGroupActionReward == 0` 时本轮没有结算路径：任意角色的领取请求都先回滚 `MemberRewardPoolEmpty`（服务预算为零先于角色权重判定）；分母非零但调用者没有任何角色权重时回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
 
-Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源行动，且领取后分页稳定。批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`。任一元素失败整批回滚，调用方可去重后重试。规模验收覆盖 10,000 人各参与 10 个行动，一层与全部层的领取 gas 对照，以及不同 Provider 大批首次写分后分小批续验。气耗超限时准备批次可缩到 1。A、C 已领时，准备扫过 A、B 后只支付 B。另一个服务提案可复用同一份来源统计。[Action 验收](specs/action/08-testing.md)
+Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源行动，且领取后分页稳定。批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`。任一元素失败整批回滚，调用方可去重后重试。规模验收覆盖 10,000 人各参与 10 个行动，一层与全部层的领取 gas 对照，以及不同 Provider 大批首次写分后分小批续验。气耗超限时准备批次可缩到 1。A、C 已领时，准备扫过 A、B 后只支付 B。另一个服务提案可复用同一份来源统计。[Action 验收](https://github.com/LOVE20BSC/action/blob/main/docs/specs/08-testing.md)
 
 **测试方式**：
 - 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、32 项批量、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（来源分页）和 `action/test/GroupServicePartners.t.sol`（二次分配）的服务结算场景

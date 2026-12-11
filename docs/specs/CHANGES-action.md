@@ -1,8 +1,14 @@
 # Action 迁移变更清单
 
+> 架构状态更新于 2026-12-10。本文中的 ActionTarget、通用加入登记和奖励路由记录对应当时的迁移方案。直接 Proposal Executor 的现行边界见 [ADR-007](../adr/007-direct-proposal-executor.md) 与[当前 Action 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)。本页只保存迁移差异和历史依据，不描述当前 ABI 或实现。
+
 本文档列出 BSC Action 相对于 LOVE20TKM 旧协议的所有变更。保留项直接引用旧代码位置，避免重复描述。
 
-> 本文记录迁移当时的新旧对照。标识符回写口径（2026-11-01 定）：「旧 → 新」对照列和记录迁移当时状态的叙述保留旧名，不逐一回写；描述当前 ABI 或当前行为的句子随改名回写（如「轮次轴分层」段里守卫所覆盖的入口名）。当前 ABI 与命名以 `action/src/interfaces/`、[`docs/specs/action/`](action/) 与 [`naming-standards.md`](../naming-standards.md)（§14 进度）为准。
+> 本文记录迁移当时的新旧对照。标识符回写口径（2026-11-01 定）：「旧 → 新」对照列和记录迁移当时状态的叙述保留旧名，不逐一回写；描述当前 ABI 或当前行为的句子随改名回写（如「轮次轴分层」段里守卫所覆盖的入口名）。当前 ABI 与命名以 `action/src/interfaces/`、[Action 当前规格](https://github.com/LOVE20BSC/action/tree/main/docs/specs) 与 [`naming-standards.md`](../naming-standards.md)（§14 进度）为准。
+
+> **历史边界**：下文涉及 `ActionTarget`、旧 `target`/`targetMode`、统一加入登记或旧奖励路由的段落，均是迁移阶段的历史对账与审查证据。它们保留当时的接口、路径和发现，不描述当前 Action ABI 或实现，也不构成新增 Executor 的接入要求。当前实现请从 [ADR-007](../adr/007-direct-proposal-executor.md)、[Action 当前规格](https://github.com/LOVE20BSC/action/tree/main/docs/specs) 和 `action/src/interfaces/` 重新核对。
+
+旧文件名下的白皮书版本也可按提交查阅。 [原白皮书章节 ACTION_TARGET.md](https://github.com/LOVE20BSC/action/blob/a2d38f3d078e79c8140729496cbfd6eec15024f9/docs/ACTION_TARGET.md) · [现行行动流程](https://github.com/LOVE20BSC/action/blob/main/docs/ACTION-FLOW.md)
 
 ## 服务合伙人改名（2026-12-06）
 
@@ -10,7 +16,7 @@
 
 - **词义冲突**：`core` 的 `Mint.mintProposalReward(..., address recipient)` 用 `recipient` 表示「铸造或转账的收款地址」，`periphery` 的 `ZeroRecipientAddress()` 同理，都是流向语义；本仓的 `recipientId` 是群主在服务分账里指定的一方，是角色语义。同一路径两个意思，与 `naming-standards.md` §十「接收人」条目直接冲突。中文文档一直写「合伙人」，库内部也已经是 `partnershipBudget` / `_actionPartnershipBudget`，ABI 与两者都不一致。
 - **改名范围**：接口 `IGroupRecipients` / `IGroupRecipientsEvents` / `IGroupRecipientsErrors` → `IGroupPartners*`；库 `GroupServiceRecipients` → `GroupServicePartners`，结构体 `RecipientTable` → `PartnerTable`；事件 `RecipientsChanged` → `PartnersChanged`、`RecipientPaid` → `PartnerPaid`；常量 `MAX_RECIPIENTS_PER_ACTION` → `MAX_PARTNERS_PER_ACTION`、`MAX_RECIPIENT_ACTIONS_PER_TOKEN_GROUP` → `MAX_PARTNER_ACTIONS_PER_TOKEN_GROUP`；错误 `TooManyPartners`、`PartnerActionsLimitExceeded`、`PartnerArrayLengthMismatch`、`PartnerIsGroupId`、`ZeroPartnerRatio`、`PartnerRewardAlreadyMinted`、`ZeroPartnerReward`；入口 `setPartners`、`partners`、`partnerRatio`、`partnerReward`、`mintPartnerReward`、`mintPartnerRewards`、`mintPartnerRewardBySourceActionIdByGroupId`、`groupIdsByPartnerId`、`actionIdsByGroupIdByPartnerId`、`groupIdsWithPartnerRewardByPartnerId`、`actionIdsWithPartnerRewardByGroupIdByPartnerId`；存储字段 `partnerIdsHistory`、`partnerGroupIdsByPartnerId`、`partnerActionIdsByGroupIdByPartnerId`；事件族 `action.recipients` → `action.partners`。
-- **同步**：`script/deploy/11_deploy.sh`（库名）、`21_check.sh`、`31_verify.sh`（库名、源文件路径与环境变量 `GROUP_SERVICE_PARTNERS_LIBRARY_ADDRESS`）、`script/network/anvil31337_dev/addresses.action.params`、`script/events/{events-baseline,event-families}.txt` 与 `check-events.py` 的 `FAMILIES` 表、`matt-gov/registry/errors.{md,json}`（由 `script/check_errors.py` 重新生成）、[06](action/06-service-executor.md)、[00](action/00-executor-interface.md)、[03](action/03-participation.md)、[05](action/05-group-action-executor.md)、[07](action/07-minting.md)、[08](action/08-testing.md)、[event-standards](../event-standards.md) 的族表与槽位表、[error-standards](../error-standards.md)、[acceptance](../acceptance.md)、`docs/GLOSSARY.md`（锚点 `#recipient` → `#partner`）、`action/README.md`、`action/docs/GROUP_SERVICE.md`。
+- **同步**：`script/deploy/11_deploy.sh`（库名）、`21_check.sh`、`31_verify.sh`（库名、源文件路径与环境变量 `GROUP_SERVICE_PARTNERS_LIBRARY_ADDRESS`）、`script/network/anvil31337_dev/addresses.action.params`、`script/events/{events-baseline,event-families}.txt` 与 `check-events.py` 的 `FAMILIES` 表、`matt-gov/registry/errors.{md,json}`（由 `script/check_errors.py` 重新生成）、[06](https://github.com/LOVE20BSC/matt-gov/blob/a96a42d0ad464f92e138aab391d0feb6abcce59b/docs/specs/action/06-service-executor.md)、[00](https://github.com/LOVE20BSC/matt-gov/blob/a96a42d0ad464f92e138aab391d0feb6abcce59b/docs/specs/action/00-executor-interface.md)、[03](https://github.com/LOVE20BSC/matt-gov/blob/a96a42d0ad464f92e138aab391d0feb6abcce59b/docs/specs/action/03-participation.md)、[05](https://github.com/LOVE20BSC/matt-gov/blob/a96a42d0ad464f92e138aab391d0feb6abcce59b/docs/specs/action/05-group-action-executor.md)、[07](https://github.com/LOVE20BSC/matt-gov/blob/a96a42d0ad464f92e138aab391d0feb6abcce59b/docs/specs/action/07-minting.md)、[08](https://github.com/LOVE20BSC/matt-gov/blob/a96a42d0ad464f92e138aab391d0feb6abcce59b/docs/specs/action/08-testing.md)、[event-standards](../event-standards.md) 的族表与槽位表、[error-standards](../error-standards.md)、[acceptance](../acceptance.md)、`docs/GLOSSARY.md`（锚点 `#recipient` → `#partner`）、`action/README.md`、`action/docs/GROUP_SERVICE.md`。
 - **验收影响**：链下按旧 selector 调用领取入口、按 `RecipientsChanged` 的 topic0 订阅、或按 `action.recipients` 族建索引都会落空；`interface-dev` / `interface-test` 需重导 ABI 并同步术语。
 
 ## 群生命周期轮次轴与验证者比例边界（2026-11-10）
@@ -19,10 +25,10 @@
 
 - **群生命周期改用投票轮**：`activatedRound` / `deactivatedRound` 由加入轮（`currentPhase - 1`）改为投票轮（`currentPhase()`），`activateGroup` / `deactivateGroup` / `setGroupConfig` 的 `round` 参数与 `GroupActivated` / `GroupDeactivated` / `GroupConfigChanged` 的 `round` 字段同轴改写；`descriptionByRound` 的 `round` 也是投票轮。原因：`activatedRound` 只服务「同一轮不可停用」的相等判定，投票轮与激活事实同源；混用两种轴会让同一个描述历史出现两个键单位。
 - **激活不再要求加入轮已开放**：唯一前置条件是行动已创建（`createdRound != 0`），因此首个可加入轮之前（含创建轮）即可激活；不再经 `currentJoinRound()` 门控（此前 `phase < 2` 会回 `RoundNotStarted(1, 0)`）。停用只在激活当轮被拒，之后任意轮次可停用并全额取回押金——下一轮撤出后群已不激活、任何成员都无法 `join`，代价由撤出者自负。
-- **`publicVerifierRatio` 收为 `(0, 1e18)`**：创建回调对 `== 0` 与 `>= 1e18` 都回滚 `InvalidRatioForPublicVerifier(value)`（此前只拒绝 `> 1e18`）。两侧闭合后删除「分子为零却按取整为零上报」的成员级分类：零额只剩 `ZeroRewardWeight` 与轮级 `MemberRewardPoolEmpty`（比例边界与结算后果见 [06](action/06-service-executor.md#权重)）。
-- **零分母轮的错误口径**：轮级分母为零时已按轮加入的成员结算回滚 `MemberRewardPoolEmpty(tokenAddress, round)`，未按轮加入的成员仍回 `ZeroRewardWeight`（判定次序见 [06](action/06-service-executor.md#权重)）。
+- **`publicVerifierRatio` 收为 `(0, 1e18)`**：创建回调对 `== 0` 与 `>= 1e18` 都回滚 `InvalidRatioForPublicVerifier(value)`（此前只拒绝 `> 1e18`）。两侧闭合后删除「分子为零却按取整为零上报」的成员级分类：零额只剩 `ZeroRewardWeight` 与轮级 `MemberRewardPoolEmpty`（比例边界与结算后果见 [06](https://github.com/LOVE20BSC/matt-gov/blob/6f3792e588798cabf4d3cb1b4dbc01bf443e9692/docs/specs/action/06-service-executor.md#权重)）。
+- **零分母轮的错误口径**：轮级分母为零时已按轮加入的成员结算回滚 `MemberRewardPoolEmpty(tokenAddress, round)`，未按轮加入的成员仍回 `ZeroRewardWeight`（判定次序见 [06](https://github.com/LOVE20BSC/matt-gov/blob/6f3792e588798cabf4d3cb1b4dbc01bf443e9692/docs/specs/action/06-service-executor.md#权重)）。
 - **LP 加入的行动归属**：`LpExecutor.join` 在参数校验后先判本 Executor 的创建记录，未创建的行动回 `ActionNotCreated(tokenAddress, actionId)`；此前非首次加入分支会走到零地址 join token 的 `safeTransferFrom`，靠 OpenZeppelin 的 `extcodesize` 检查偶然回滚。群行动的 `maxJoinAmount` 对未创建行动返回 `0`，不再对零地址调 `totalSupply()`。
-- 同步：[02](action/02-phase-model.md)（群生命周期旁路家族）、[05](action/05-group-action-executor.md)（激活/停用、描述快照、事件、状态口径、错误行）、[06](action/06-service-executor.md)（比例边界、结算三分）、[07](action/07-minting.md)（错误表与 `ZeroRewardWeight` 定义）、[04](action/04-lp-executor.md)（join 错误行）、[acceptance](../acceptance.md)（验证者撤销口径）；实现与测试在 `action` 仓，错误目录由 `script/check_errors.py` 重新生成。
+- 同步：[02](https://github.com/LOVE20BSC/matt-gov/blob/6f3792e588798cabf4d3cb1b4dbc01bf443e9692/docs/specs/action/02-phase-model.md)（群生命周期旁路家族）、[05](https://github.com/LOVE20BSC/matt-gov/blob/6f3792e588798cabf4d3cb1b4dbc01bf443e9692/docs/specs/action/05-group-action-executor.md)（激活/停用、描述快照、事件、状态口径、错误行）、[06](https://github.com/LOVE20BSC/matt-gov/blob/6f3792e588798cabf4d3cb1b4dbc01bf443e9692/docs/specs/action/06-service-executor.md)（比例边界、结算三分）、[07](https://github.com/LOVE20BSC/matt-gov/blob/6f3792e588798cabf4d3cb1b4dbc01bf443e9692/docs/specs/action/07-minting.md)（错误表与 `ZeroRewardWeight` 定义）、[04](https://github.com/LOVE20BSC/matt-gov/blob/6f3792e588798cabf4d3cb1b4dbc01bf443e9692/docs/specs/action/04-lp-executor.md)（join 错误行）、[acceptance](../acceptance.md)（验证者撤销口径）；实现与测试在 `action` 仓，错误目录由 `script/check_errors.py` 重新生成。
 - 验收影响：链下若按旧的加入轮语义解码三个群事件的 `round`、按 `descriptionByRound(joinRound)` 读描述快照、或构造 `publicVerifierRatio == 0` / `== 1e18`，都会读到不同结果或直接回滚，需同步升级。
 
 ## ActionTarget 构造注入（2026-11-07）
@@ -32,7 +38,7 @@
 - 构造函数只收 Mint 地址，并在构造期从 Mint 读取 `VOTE_ADDRESS`、`SUBMIT_ADDRESS`、`MEMBER_NFT_ADDRESS`、`PHASE_ADDRESS` 保存，同时保存 `MINT_ADDRESS`；五个绑定在同一笔部署交易内固化，不再存在「部署后第一笔交易被抢跑」的初始化窗口。core 为跨仓、部署时已落地的依赖，构造期读取其 getter 属于 `dev-standards` §5.4 的跨仓既有地址边界，不是同批部署例外。
 - 5 个存储字段一个不减；`bool initialized` 只占 1 字节，与 `PHASE_ADDRESS` 打包在 slot 4（`PHASE_ADDRESS` 位于 `4:0`、`initialized` 位于 `4:20`），删除后只释放 slot 4 的 offset 20，后续 mapping 槽位不变，仍为 5–11（`forge inspect ActionTarget storageLayout` 实测）。不做 `code.length`、不保存部署者、不做零地址校验，校验责任在部署脚本。
 - 同步：`IActionTarget` 删除 `init`/`initialized` 声明，`IActionTargetErrors` 删除 `AlreadyInitialized`；`DeployAction.s.sol` 改构造参数并删除「`!initialized()` → `init` → `initialized()`」断言（保留广播前 Mint 派生复核与部署后五项绑定复核）；`21_check.sh` 退休 `initialized()` 断言；`31_verify.sh` 以 `constructor(address)` + `MINT_ADDRESS` 回填构造参数，并新增载入 `addresses.core.params`；`deploy_scripts_test.py` 对 ActionTarget 增加 1 槽逐槽校验。
-- 规格：历史 `action/01-action-target.md`（已删除，现行边界见 [ADR-007](../adr/007-direct-proposal-executor.md)）、[00](action/00-executor-interface.md)、[07](action/07-minting.md)、[08](action/08-testing.md) 的 `init`/`initialized`/`AlreadyInitialized` 描述同步改写；组织规范 §5.4 补跨仓派生边界与固定部署全序。
+- 规格：[当时的 ActionTarget 规格](https://github.com/LOVE20BSC/matt-gov/blob/598c3844190abb073ec8aa1515af83635e51419a/docs/specs/action/01-action-target.md)、[00](https://github.com/LOVE20BSC/matt-gov/blob/598c3844190abb073ec8aa1515af83635e51419a/docs/specs/action/00-executor-interface.md)、[07](https://github.com/LOVE20BSC/matt-gov/blob/598c3844190abb073ec8aa1515af83635e51419a/docs/specs/action/07-minting.md)、[08](https://github.com/LOVE20BSC/matt-gov/blob/598c3844190abb073ec8aa1515af83635e51419a/docs/specs/action/08-testing.md) 的 `init`/`initialized`/`AlreadyInitialized` 描述同步改写；组织规范 §5.4 补跨仓派生边界与固定部署全序。
 
 ## 本轮投票行动改名与按执行器查询（2026-11-06）
 
@@ -41,7 +47,7 @@
 - `votedActions(tokenAddress, round, offset, limit, reverse)` → `votedActionIds(...)`，参数与返回形态（`actionIds[]`、`executors[]`、`totalCount`）完全不变。理由：读函数返回整数 id 数组时按 §7.2 的载荷记号写 `Ids`（同 `proposalIds`、`actionIds`），裸 `actions` 读不出返回的是 id 而不是行动记录；`actions` 这个裸集合名已被「本代币全部已关联行动」占用。
 - 新增 `votedActionIdsByExecutors(tokenAddress, round, executors[]) returns (actionIds[], actionExecutors[])`：同一轮有票行动中，保留 executor 属于给定集合的行动，全量返回、不分页。Key 为集合语义，故按 `By<Key>` 写复数 `ByExecutors`，入参同名 `executors`；返回列命名 `actionExecutors`（与 `actionIds` 同为 `action*` 载荷前缀，且避开与入参 `executors` 的作用域冲突），与 `actionIds` 逐项对齐。
 - **实现走只读遍历**：复用 `_boundActions` 的同一枚举路径（Vote 的本轮有票列表 → 按 `executorByActionId` 筛掉未绑定项），再用集合成员判定过滤；顺序沿用本轮投票列表原序，给定集合为空返回空数组，入参重复的 executor 不产生重复项。不新增 `mapping(executor => mapping(round => uint256[]))` 存储索引：每轮行动数上界由 core 的推举资格约束（每个成员每轮最多推举一个提案），遍历成本有界；存储索引会让每次投票多一笔写入、增加存储布局与字节码，换来的只是省掉一次已存在且有界的枚举。
-- 同步：`IActionTarget` 声明、`ActionTarget` 实现、`GroupServiceExecutor._votedGroupActions` 调用点（改为直接传入 `[GROUP_ACTION_EXECUTOR_ADDRESS()]` 单元素集合，删除全量 `executors[]` 与本地两趟过滤循环）、`ActionTarget.t.sol` / `ActionTargetEdgeCases.t.sol` / `ActionTargetFuzz.t.sol` / `ActionTargetRealIntegration.t.sol` 调用与用例名、`GroupServiceMocks` 的 `votedActionIdsByExecutors` 与 `setVotedActionIds`、历史 `action/01-action-target.md`（已删除，现行边界见 [ADR-007](../adr/007-direct-proposal-executor.md)）、[06](action/06-service-executor.md)、[08](action/08-testing.md)。
+- 同步：`IActionTarget` 声明、`ActionTarget` 实现、`GroupServiceExecutor._votedGroupActions` 调用点（改为直接传入 `[GROUP_ACTION_EXECUTOR_ADDRESS()]` 单元素集合，删除全量 `executors[]` 与本地两趟过滤循环）、`ActionTarget.t.sol` / `ActionTargetEdgeCases.t.sol` / `ActionTargetFuzz.t.sol` / `ActionTargetRealIntegration.t.sol` 调用与用例名、`GroupServiceMocks` 的 `votedActionIdsByExecutors` 与 `setVotedActionIds`、[当时的 ActionTarget 规格](https://github.com/LOVE20BSC/matt-gov/blob/d16a053c058f28c6fd802d6121d2896c907849b0/docs/specs/action/01-action-target.md)、[06](https://github.com/LOVE20BSC/matt-gov/blob/d16a053c058f28c6fd802d6121d2896c907849b0/docs/specs/action/06-service-executor.md)、[08](https://github.com/LOVE20BSC/matt-gov/blob/d16a053c058f28c6fd802d6121d2896c907849b0/docs/specs/action/08-testing.md)。
 - 不变：`actionIdsByExecutor`、`actions`、存储布局与事件；`votedActions` 的旧名在本文「迁移变更清单」的历史叙述中保留，不回写。
 - 下游 `group-chat/lib/action` 的 vendored 副本已随子模块指针升级（`group-chat@c010158`，其 `lib/action` = `1750118`）同步为新名，不再有待同步的旧名残留。
 
@@ -60,7 +66,7 @@
 
 `targetData` 的字段下标与长度改为私有常量（`SLOT_PAYLOAD_START`、`SLOT_JOIN_TOKEN` … `SLOT_VERIFICATION_INFO`），但**长度常量保持字面量，不用派生式 `LEN = LAST_SLOT + 1`**：实测 solc 0.8.37 不把该派生式折叠成常量，`LpExecutor` 增加 58 字节、`GroupServiceExecutor` 增加 59 字节，因此放弃派生。
 
-代价是长度常量与字段下标之间为**人工保持一致的耦合**——`GroupActionManager` 的 `TARGET_DATA_MIN_LENGTH = 6` / `TARGET_DATA_MAX_LENGTH = 7`（对应第 `1`～`5` 项必需、第 `6` 项可选验证信息）、`LpExecutor` 与 `GroupServiceExecutor` 的 `TARGET_DATA_LENGTH = 4`、`ActionTarget` 的 `TARGET_DATA_LENGTH = 1`（仅 executor 槽位）。增删任一 `targetData` 字段时必须同步修改对应长度常量，评审逐处核对取值与字段区间。长度常量按执行器各自持有、不跨执行器共享，因为四个入口的项数边界本就不同（`ActionTarget` 1、LP / GSE 4、GAE 6~7）。数值本身是 ABI 契约，改动即改变回滚载荷，见 [04](action/04-lp-executor.md)、[05](action/05-group-action-executor.md)、[06](action/06-service-executor.md)。
+代价是长度常量与字段下标之间为**人工保持一致的耦合**——`GroupActionManager` 的 `TARGET_DATA_MIN_LENGTH = 6` / `TARGET_DATA_MAX_LENGTH = 7`（对应第 `1`～`5` 项必需、第 `6` 项可选验证信息）、`LpExecutor` 与 `GroupServiceExecutor` 的 `TARGET_DATA_LENGTH = 4`、`ActionTarget` 的 `TARGET_DATA_LENGTH = 1`（仅 executor 槽位）。增删任一 `targetData` 字段时必须同步修改对应长度常量，评审逐处核对取值与字段区间。长度常量按执行器各自持有、不跨执行器共享，因为四个入口的项数边界本就不同（`ActionTarget` 1、LP / GSE 4、GAE 6~7）。数值本身是 ABI 契约，改动即改变回滚载荷，见 [04](https://github.com/LOVE20BSC/matt-gov/blob/26b317967c1e9c99faa8fa4850aafce3dd85e306/docs/specs/action/04-lp-executor.md)、[05](https://github.com/LOVE20BSC/matt-gov/blob/26b317967c1e9c99faa8fa4850aafce3dd85e306/docs/specs/action/05-group-action-executor.md)、[06](https://github.com/LOVE20BSC/matt-gov/blob/26b317967c1e9c99faa8fa4850aafce3dd85e306/docs/specs/action/06-service-executor.md)。
 
 ## 群配置与收款表改名（2026-10-31）
 
@@ -88,7 +94,7 @@
 - ABI：删除 `initialized()`；`IActionExecutor` 暴露 `STAKE_ADDRESS()` / `MEMBER_NFT_ADDRESS()` / `PHASE_ADDRESS()`，`GroupActionExecutor` 在 `IGroupActionExecutor` 另暴露 `VOTE_ADDRESS()`，`GroupServiceExecutor` 在 `IGroupServiceExecutor` 另暴露 `LAUNCH_ADDRESS()` / `MINT_ADDRESS()`，`LpExecutor` 保留 `PAIR_FACTORY_ADDRESS()`；这些 Executor 专属 getter 由 `21_check.sh` 回读核对。SDK、索引器与部署脚本需按新构造参数与 ABI 重新生成。
 - `MemberOwner.sol` 保留为跨仓共享原语（`MemberOwner.ownerOrZero`），group-chat 的 `@action/MemberOwner.sol` import 不变。
 - 外部库函数因 `GroupActionStorage.Protocol` 参数改变 ABI（仅内部链接，无外部消费者）。
-- 存储：`GroupActionStorage.Layout` / `GroupServiceStorage.Layout` 删除冻结地址与 `initialized`，`SPLITS` 与业务映射整体前移；本仓无生产部署，Layout 变更须整体重新部署（见 [05](action/05-group-action-executor.md) / [06](action/06-service-executor.md)）。
+- 存储：`GroupActionStorage.Layout` / `GroupServiceStorage.Layout` 删除冻结地址与 `initialized`，`SPLITS` 与业务映射整体前移；本仓无生产部署，Layout 变更须整体重新部署（见 [05](https://github.com/LOVE20BSC/matt-gov/blob/46d0637c3b4f8cd7db432303e71d39302a3db976/docs/specs/action/05-group-action-executor.md) / [06](https://github.com/LOVE20BSC/matt-gov/blob/46d0637c3b4f8cd7db432303e71d39302a3db976/docs/specs/action/06-service-executor.md)）。
 - 部署脚本：`DeployAction.s.sol` 与 `31_verify.sh` 回填新构造参数；`21_check.sh` 按产物 `immutableReferences` 回填链上 immutable 槽后再逐字节比对，并逐个回读构造派生的地址。
 
 ## 轮次轴分层（2026-10-31）
@@ -183,11 +189,13 @@ Action 门禁：**406 tests 全绿**；`build --deny warnings`、`lint`、`check
 | GroupAction | 修改 | `LOVE20TKM/extension-group/src/ExtensionGroupAction.sol`、`LOVE20TKM/extension-group/src/GroupJoin.sol`、`LOVE20TKM/extension-group/src/GroupVerify.sol` | `action/GroupAction.sol` | 保留群 ID/成员 ID 索引，统一为 MemberNFT，新增公共验证者 |
 | GroupService | 修改 | `LOVE20TKM/extension-group/src/ExtensionGroupService.sol`、`LOVE20TKM/extension-group/src/GroupRecipients.sol` | `action/GroupServiceExecutor.sol`、`action/GroupRecipients.sol` | 保留聚合和 owner 二次分配 |
 
-行动阶段与 Round 是 Action 的共享概念，见 [阶段模型](action/02-phase-model.md)，不是独立组件或合约。
+行动阶段与 Round 是 Action 的共享概念，见 [阶段模型](https://github.com/LOVE20BSC/matt-gov/blob/0522235e6175f42bb1120fefed284a7dda1cb27c/docs/specs/action/02-phase-model.md)，不是独立组件或合约。
 
 ---
 
 ## 1. ActionTarget（重构）
+
+旧路由层的末期规格、实现和审查记录可按原版本查阅。 [旧规格](https://github.com/LOVE20BSC/matt-gov/blob/56cb97d804ec45ece4a6311c85efc1da246e0855/docs/specs/action/01-action-target.md) · [移除前的 ActionTarget.sol](https://github.com/LOVE20BSC/action/blob/31548e3377b4df448eb9d1609cb225306f890b2c/src/ActionTarget.sol) · [ActionTarget 审查](../../review/action-state-mutation-review-2026-11/01-action-target.md)
 
 ### 来源
 - 旧 `LOVE20TKM/extension/src/ExtensionCenter.sol`
@@ -244,7 +252,7 @@ Action 门禁：**406 tests 全绿**；`build --deny warnings`、`lint`、`check
 #### 行为变更（旧回滚 → 新幂等/不回滚）
 - **重复加入**：旧 `ExtensionCenter.sol:187-189` 回滚 `AccountAlreadyJoined`；新 `registerJoinState` 幂等，不改状态、不发事件
 - **未加入时退出**：旧 `removeAccount` 返回 `false`；新 `clearJoinState` 无返回值、不改状态
-- **round 越界**：旧 `validRound` 修饰符回滚 `RoundExceedsJoinRound`（`ExtensionCenter.sol:112-118`）；迁移时查询返回空数组与真实总数，`isJoinedByRound` 返回 false。当前未来加入轮已统一回滚 `RoundNotStarted(round, joinRound)`，查询范围与无记录语义见[阶段模型](action/02-phase-model.md)。
+- **round 越界**：旧 `validRound` 修饰符回滚 `RoundExceedsJoinRound`（`ExtensionCenter.sol:112-118`）；迁移时查询返回空数组与真实总数，`isJoinedByRound` 返回 false。当前未来加入轮已统一回滚 `RoundNotStarted(round, joinRound)`，查询范围与无记录语义见[阶段模型](https://github.com/LOVE20BSC/action/blob/main/docs/specs/02-phase-model.md)。
 
 #### 接口完整性补全
 - 补 `initialized()`：与 core 六个接口同形

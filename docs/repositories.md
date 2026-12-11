@@ -15,6 +15,9 @@
 | `LOVE20TKM/group` | `2eb6d6c8d48bf6dd382efa5887124a2c3c722fd9` |
 | `LOVE20TKM/group-chat` | `ce21ea8f29b3750421876ae649fa7d919fe42cff` |
 | `LOVE20TKM/burn` | `b26fd9c6d0a5554feca50274c642b1516d9e02a5` |
+| `LOVE20TKM/batch-transfer` | `5bc194c4cd6cdcd1f437c4203d3c75e1a3a82c1a` |
+
+## 当前仓库
 
 | 仓库 | 定位 | 主要依赖 | 当前状态 |
 | --- | --- | --- | --- |
@@ -23,19 +26,19 @@
 | `libs` | 跨仓库共享的 Solidity 原语（有序历史索引、集合、按轮历史与分页） | 无 | 活跃；由 `core` 固定为子模块，`action`、`group-chat` 经上游嵌套依赖使用 |
 | `compatibility` | 外部 WETH 与 Uniswap V2 兼容 DEX 测试 | 外部 WETH、Factory、Pair、Router 和本地 Uniswap V2 参考实现 | 进行中；PancakeSwap 兼容性验证已完成（BSC 主网与测试网），已建立 Git 仓库 |
 | `dex` | 独立部署的 Uniswap V2（`Factory`、`Pair`、`Router02`），上游源码零修改、永久关闭协议抽成 | 固定提交的上游 Uniswap `v2-core`/`v2-periphery`/`solidity-lib` 子模块 | 活跃 |
-| `action` | LP、GroupAction 和 GroupService 等应用 Executor | `core`（`libs`、OpenZeppelin 经 `core` 传递） | 活跃；当前 Executor 正在按直接绑定 Proposal Executor 的接口迁移 |
-| `group-chat` | 群聊业务 | `action`（`core`、`libs`、OpenZeppelin 经 `action` 传递） | 活跃；群聊业务已实现并提交 |
-| `interface-test` | BSC 前端开发、集成和验收 | `core`、`action`、`group-chat` | 规划中；日常修改入口 |
-| `interface` | BSC 前端正式发布 | 验收后的 `interface-test` | 规划中；只接受人工同步 |
-| `periphery` | 跨仓库调用与外围适配：依赖协议已部署合约、可随时替换的聚合查看与便捷交互 | `core` | 进行中；`LOVE20Hub`（双边流动性质押、双边组 LP、报价）与 `viewer` 归本仓，承担原 `UniswapV2Zap` 的全部能力 |
-| `script` | 部署、地址和发布脚本 | 各可部署业务仓库 | 规划中 |
+| `action` | LP、GroupAction 和 GroupService Executor，及共享的 GroupManager、GroupMemberRelation | `core`（`libs`、OpenZeppelin 经 `core` 传递） | 三类 Executor 直接绑定 Proposal |
+| `group-chat` | 链上群聊、发言规则和四类托管群 | `action`（`core`、`libs`、OpenZeppelin 经 `action` 传递） | 由对应合约和规格维护 |
+| `interface-dev` | BSC 前端的开发、集成与发布入口 | 各合约仓的 ABI 与网络地址簿 | 前端和应用文档在此维护 |
+| `interface-test` | 前端测试环境发布仓 | `interface-dev` 的待验收版本 | 由 `interface-dev` 发布流程更新 |
+| `interface` | 前端正式环境发布仓 | `interface-dev` 已经测试环境验收的版本 | 由 `interface-dev` 发布流程更新 |
+| `periphery` | 协议外围调用与便利入口 | `core` | `LOVE20Hub` 提供双边流动性质押、组 LP 与报价 |
 | `anvil` | 本地区块链集成测试编排（旧名 `love20-anvil`；当前工作区目录为 `anvil/`） | `core`、`action`、`group-chat`、`libs`、`dex`、`periphery`、`tools`（均为只读输入） | 活跃；本地部署同时部署 `BatchTransfer` 与 `LOVE20Hub` |
 | `docs` | BSC 版协议对外公开文档 | 各业务仓库 | 活跃；公开仓库与文档站已启用 |
 | `tools` | 不依赖协议部署合约、功能单一的独立工具合约 | 无 | 活跃；`BatchTransfer` 已迁移并通过测试 |
 
-`docs` 为社区成员发布 Core 协议基础、Action 社群行动框架和正式术语。[文档仓库](https://github.com/LOVE20BSC/docs) · [公开文档站](https://love20bsc.github.io/docs/)
+`docs` 为社区成员发布 Core、Action、Group Chat 的规则和正式术语。[文档仓库](https://github.com/LOVE20BSC/docs) · [公开文档站](https://love20bsc.github.io/docs/)
 
-开发所需的详细行为规则见[模块规格](specs/README.md)。合约接口查各代码仓的 `src/interfaces/`。
+开发规格与 ABI 分别从对应仓库的 `docs/specs/` 和 `src/interfaces/` 进入。各仓维护部署脚本与发布配置，`anvil` 提供聚合的本地集成入口。[文档地图](document-map.md)
 
 `launch` 本阶段暂不创建。`core` 负责基础子币发射流程，包括发射次数账本、次数融合、次数消耗和子币创建；公平发射后的复杂分配机制未来需求明确后再另建独立代码库。
 
@@ -43,8 +46,8 @@
 
 ### 提案与发射回调的跨仓影响
 
-- `core` 定义创建、推举、投票和发射的回调接口。Proposal 直接保存 Executor 地址与模式，Callback Executor 实现提案回调。`action` 的三个内置 Executor 直接实现该接口，但其他应用可以独立实现自己的业务接口。[Core 回调约定](specs/core/01-common-rules.md#回调接口) · [Action Executor 接口](specs/action/00-executor-interface.md)
-- `periphery` 跟随 `core`，`group-chat` 跟随 `action`。接口定稿后安排 `anvil` 的合约编排和 ABI 导出，以及 `interface-dev-dsh` 的接口同步和调用验收。
+- `core` 定义创建、推举、投票和发射的回调接口。Proposal 直接保存 Executor 地址与模式，Callback Executor 实现提案回调。`action` 的三个内置 Executor 直接实现该接口，但其他应用可以独立实现自己的业务接口。[Core 回调约定](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md#回调接口) · [Action Executor 接口](https://github.com/LOVE20BSC/action/blob/main/docs/specs/00-executor-interface.md)
+- `periphery` 锁定 `core`，`group-chat` 锁定 `action`。接口变化后核对 `anvil` 的部署编排与 ABI 导出，以及 `interface-dev` 的接口同步和调用验收。[前端开发和发布说明](https://github.com/LOVE20BSC/interface-dev/blob/main/README.md)
 
 ### 外围仓库的划分规则
 

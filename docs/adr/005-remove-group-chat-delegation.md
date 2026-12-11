@@ -6,7 +6,7 @@
 
 ## 背景
 
-`GroupChatDelegate` 从旧 `LOVE20TKM/group/src/GroupDelegate.sol` 迁入，实现「按群、按 memberId 的运营权委派」：
+初期设计曾将 `GroupChatDelegate` 从旧 `LOVE20TKM/group/src/GroupDelegate.sol` 纳入 BSC Group Chat 实现，处理「按群、按 memberId 的运营权委派」：
 
 - 键为 `groupId`，值为 `{delegateId, ownerSnapshot, delegateOwnerSnapshot}`；
 - 链群 owner 把某个链群的运营权委派给另一个 memberId，NFT 仍留在原钱包；
@@ -14,7 +14,7 @@
 - 被委派人需先开启接受开关（默认关闭）；
 - 授予的能力：改群聊配置、授予/撤销管理员、增删成员、拉黑/解黑；发言时额外获得 `mentionAll` 与 scope/ban 豁免。
 
-它带来三类成本：
+审查该设计后，发现它带来三类成本：
 
 1. **鉴权路径分叉**：所有授权入口都要先调 `ownerOrDelegateId` / `effectiveDelegateId`，每次操作多 1–2 次跨合约 `ownerOf`，且 `operatorId` 的含义随调用者变化（owner 时为 `groupId`，委派时为 `delegateId`）。
 2. **能力重叠**：成员与黑名单管理已由 `GroupAdmin` 的管理员承担（同样是「按群 + memberId + 双 owner 快照自动失效」），委托只在「改配置、任命管理员、发言豁免」三处提供额外能力。
@@ -53,7 +53,7 @@
 
 ## 相关文档
 
-- [群聊生命周期](../specs/group-chat/01-lifecycle.md)
-- [群聊规则](../specs/group-chat/02-rules.md)
-- [群聊事件与错误](../specs/group-chat/07-events-errors.md)
+- [群聊生命周期](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/01-lifecycle.md)
+- [群聊规则](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/02-rules.md)
+- [群聊事件与错误](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/07-events-errors.md)
 - [群聊迁移差异](../specs/CHANGES-group-chat.md)

@@ -1,5 +1,7 @@
 # ActionTarget 接口调用权限审查
 
+> 历史审查。本文对应 ActionTarget 旧架构，保留原基线与发现。当前实现从 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)和[直接 Executor 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)开始核对。本卷所引规格可在[审查落地快照](https://github.com/LOVE20BSC/matt-gov/blob/4738b000cab29553c20f9e53d8db6650fd8def0c/docs/specs/action/01-action-target.md)查看。
+
 > 对象 `action/src/ActionTarget.sol`（531 行）
 > 接口 `action/src/interfaces/IActionTarget.sol`（186 行，`is IProposalTarget`）
 > 基线 `action@8478619`（工作树干净；`src/` 自 `e849e36` 无实质变化，行号未位移）；审查日期 2026-11-03

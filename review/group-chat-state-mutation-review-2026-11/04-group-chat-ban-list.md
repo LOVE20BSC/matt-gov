@@ -107,7 +107,7 @@ onlyOperator（群存在 -> 调用者身份）
 
 ## 5. 补充审查：`GovVotedBanSource`（GVB）
 
-审查对象：[GovVotedBanSource.sol](file:///Users/BigPolarBear/Documents/github/LOVE20BSC/group-chat/src/sources/ban/GovVotedBanSource.sol)。该合约有自有 `ChatState` 存储与写入面；`refreshVoteByTargetSenderId`（`:62-64`）无调用者鉴权，`voteByTargetSenderId` / `clearVoteByTargetSenderId` 使用 `onlyVoterOwner`。
+审查对象：[GovVotedBanSource.sol（审查基线 `group-chat@e982df8`）](https://github.com/LOVE20BSC/group-chat/blob/e982df809b8744024bd9e508b464e6f32788b774/src/sources/ban/GovVotedBanSource.sol)。该合约有自有 `ChatState` 存储与写入面；`refreshVoteByTargetSenderId`（`:62-64`）无调用者鉴权，`voteByTargetSenderId` / `clearVoteByTargetSenderId` 使用 `onlyVoterOwner`。
 
 | ID | 不变量 | 结论 | 证据 |
 | --- | --- | --- | --- |

@@ -172,6 +172,6 @@
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
 | `M-GAE-01` | 已裁决：删除槽位（A-12）+ 已修复 | Layout 删字段、删唯一写入、`memberReward` 的 `burnAmount` 固定 `0`；见本条与 `10-group-action-storage.md` |
-| `M-GAE-02` | 规格补写 | [`05-group-action-executor.md`](../../docs/specs/action/05-group-action-executor.md) 的「状态口径」：创建轮在四处各存一份，由 `onProposalCreated` 一次写入，运行期无交叉断言 |
+| `M-GAE-02` | 规格补写 | [`05-group-action-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/05-group-action-executor.md) 的「状态口径」：创建轮在四处各存一份，由 `onProposalCreated` 一次写入，运行期无交叉断言 |
 | `M-GAE-03` | 设计保留 | 1 wei 级残渣无回收路径，在卷头 §5.3 与 §7 登记，不改源码 |
 | `M-GAE-04` | 设计保留 | 已铸未领取部分无 sweep（ADR-004 只覆盖未铸未结算），在 §5.3 登记，不改源码 |

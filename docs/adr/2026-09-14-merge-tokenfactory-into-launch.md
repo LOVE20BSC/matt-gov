@@ -19,12 +19,12 @@
 
 ## 取舍
 
-该决策改变 `Launch.init` 和 `TokenLaunched` 的 ABI，旧部署不可兼容；当前版本尚未正式部署，因此接受该变更。
+本决策裁定时的草案称 `Launch.init`。后续实现采用 `Launch` 构造函数创建首币，并在部署同笔创建或复用 Pair。当前 ABI 以 [Core Launch 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/08-launch.md)和 Core 接口为准；本 ADR 仅保留合并 TokenFactory 的历史决策背景。
 
 ## 关联
 
-- `core/src/Launch.sol`
-- `core/src/interfaces/ILaunch.sol`
+- [当前 `Launch.sol`](https://github.com/LOVE20BSC/core/blob/main/src/Launch.sol)
+- [当前 `ILaunch.sol`](https://github.com/LOVE20BSC/core/blob/main/src/interfaces/ILaunch.sol)
 - `.scratch/bsc-protocol-migration/issues/09-repository-migration-matrix.md`：记录了原先保留 TokenFactory 的历史确认及本次推翻原因。
 - `.scratch/bsc-protocol-migration/issues/16-migration-order-and-archive.md`：创建清单已标注 TokenFactory 职责并入 Launch。
 - 第 1 步「规格与接口 Review」中关于保留 TokenFactory 的结论由本决策取代；该审查记录随其它过程报告归档在 `LOVE20BSC/.scratch/archive/`。

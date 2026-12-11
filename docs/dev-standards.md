@@ -65,7 +65,7 @@ EIP-170 限制部署字节码 ≤ 24,576 字节。超过时：
 - 含业务语义的库放业务仓 `src/`；无业务语义的通用库按「复用优先」放 `libs`。
 - `forge build --sizes` 上限纳入实现门禁。
 
-GroupAction 按 [模块规格的实测拆库安排](specs/action/05-group-action-executor.md#部署体积与拆分) 保留表中质押历史、来源分页和整轮汇总的库读取。服务逐行动结算调用的归属计算在执行器内执行。
+GroupAction 的外部合约、业务库和状态归属见 [模块规格中的存储与执行模块](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md#存储与执行模块)。部署尺寸由代码仓的构建门禁验证。
 
 ## 四、接口规范
 
@@ -142,7 +142,7 @@ GroupAction 按 [模块规格的实测拆库安排](specs/action/05-group-action
 - **下标对齐**：返回数组长度等于入参长度，第 `i` 项对应第 `i` 个 id；不做「只回存在的那几条」，否则调用方无从得知缺哪个。
 - **无效即整笔回滚、不补空**：任何 id 不可用就回滚（`proposalInfosByProposalIds` 给 `ProposalNotFound`）。这条只管数组——标量没有位置语义，`proposalIdBySubmitterId` 与 `submitterIdByProposalId` 回 `0` 表示「本轮未推举」是合法的。
 - **只读且不写状态的不设长度上限**：上限是为防「调用方传大数组、让合约替它在本笔里干活」的 gas 转嫁；只读没有这条路径，超限只是调用方自己 out-of-gas，上限由区块 gas 自然给出。决定成本的是单条体量而非条数——`proposalInfosByProposalIds` 回含可能较大的 `title`/`details`/`creationData`（各有上限）的记录，所以能按 id 批量读、却不能进分页。写状态或成本会落在第三方的批量不适用本豁免，必须有明确上限并写明来源。
-- **Provider 额度写批量例外。** [`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](specs/action/05-group-action-executor.md#实现约束) 保留调用方自定的批次大小，不设协议固定上限。批次列表和交易 gas 预算由调用者决定，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不会成为第三方必须完整遍历或完成的后续流程。该例外仅覆盖这两个授权的外层入口，不影响 Core 与其他模块的写批量规则。
+- **Provider 额度写批量例外。** [`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md#实现约束) 保留调用方自定的批次大小，不设协议固定上限。批次列表和交易 gas 预算由调用者决定，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不会成为第三方必须完整遍历或完成的后续流程。该例外仅覆盖这两个授权的外层入口，不影响 Core 与其他模块的写批量规则。
 
 审查时按本节核对，并在报告里写明该集合的**有界性判据**与**页内成员是否定长**。
 
@@ -217,7 +217,7 @@ GroupAction 按 [模块规格的实测拆库安排](specs/action/05-group-action
 - 部署是否成功由发布前 check 脚本核对实际绑定结果判定，任何不一致即重新部署；不能把"部署后立即初始化"当作防抢跑保证。
 - **绑定是否完成只在部署阶段校验**。check 脚本逐项核对实际绑定与派生结果，包括依赖代码、配置和关键状态。不一致时重新部署。运行期把部署时固定的依赖视为已完成绑定，调用方入参和可选配置仍按业务规则校验。
 - **参数尽可能少**。依赖已经部署且能从 getter 派生配置时，构造函数可以读取一次并保存结果。模块规格记录依赖顺序和读取用途，部署脚本核对绑定及派生结果。三个 Action Executor 都从 `Mint` 派生 Core 依赖，`LpExecutor` 另从 `Stake` 派生 Pair Factory，`GroupServiceExecutor` 只接收来源 `GroupActionExecutor` 并从其 `MINT_ADDRESS()` 派生其余依赖。`AirdropDistributor` 读取已部署的 `Phase`，以自身部署交易所在轮次计算首币开放轮次。
-- **预测地址只用于绑定**。构造期不得调用尚未部署的依赖。需要前向引用时，部署脚本预测地址并在依赖部署后核对。已部署的第三方工厂交互和构造期创建子合约按各模块规格登记。Core 的部署顺序和前向引用见[通用规则](specs/core/01-common-rules.md#部署与安全)。
+- **预测地址只用于绑定**。构造期不得调用尚未部署的依赖。需要前向引用时，部署脚本预测地址并在依赖部署后核对。已部署的第三方工厂交互和构造期创建子合约按各模块规格登记。Core 的部署顺序和前向引用见[通用规则](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md#部署与安全)。
 
 ### 5.5 调用者校验
 

@@ -25,10 +25,10 @@
 
 **协议规格**
 
-- `docs/specs/core/README.md` 及 `core/00` 至 `core/09`
-- `docs/specs/action/README.md`、`action/00-components.md`、`action/00-executor-interface.md` 及 `action/02` 至 `action/08`
-- `docs/specs/group-chat/README.md` 及 `group-chat/00` 至 `group-chat/08`
-- `docs/specs/compatibility.md`
+- [core 当前规格](https://github.com/LOVE20BSC/core/tree/main/docs/specs)及其编号文件
+- [action 当前规格](https://github.com/LOVE20BSC/action/tree/main/docs/specs)及其编号文件
+- [group-chat 当前规格](https://github.com/LOVE20BSC/group-chat/tree/main/docs/specs)及其编号文件
+- [Compatibility 当前规格](https://github.com/LOVE20BSC/compatibility/blob/main/SPEC.md)
 
 **迁移与变更说明**
 
@@ -106,13 +106,13 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] 每个公开能力能定位到目标仓库 `src/interfaces/` 的纯 Solidity 接口；Markdown 只解释行为并链接接口，不复制完整 ABI（见[规格撰写指南](spec-writing-guide.md#文档分工)与[开发规范](dev-standards.md#41-接口文件与声明)）
 - [ ] 参数含义、返回值语义、可见性、权限、事件和错误均有说明；精确签名与名称只以接口和 ABI 基线为准
 - [ ] 错误按[错误与回滚标准](error-standards.md)审查：本模块自己的 `I<Name>Errors`、一条件一错误、主体键+值载荷、无裸 `require`/`revert`、外部边界分类；合约内必填依赖（含 `init`）只保留 `*NotContract(address)`，`Zero<Field>` 仅用于非合约参数；部署期静态校验按 [§5.7](dev-standards.md#57-校验分层) 归部署脚本；`python3 matt-gov/script/check_errors.py --check` 为 0 violations（需 Foundry `cast` 在 PATH）
-- [ ] 规格与标准里带类型和参数名的错误引用与 `src` 声明逐字段一致（改名要同一次落两侧：`inputs[].name` 也是 ABI 的一部分）；`python3 matt-gov/script/check_doc_payloads.py` 输出 `mismatches: 0`
+- [ ] 在工作区运行 `python3 matt-gov/script/check_doc_payloads.py`，确认 Matt-Gov 标准及 Core、Action、Group Chat 开发规格引用的错误名称和载荷与 `src` 声明一致。修改错误形参名时同步更新规格，ABI 的 `inputs[].name` 也会变更。
 - [ ] 每个声明的错误至少被一处测试引用（selector 或载荷断言）；`python3 matt-gov/script/check_error_tests.py` 输出 `untested errors: 0`
 - [ ] 只读查询说明空值、越界、未开始和不存在对象的行为
 - [ ] 集合读取符合[集合读取函数的设计原则](dev-standards.md#43-集合读取函数)：集合有界才提供全量读取，分页只回定长数据，函数名体现载荷（`Ids`/`Infos`）与筛选条件（`By<Key>`/`By<Key>Ids`）
 - [ ] 函数名、参数名与状态变量名符合[命名标准](naming-standards.md)：`By<Key>` 与入参同名、单 bool 返回是谓词、冻结值全大写且零参、`get*`/`Of`/`Data`/`Num` 无新增；`python3 matt-gov/script/check_naming.py --check` 无新增
 - [ ] 按键取单值的新增函数能说出保留理由（新键 / 该键上无其他入口 / 旧接口保留成员），不是已有入口的投影；按显式 ID 数组批量读的函数写明下标对齐、无效即回滚不补空
-- [ ] 数组、批量参数和分页参数默认有最大边界。只读、无状态写、按显式 ID 取详情的批量查询可以不设上限，但规格必须写明理由；Action 的 `joinedActionIdsByMemberId` / `memberIdsByActionId` 是只读定长分页，`limit` 由调用方按请求和区块状态自定，协议不设固定上限，结果长度为 `min(limit, remaining)`，见[参与索引](specs/action/03-participation.md#参与索引)。Provider 额度写批量例外仅覆盖 [`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](specs/action/05-group-action-executor.md#实现约束)。这两个授权外层入口保留调用方自定的批次大小，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不构成第三方必须完整遍历或完成的后续流程，Core 与其他模块的写批量规则另行适用
+- [ ] 数组、批量参数和分页参数默认有最大边界。只读、无状态写、按显式 ID 取详情的批量查询可以不设上限，但规格必须写明理由；Action 的 `joinedActionIdsByMemberId` / `memberIdsByActionId` 是只读定长分页，`limit` 由调用方按请求和区块状态自定，协议不设固定上限，结果长度为 `min(limit, remaining)`，见[参与索引](https://github.com/LOVE20BSC/action/blob/main/docs/specs/03-participation.md#参与索引)。Provider 额度写批量例外仅覆盖 [`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md#实现约束)。这两个授权外层入口保留调用方自定的批次大小，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不构成第三方必须完整遍历或完成的后续流程，Core 与其他模块的写批量规则另行适用
 
 #### 5. 数学和单位
 
@@ -141,11 +141,11 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 | 主题 | 必须互相一致的文件 | 核查内容 |
 | --- | --- | --- |
 | 身份 | `CONTEXT.md`、Core、Action、Group Chat | 业务主体是否始终是 `memberId` |
-| 时间 | `CONTEXT.md`、`core/03`、`action/02`、Group Chat Query | Phase、治理 Round、行动轮次是否可推导且不冲突 |
-| 回调 | `core/01`、`core/05`、`core/06`、`core/08`、`action/00-executor-interface` | Proposal 直接保存的 Executor/模式、创建数据原样转发、回调鉴权和失败回滚是否一致 |
-| 激励 | `core/07`、`action/07`、`acceptance.md` | 预留、铸造、销毁和分配是否守恒 |
-| 发射 | `core/00`、`core/08`、`acceptance.md`、CHANGES | `Launch.init`、首币、次数和阈值是否一致 |
-| 参与 | `action/03`、`action/05`、`action/06`、Group Chat 类型 | LP/GroupAction 加入退出、Provider-only 归属、GroupService 无成员登记、资产和资格来源是否一致 |
+| 时间 | `CONTEXT.md`、Core `03-phase`、Action `02-phase-model`、Group Chat Query | Phase、治理 Round、行动轮次是否可推导且不冲突 |
+| 回调 | Core 的 `01`、`05`、`06`、`08`，Action 的 `00-executor-interface` | Proposal 直接保存的 Executor/模式、创建数据原样转发、回调鉴权和失败回滚是否一致 |
+| 激励 | Core `07-mint`、Action `07-minting`、`acceptance.md` | 首票预留、轮末结算、未达标份额释放和行动内分配是否守恒 |
+| 发射 | Core `00-protocol-model`、`08-launch`、`acceptance.md`、CHANGES | Launch 构造期的依赖绑定和首币创建、发射次数与阈值是否一致 |
+| 参与 | Action `03-participation`、`05-group-action-executor`、`06-service-executor`、Group Chat 类型规格 | LP/GroupAction 加入退出、Provider-only 归属、GroupService 无成员登记、资产和资格来源是否一致 |
 | 群聊身份 | `CONTEXT.md`、Group Chat 全部模块 | owner、sender、admin 是否都按 NFT 身份运行 |
 | 仓库边界 | `repositories.md`、各 README、规格依赖 | 是否存在越界 import、循环依赖或运行时依赖误标 |
 | 验收 | `acceptance.md`、各 testing 文件、CHANGES | 每个承诺是否都有测试用例名、边界、失败优先级和证据位置 |
@@ -157,8 +157,8 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 选择至少三条真实流程，尝试只根据当前规格写伪代码：
 
 1. `MemberNFT.mint` → 费用计算 → NFT 铸造；
-2. `Vote` → Mint 首次铸造时自动准备 → 治理/Proposal 激励铸造；
-3. `Launch.init` → 首个代币 → AirdropDistributor → 首币 Pair；`Stake` 在首次质押时读取该 Pair；
+2. 每轮首笔正数 `Vote` → 同笔触发 Mint 预留 → Round 结束后治理/Proposal 激励结算；
+3. `Launch` 构造函数 → 首个代币 → AirdropDistributor → 首币 Pair；`Stake` 在首次质押时读取该 Pair；
 4. 一条 Action 加入/退出/验证/铸造流程；
 5. 一条 Group Chat 发言和黑名单流程。
 
@@ -187,7 +187,7 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] Proposal 激励以当轮总票权为分母，准备和单项预览无需读取提案列表
 - [ ] 未达标提案的逐项销毁幂等，全轮未达标时最终释放取整尾差
 - [ ] Launch 上限优先于阈值判断，`threshold == 0` 不除零
-- [ ] `Launch.init` 同时完成依赖绑定和首个代币部署
+- [ ] `Launch` 构造函数同时完成依赖绑定和首个代币部署
 - [ ] 代币创建只能通过 Launch 的内部路径完成
 
 ### Action
@@ -218,10 +218,12 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] scope → ban → before → 写入 → 事件 → after 的顺序固定
 - [ ] `beforePost` 失败回滚，`afterPost` 失败保留消息并记录错误
 - [ ] 消息、提及、引用、分页和 Round 索引的边界明确
-- [ ] 四类 Chat（社区主群、治理群、链群行动群、owner 管理型链群）的资格和黑名单权重来源逐一对应
+- [ ] 五类 Chat（社区主群、治理群、链群行动主群、链群行动治理群、owner 管理型链群）的资格和黑名单权重来源逐一对应
 - [ ] Group Action 当前归属、GroupService 角色和 Group Chat 发言资格是三套不同事实；GroupService 角色不创建群聊参与关系
-- [ ] 三个 Manager 都公开 `VOTE_ADDRESS()`；只有 GroupAction Manager 公开 `SUBMIT_ADDRESS()`，且 Submit 从 Vote 派生而不是从 Executor 推断
-- [ ] GroupAction Manager 的无效、非行动、错 Executor、错模式或未初始化行动统一回 `ActionNotExist`；重复激活回 `AlreadyManaged(existingGroupId)`
+- [ ] 四个 Manager 都公开 `VOTE_ADDRESS()`；两个 GroupAction Manager 公开 `SUBMIT_ADDRESS()`，且 Submit 从 Vote 派生而不是从 Executor 推断
+- [ ] 部署配置分别使用 `GROUP_ACTION_MAIN_MANAGER_ADDRESS` 与 `GROUP_ACTION_GOV_MANAGER_ADDRESS`
+- [ ] `GroupActionMainManager` 与 `GroupActionGovManager` 对无效、非行动、错 Executor、错模式或未初始化行动统一回 `ActionNotExist`；重复激活在各自 Manager 内回 `AlreadyManaged(existingGroupId)`
+- [ ] `GroupActionChatActivated` 可由两个 GroupAction Manager 发射，索引器保留 emitter 并按 `am` / `ag` 区分行动主群与治理群
 - [ ] 黑名单双阈值、撤票、刷新和权重快照可复现
 
 ### Compatibility
@@ -281,9 +283,9 @@ LOVE20TKM/<repo>/<path>[#<function-or-symbol>]
 
 ### Gas 与可运维性
 
-- [ ] 用户可控数组和集合有写入上限；[`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](specs/action/05-group-action-executor.md#实现约束) 是以调用方批次为边界的具名例外
+- [ ] 用户可控数组和集合有写入上限；[`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md#实现约束) 是以调用方批次为边界的具名例外
 - [ ] 历史扫描、Proposal 聚合和索引清理有界
-- [ ] 批量接口仅在声明固定最大值时记录最大成功规模、首次失败规模及 N/N+1 边界。[`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](specs/action/05-group-action-executor.md#实现约束) 的两个调用方自定批次入口不使用这些最大值断言，33 项与失败整笔回滚是批次和原子性证据，不表示协议最大值；其他上限和边界要求不变
+- [ ] 批量接口仅在声明固定最大值时记录最大成功规模、首次失败规模及 N/N+1 边界。[`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md#实现约束) 的两个调用方自定批次入口不使用这些最大值断言，33 项与失败整笔回滚是批次和原子性证据，不表示协议最大值；其他上限和边界要求不变
 - [ ] 单轮当选不可替换、失联验证者、成员奖励 4 项上限与服务奖励 32 项上限等不可逆或可执行取舍有运维说明
 
 ## 八、问题分级与放行门槛
@@ -333,7 +335,7 @@ LOVE20TKM/<repo>/<path>[#<function-or-symbol>]
 
 ## P0 / P1 问题
 ### [P1] <一句话标题>
-- 文件：`docs/specs/core/07-mint.md:42`
+- 文件：`core/docs/specs/07-mint.md:42`
 - 证据：引用原文或公式
 - 问题：说明两种解释或缺失条件
 - 影响：指出会导致错误实现、部署失败或验收无法判定

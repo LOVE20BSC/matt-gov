@@ -1,6 +1,10 @@
 # 新旧接口函数级对比
 
-本目录是迁移分析证据，不是规格。ABI 以本目录 [`interfaces/`](../../interfaces/) 与 [`core` 仓库的 `src/interfaces/`](https://github.com/LOVE20BSC/core/tree/main/src/interfaces) 为唯一来源；组件级迁移结论以 `docs/specs/CHANGES-*.md` 为准。本对比只回答一个问题：**新接口的每个函数、事件、错误来自旧代码哪里，或者是新增；旧代码的每个 ABI 去了哪里，或者被删除。**
+> 历史迁移对账。下文的接口映射、计数与本地 `interfaces/` 路径保留各轮对账时点的状态。迁出前的声明可从[固定接口快照](../../interfaces/README.md)查阅。
+>
+> 现行 ABI 由代码仓维护。 [Core](https://github.com/LOVE20BSC/core/tree/main/src/interfaces) · [Action](https://github.com/LOVE20BSC/action/tree/main/src/interfaces) · [Group Chat](https://github.com/LOVE20BSC/group-chat/tree/main/src/interfaces) · [直接 Proposal Executor 的 ADR-007](../../docs/adr/007-direct-proposal-executor.md)
+
+本目录记录各轮迁移中接口声明的来源、改动和去向。组件级差异见 [CHANGES 清单](../../docs/specs/README.md)。
 
 实现前的三层 ABI 开工门槛与未决项见 [`abi-reconciliation.md`](abi-reconciliation.md)。
 
@@ -10,9 +14,21 @@
 
 | 文档 | 范围 |
 | --- | --- |
-| [core.md](core.md) | `core` 仓库 `src/interfaces/` 10 个接口 vs `LOVE20TKM/core`、`LOVE20TKM/group` |
-| [action.md](action.md) | `interfaces/action/` 10 个接口 vs `LOVE20TKM/extension`、`extension-group`、`extension-lp` |
-| [group-chat.md](group-chat.md) | `interfaces/group-chat/` 12 个接口 vs `LOVE20TKM/group-chat`、`LOVE20TKM/group` |
+| [core.md](core.md) | Core 相对 `LOVE20TKM/core`、`LOVE20TKM/group` 的接口对照 |
+| [action.md](action.md) | Action 相对 `LOVE20TKM/extension`、`extension-group`、`extension-lp` 的接口对照 |
+| [group-chat.md](group-chat.md) | Group Chat 相对 `LOVE20TKM/group-chat`、`LOVE20TKM/group` 的接口对照 |
+
+## 专项迁移记录
+
+| 原位置 | Matt-Gov 归档 |
+| --- | --- |
+| `compatibility/TODO.md`，Core 接口改名与 `stakeLiquidity` 适配 | [Compatibility 接口迁移批次](compatibility-batch-transfer.md) |
+| `tools/README.md`，迁移差异、编译基线及事件设计 | [BatchTransfer 迁移差异](tools-batch-transfer.md) |
+| `anvil/README.md`，部署地址对照、质押 ABI 切换、内置 Airdrop 移除 | [Anvil 早期部署与接口迁移](anvil-phase-only-addresses.md) |
+| `interface-dev/docs/product/contract-change-impact-2026-11-12.md` | [空投接口与前端数据源迁移](frontend-core-airdrop-2026-11-12.md) |
+| `interface-dev/docs/product/delivery-2026-11-14.md`，2026-11-15 的 ABI 重导与依赖锁定 | [前端 ABI 重导与 Anvil 依赖锁定](frontend-anvil-abi-2026-11-15.md) |
+| `interface-dev/docs/STATUS.md`，2026-11-21 晚工作区改动核查 | [前端 Proposal ABI 迁移核查](frontend-proposal-abi-2026-11-21.md) |
+| `core/docs/submit-created-round-measurement.md` | [Submit 创建轮查询量测](../submit/submit-created-round-measurement.md) |
 
 ## 规模对比
 
@@ -21,9 +37,9 @@
 | 新（本目录 `interfaces/` + `core` 仓库 `src/interfaces/`） | 32 | 73 | 392 | 68 | 219 |
 | 旧（6 个 LOVE20TKM 仓库） | 52 | 115 | 655 | 100 | 274 |
 
-**统计口径**（三份分层文档的计数均可按此复现）：
+**历史统计口径**：下文同时保留了多个评审批次的统计。32 文件、73 接口声明、392 函数、68 事件、219 错误这组数字可按[三层 ABI 对账的快照](abi-reconciliation.md#机器统计)核对。
 
-- 新侧文件 = 本目录 `interfaces/` 下的 `action`、`group-chat` 两层，加 `core` 仓库 `src/interfaces/` 顶层的 10 个 `core` 接口；Core 的接口以 `core` 仓库为准，本仓库不再保留副本。
+- 新侧文件 = 当时 Matt-Gov `interfaces/` 下的 `action`、`group-chat` 两层，加 `core` 仓库 `src/interfaces/` 顶层的 10 个 Core 接口。
 - 旧侧文件 = 6 个 LOVE20TKM 仓库 `LOVE20TKM/<repo>/src` 下 `interface`/`interfaces` 目录内的全部 `.sol`；排除 `LOVE20TKM/group-chat/src/interfaces/external/`（14 个跨仓库镜像，非旧协议自有 ABI）；**包含** `LOVE20TKM/group/src/interfaces/ILOVE20Token.sol`（`core` 同名接口的逐字镜像，仅 import 路径不同）。
 - 函数数按**声明条数**计，不做跨文件去重（同一函数名在不同接口各计一次）。
 - 接口声明数与文件数不同：新侧 32 文件内含 **73 个** `interface` 声明（Core 10 / 26、Action 10 / 24、Group Chat 12 / 23）——多数文件同时声明 `Events`/`Errors` 子接口与主接口，`group-chat/IGroupChatRules.sol` 含 4 个；旧侧 52 文件内含 **115 个** `interface` 声明（去重后 112 个，`ILOVE20Token` 及其两个子接口在 `core` 与 `group` 各声明一次），其中 63 个是 `I<Name>Errors`/`I<Name>Events` 子接口。

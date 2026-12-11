@@ -110,21 +110,21 @@ function proposalsByAuthor(
 ## 📝 更新的文件
 
 ### 接口
-1. **[ISubmit.sol](../../interfaces/core/ISubmit.sol)**
+1. **[ISubmit.sol（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/interfaces/core/ISubmit.sol)**
    - 删除 `ProposalBody.minStake`
    - 删除 `ProposalParams.minStake`
    - 删除 4 个枚举函数
    - 新增 2 个分页函数
 
 ### 规格文档
-2. **[05-submit.md](../../docs/specs/core/05-submit.md)**
+2. **[05-submit.md（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/docs/specs/core/05-submit.md)**
    - 删除 ProposalBody 表格中的 minStake 行
    - 删除 `proposalsAtIndex(tokenAddress, i)` 说明
    - 删除 `createProposal` 校验中的 `minStake > 0` 检查
    - 删除 `ProposalCreated` 事件中的 `minStake` 字段
    - 更新错误触发条件：`ZeroAmount` 不再用于 `minStake == 0`
 
-3. **[CHANGES-core.md](../../docs/specs/CHANGES-core.md)**
+3. **[CHANGES-core.md（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/docs/specs/CHANGES-core.md)**
    - 新增 minStake 删除说明
    - 新增枚举改分页说明
    - 更新错误触发条件表格

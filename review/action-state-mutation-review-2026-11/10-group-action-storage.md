@@ -213,7 +213,7 @@ return self.ownAmountHistoryByMemberId[t][a][m].value(round)
 
 建议：把这三条补成 `// Load-bearing:` 注释，或在规格的 Layout 章节列一张「承重字段清单」。
 
-**处置（规格承载，不加源码注释）**：按 `dev-standards §5.3`「代码默认不写注释」，不在 `src/` 加注释；改为在 [`05-group-action-executor.md`](../../docs/specs/action/05-group-action-executor.md) 的「状态口径」列出这三条承重字段与破坏后的表现。
+**处置（规格承载，不加源码注释）**：按 `dev-standards §5.3`「代码默认不写注释」，不在 `src/` 加注释；改为在 [`05-group-action-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/05-group-action-executor.md) 的「状态口径」列出这三条承重字段与破坏后的表现。
 
 ### M-STG-03 · `PRECISION` 在两个 Storage 库与 `LpExecutor` 各定义一次，三份同为 `1e18` 但无编译期绑定
 
@@ -269,7 +269,7 @@ return self.ownAmountHistoryByMemberId[t][a][m].value(round)
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-STG-01` | 规格补写 | [`05-group-action-executor.md`](../../docs/specs/action/05-group-action-executor.md) 的「状态口径」：`SPLITS` 的合法性由部署脚本校验、`21_check.sh` 复核，合约侧零校验 |
+| `M-STG-01` | 规格补写 | [`05-group-action-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/05-group-action-executor.md) 的「状态口径」：`SPLITS` 的合法性由部署脚本校验、`21_check.sh` 复核，合约侧零校验 |
 | `M-STG-02` | 规格承载（不加源码注释） | 同上：三条承重字段清单写入规格；按 `dev-standards §5.3` 不在 `src/` 加注释 |
 | `M-STG-03` | 口径登记 | 三份 `PRECISION` 同为 `1e18`、无编译期绑定；不改源码 |
 | `M-STG-04` | 已裁决：删除槽位（A-12）+ 已修复 | 字段与唯一写入点删除，Layout 57 字段；实测槽位差异见本条 |

@@ -23,8 +23,8 @@
 
 ## 📝 更新的文件
 
-1. **[ISubmit.sol](../../interfaces/core/ISubmit.sol)** - 接口定义
-2. **[CHANGES-core.md](../../docs/specs/CHANGES-core.md)** - 变更清单
+1. **[ISubmit.sol（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/interfaces/core/ISubmit.sol)** - 接口定义
+2. **[CHANGES-core.md（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/docs/specs/CHANGES-core.md)** - 变更清单
 3. **[step1-interface-review-2026-09-15.md](../step1-interface-review-2026-09-15.md)** - 审查报告
 
 ---

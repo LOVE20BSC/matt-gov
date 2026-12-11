@@ -22,7 +22,7 @@ Proposal 创建时直接指定 Proposal Executor。Core 使用 `IProposalExecuto
 
 删除 ActionTarget、行动级公共 join 状态、`forceClearJoinState`、ActionTarget 注册表、行动奖励路由和相关的统一 join/exit 接口。LP、GroupAction 与 GroupService 各自的参与、退出、验证、结算和领取规则由 Action Executor 自己维护。现有三个 Executor 可以复用同一个开发者维护的基础合约，这种复用不是其他 Executor 的接入要求。
 
-GroupService 不再维护服务加入或退出状态。链群 owner、验证者、Provider 和合伙人的资格与权重，从来源 GroupAction 的按轮参与和验证结果推导。Group Chat 不再维护通用行动范围 Manager，只保留社区主群、治理群和一个绑定具体 GroupAction Executor 的行动群 Manager。
+GroupService 不再维护服务加入或退出状态。链群 owner、验证者、Provider 和合伙人的资格与权重，从来源 GroupAction 的按轮参与和验证结果推导。这项决策也移除了当时的通用行动范围 Group Chat Manager。当前实现分别部署绑定具体 GroupAction Executor 的行动主群（`GroupActionMainManager`，`am`）与行动治理群（`GroupActionGovManager`，`ag`），以及社区主群、治理群各自的 Manager；`am` 接受近期投票者或当前参与者，`ag` 只接受近期投票者，详见[群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/06-manager.md)。
 
 前端的应用发现方式随去中心化程度变化。协议不提供一份经 ActionTarget 统一认证的全部 Executor 列表，也不保证所有 Executor 能由同一前端解释。前端可以只支持自己认识的 Executor，并由相应应用呈现自己的参与和领取界面。
 
@@ -37,9 +37,9 @@ Core 保存的仍是投票门槛与奖励结算事实。Callback 返回成功只
 ## 相关文档
 
 - [领域上下文](../../CONTEXT.md)
-- [Core Submit](../specs/core/05-submit.md)
-- [Core Vote](../specs/core/06-vote.md)
-- [Core Mint](../specs/core/07-mint.md)
-- [Action Executor 接口](../specs/action/00-executor-interface.md)
+- [Core Submit](https://github.com/LOVE20BSC/core/blob/main/docs/specs/05-submit.md)
+- [Core Vote](https://github.com/LOVE20BSC/core/blob/main/docs/specs/06-vote.md)
+- [Core Mint](https://github.com/LOVE20BSC/core/blob/main/docs/specs/07-mint.md)
+- [Action Executor 接口](https://github.com/LOVE20BSC/action/blob/main/docs/specs/00-executor-interface.md)
 - [ADR-003](003-action-target-interface-simplification.md)
 - [ADR-004](004-action-reward-ledger-owned-by-mint.md)

@@ -1,5 +1,7 @@
 # action/ 接口调用权限专项审查 · 2026-11
 
+> 历史审查。本文保留 ActionTarget 旧架构的审查基线、发现和处置。当前实现采用直接 Proposal Executor，后续分析应从 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)、[Action 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)与 [action 源码](https://github.com/LOVE20BSC/action/tree/main/src)重新核对。
+
 > 范围 `action/src/` 全部 14 个源文件（7,226 行）：4 个可部署合约 + 1 个抽象基类 + 4 个业务库 + 5 个支撑库；逐函数判定「谁能调、凭什么、能不能绕过」。
 > 基线 `action@8478619`（工作树干净）。`src/` 自原基线 `e849e36` 无实质变化（差异只在测试与门禁脚本），本卷未改 `src/`，各分卷行号未位移。`DeployAction.s.sol` / `21_check.sh` / `check_caller_auth.py` 的本卷改动落在 `8478619` 之上。
 > 判据 `docs/dev-standards.md` §5.5（调用者校验）、§5.4（`init`）、§5.7（校验分层）、§5.2.2（失败顺序）、§3.3（24KB 拆分）；`docs/specs/action/` 全 11 篇。
@@ -148,7 +150,7 @@
 
 - `action/script/deploy/DeployAction.s.sol`：`new ActionTarget()` 之后立即 `require(!initialized())` → `init` → `require(initialized())`，把「`init` 是部署后第一笔交易」钉在广播序列里；`_validateDeployment` 回读 `SUBMIT_ADDRESS`、`VOTE_ADDRESS`、`MEMBER_NFT_ADDRESS`、`PHASE_ADDRESS`、`MINT_ADDRESS` 五个绑定。
 - `action/script/deploy/21_check.sh`：同一组五个值逐项复核（落点在此，不在别的脚本）。
-- `matt-gov/docs/specs/action/01-action-target.md`：`init` 段写明「必须是部署后第一笔交易」、五个派生值是全部写入口的鉴权根、信任根在部署脚本。
+- [历史 `01-action-target.md` 规格](https://github.com/LOVE20BSC/matt-gov/blob/4738b000cab29553c20f9e53d8db6650fd8def0c/docs/specs/action/01-action-target.md)：`init` 段写明「必须是部署后第一笔交易」、五个派生值是全部写入口的鉴权根、信任根在部署脚本。
 - 处置口径：**登记项仍记 Medium，处置为「部署期协议」**，不是「已修复（代码）」。
 
 ### G-02（Info；**已裁决：规范 + 门禁**）鉴权位置有三种，§5.5 只覆盖前两种

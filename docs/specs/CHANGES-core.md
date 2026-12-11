@@ -1,12 +1,14 @@
 # Core 迁移变更清单
 
+> 架构状态更新于 2026-12-10。本文中的 `target`、`targetMode` 与 ActionTarget 描述保留迁移当时的命名和流程。当前 Proposal 使用 `executor` 与 `executorMode`，边界见 [ADR-007](../adr/007-direct-proposal-executor.md) 与[当前 Core 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/README.md)。
+
 > 本文记录迁移当时的新旧对照。2026-10-30 命名标准落地后，「新」列的标识符与 selector 已变化，当前 ABI 以各仓 `src/interfaces/` 为准。同批事件字段：`RewardPrepared.eligibleProposalVotes` → `eligibleProposalVoteAmount`、`VoteCast.votes` → `voteAmount`；`Vote.votedProposalIdsByMemberId` 保留原名并返回 `(proposalIds, voteAmounts, totalCount)`（selector 不变，返回项由 2 变 3）。
 
 本文档列出 BSC Core 相对于 LOVE20TKM 旧协议的所有变更。保留项直接引用旧代码位置，避免重复描述。
 
 ## 首币 distributor 改为本仓 AirdropDistributor（2026-11-12）
 
-首币的 `distributor` 由「外部部署的旧 Burn `Airdrop`」改为本仓库的 `core/src/distributor/AirdropDistributor.sol`。本文第 7 节「首个代币部署」与文末勾选清单里的「发送首批代币到 Airdrop」「首币固定使用 Airdrop」「首个代币通过 Airdrop 合约分发」是**迁移当时**的记录，保留原貌不回写；当前口径以本节与 [AirdropDistributor 规格](core/10-airdrop-distributor.md) 为准。决策全文见 [ADR](../adr/2026-11-12-genesis-distributor-becomes-airdrop-distributor.md)。
+首币的 `distributor` 由「外部部署的旧 Burn `Airdrop`」改为本仓库的 `core/src/distributor/AirdropDistributor.sol`。本文第 7 节「首个代币部署」与文末勾选清单里的「发送首批代币到 Airdrop」「首币固定使用 Airdrop」「首个代币通过 Airdrop 合约分发」是**迁移当时**的记录，保留原貌不回写；当前口径以本节与 [AirdropDistributor 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/10-airdrop-distributor.md) 为准。决策全文见 [ADR](../adr/2026-11-12-genesis-distributor-becomes-airdrop-distributor.md)。
 
 **范围为 ABI 与部署形态，不改首币的创建路径**：首币仍由 `Launch` 构造函数创建、仍固定 `NoCallback`（构造函数不调回调），首批供应仍直接铸给 `distributor`。
 
@@ -172,7 +174,7 @@ Core 门禁：`forge build --deny warnings` 通过；**490 tests 全绿**（不�
 
 手续费口径明确为质押 LP 的全部 √K 增值（swap 手续费 + 外部捐赠），最终全部归协议并销毁；未质押 LP 不参与重分类。
 
-结算单位改按 Pair 的 LP 总供应 `pairTotalSupply` 计价（原为 `lastWithdrawableLp`）：单笔销毁占池子 LP 总供应的比例恰为配置值。该口径下，社区质押 LP 占全池比例低于配置值时，手续费 LP 通常达不到一个单位（精确边界是 `feeLp >= floor(pairTotalSupply × FEE_SETTLEMENT_RATIO / 1e18)`；`rS` 非整数且 `L = floor(rS)` 的取整边界仍可能结算），`settleFees` 不实际销毁，手续费 LP 留在合约直到社区质押增长。可提取 LP 归零后，只要剩余手续费 LP 不少于一个单位，仍可由任何人释放；不足一个单位时留在合约。
+结算单位原按 Pair 的 LP 总供应 `pairTotalSupply` 计价，随后随现行 DEX 协议费预测改为按有效供应计价：`effectiveSupply = pairTotalSupply + pendingProtocolFeeLp`。当前单笔结算单位为 `floor(effectiveSupply × FEE_SETTLEMENT_RATIO / 1e18)`，配置上界由 `DeployCore` 与 `21_check.sh` 限制为 `2.5e15`。本仓当前实现见 [Stake 结算规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md#手续费结算与销毁)。
 
 ## 部署参数改名与手续费结算比例上界（2026-11-02）
 
@@ -186,7 +188,7 @@ Core 门禁：`forge build --deny warnings` 通过；**490 tests 全绿**（不�
 
 `DeployCore.CoreConfig.initialSupply` 随之改名 `launchAmount`，广播前的校验文案由 `Initial supply out of range` 改为 `Launch amount out of range`。改名同步到 `21_check.sh` 的对账、`31_verify.sh` 的 `LOVE20Token` 构造参数编码、`core.params`、部署 README 示例与部署回归测试。
 
-`MAX_FEE_SETTLEMENT_RATIO` 是 `DeployCore` 的编译期常量，取 `2.5e15`（0.25%，低于池费率）：单笔结算的成交价相对结算前偏离恰为结算比例（0.25%，低于一个池费），池子的现货价移动约为其两倍；夹子往返成本为两倍池费，只要结算比例不大于池费率就无利可图。广播前拒绝超过它的配置；`21_check.sh` 用同一上界复核链上取值，回归测试把两处字面量钉在一起，任一处漂移即失败。`Stake.init` 仍不校验上界，取值合法性只在部署期判定。
+`MAX_FEE_SETTLEMENT_RATIO` 是 `DeployCore` 的编译期常量，取 `2.5e15`（0.25%）。广播前拒绝超过该上限的配置；`21_check.sh` 用同一上界复核链上取值，回归测试把两处字面量钉在一起。该上限独立于 DEX 费率；实际结算量与价格影响取决于有效供应、Pair 储备、DEX 费率及取整。`Stake` 构造函数只保存比例，上界由部署流程校验。
 
 `Launch` 新增 `TEST_PREFIX_BYTES = 4` 并声明进 `ILaunch`：测试网 `Test` 前缀的余量校验（`tokenSymbolLength + TEST_PREFIX_BYTES <= MAX_TOKEN_SYMBOL_LENGTH`）不再在脚本里各写一个 `4`。`DeployCore` 部署后断言这两个常量与 `Launch` 一致，`21_check.sh` 改为从链上读 `TOKEN_SYMBOL_LENGTH`、`TEST_PREFIX_BYTES`、`MAX_TOKEN_SYMBOL_LENGTH` 三者再做比较。
 
@@ -252,7 +254,7 @@ Core 门禁：**446 tests 全绿**；`build --deny warnings`、`lint`、`check_c
 
 ## 1. MemberNFT（复制迁移）
 
-旧 `LOVE20TKM/group/src/LOVE20Group.sol` 整体复制为 `core/MemberNFT.sol`，业务逻辑不改；行为规范见 [MemberNFT 规格](core/02-member-nft.md)。"协议唯一身份"仅指各业务合约以 `memberId` 为键使用它（见 Stake、Submit、Vote、Mint、Launch 各节），本合约不新增承载或转移规则。
+旧 `LOVE20TKM/group/src/LOVE20Group.sol` 整体复制为 `core/MemberNFT.sol`，业务逻辑不改；行为规范见 [MemberNFT 规格](https://github.com/LOVE20BSC/matt-gov/blob/20bb95a82dec9a57910b45a44aec249bcc57105e/docs/specs/core/02-member-nft.md)。"协议唯一身份"仅指各业务合约以 `memberId` 为键使用它（见 Stake、Submit、Vote、Mint、Launch 各节），本合约不新增承载或转移规则。
 
 差异五项：
 
@@ -565,7 +567,7 @@ Core 门禁：**446 tests 全绿**；`build --deny warnings`、`lint`、`check_c
 
 ### 🆕 新增设计（旧实现中不存在）
 
-- **发射次数阈值换算与额度结转**：旧 `LOVE20Mint` 只在每次治理激励铸造时对账户计数 `+1`，旧 `LOVE20Launch` 用整数除法反推剩余次数，既没有阈值、也没有额度累计与余数结转。阈值向上取整、余数保留、跨多次阈值属新设计，见 [Mint 的发射额度](core/07-mint.md#发射额度的生成)
+- **发射次数阈值换算与额度结转**：旧 `LOVE20Mint` 只在每次治理激励铸造时对账户计数 `+1`，旧 `LOVE20Launch` 用整数除法反推剩余次数，既没有阈值、也没有额度累计与余数结转。阈值向上取整、余数保留、跨多次阈值属新设计，见 [Mint 的发射额度](https://github.com/LOVE20BSC/matt-gov/blob/36609686281935b5188d44e8bcd5e55852c4d7ec/docs/specs/core/07-mint.md#发射额度的生成)
 - **社区次数上限**：每个社区最多产生 `MAX_LAUNCH_COUNT` 次发射
 - **次数融合**：`mergeLaunchCount(tokenAddress, sourceMemberId, targetMemberId, count)`
 - **分发模式与回调**：`distributor`、`DistributorMode` 与不透明的 `bytes[] distributorData`
@@ -625,9 +627,9 @@ Core 门禁：**446 tests 全绿**；`build --deny warnings`、`lint`、`check_c
 ### 🔄 BSC 调整
 - Launch 内部创建逻辑接收非零 `distributor`，首批供应量直接铸给该地址
 - 删除 SL/ST 实例创建及其 Stake 依赖；Pair 生命周期随 TokenFactory 一起并入 `Launch`，由其在创建每个代币时建池，`Stake` 只在首次质押时读取
-- `FEE_SETTLEMENT_RATIO`（旧名 `MAX_WITHDRAWABLE_TO_FEE_RATIO`）与 Pair Factory 地址一并移入 `Stake`：前者原在 `ILOVE20TokenFactory` 和 `ILOVE20SLToken` 各有一份，现只由 `IStake.FEE_SETTLEMENT_RATIO()` 提供；刻度由「可提取 LP : 手续费 LP」的比值改为「单笔结算占可提取 LP 的比例」（2026-11-02 已改为占 Pair LP 总供应，见本文顶部），`1e18` 表示 100%，使「不大于池费率」这条部署约束可直接读出；后者即旧 `ILOVE20TokenFactory.uniswapV2Factory()`，现为 `IStake.pairFactoryAddress()`
+- `FEE_SETTLEMENT_RATIO`（旧名 `MAX_WITHDRAWABLE_TO_FEE_RATIO`）与 Pair Factory 地址一并移入 `Stake`：前者原在 `ILOVE20TokenFactory` 和 `ILOVE20SLToken` 各有一份，现只由 `IStake.FEE_SETTLEMENT_RATIO()` 提供；迁移时刻度由「可提取 LP : 手续费 LP」改为按 LP 供应计算的单笔结算比例，当前使用 Pair 有效供应口径（见本文顶部），`1e18` 表示 100%；后者即旧 `ILOVE20TokenFactory.uniswapV2Factory()`，现为 `IStake.pairFactoryAddress()`
 - 首个代币依赖 Airdrop 合约分发（来源：LOVE20TKM/burn）
-- 删除 `burnForParentToken`、`parentPool()`、`BurnForParentToken` 事件和 `InsufficientBalance` 错误：BSC 版不再由代币合约承担父币赎回，社区手续费中父币的换币与销毁由 `Stake` 结算（见 [Stake](core/04-stake.md)）；`parentTokenAddress` 保留，`Stake` 用它判定代币是否已登记。同时移除随之不再需要的 `ReentrancyGuard` 继承
+- 删除 `burnForParentToken`、`parentPool()`、`BurnForParentToken` 事件和 `InsufficientBalance` 错误：BSC 版不再由代币合约承担父币赎回，社区手续费中父币的换币与销毁由 `Stake` 结算（见 [Stake](https://github.com/LOVE20BSC/matt-gov/blob/94f66fcc3b67ace116cee8a547e5560adbdf5073/docs/specs/core/04-stake.md)）；`parentTokenAddress` 保留，`Stake` 用它判定代币是否已登记。同时移除随之不再需要的 `ReentrancyGuard` 继承
 
 ### 📍 实现参考
 ```

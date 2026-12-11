@@ -127,5 +127,5 @@
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
 | `M-EB-01` | 已修复 | `ExecutorBase._checkMintWindow` 在 `mintRound == 0` 时回滚 `RoundNotStarted(1, 0)`，`RoundAfterMintWindow` 只用于「已开始但已过窗」；`LpExecutor.t.sol` 的窗口断言同步更新。修复后 `ExecutorBase` 140 → 143 行，`:121` 之后的行号后移 3 行 |
-| `M-EB-02` | 规格补写 | [`00-executor-interface.md`](../../docs/specs/action/00-executor-interface.md) 的「状态口径」：`init` 必须先于 Executor 部署与绑定，部署脚本以 `initialized()` 断言收尾 |
+| `M-EB-02` | 规格补写 | [`00-executor-interface.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/00-executor-interface.md) 的「状态口径」：`init` 必须先于 Executor 部署与绑定，部署脚本以 `initialized()` 断言收尾 |
 | `M-EB-03` | 规格补写 | 同上：批量不设长度上限，逐元素可能触发外部铸币，任一元素失败整笔回滚，不存在部分结算 |

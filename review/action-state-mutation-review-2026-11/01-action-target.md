@@ -1,5 +1,7 @@
 # ActionTarget · 状态变量变更审查
 
+> 历史审查。本文对应 ActionTarget 旧架构，保留原基线与发现。当前实现从 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)和[直接 Executor 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)开始核对。本卷所引规格可在[审查落地快照](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/01-action-target.md)查看。
+
 > `action/src/ActionTarget.sol`，531 行，`action@0c1d1e2`（工作树干净）。
 > 职责：行动注册表（`tokenAddress + actionId → executor`）+ 加入态的唯一所有者。四个 Executor 的「谁加入了哪个行动」全部记在这里，不在 Executor 里另存副本。
 > 证据分级：**E3** 测试复现 / **E2** 精确算术或字节推导 / **E1** 静态可判定。
@@ -175,6 +177,6 @@
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-AT-01` | 规格补写 | [`01-action-target.md`](../../docs/specs/action/01-action-target.md) 的「状态口径」：`joinedRounds` 只表示当前加入轮，退出归零；历史参与只读 `isJoinedByRound` |
+| `M-AT-01` | 规格补写 | [历史 `01-action-target.md` 规格](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/01-action-target.md) 的「状态口径」：`joinedRounds` 只表示当前加入轮，退出归零；历史参与只读 `isJoinedByRound` |
 | `M-AT-02` | 规格补写 | 同上：强制清理与正常清理在状态上等价，`forced` 只存在于事件，链下索引必须落库该字段 |
 | `M-AT-03` | 规格补写 | 同上：三本注册表只增不删，`AlreadyCreated` 是永久守卫，没有注销或重绑路径 |

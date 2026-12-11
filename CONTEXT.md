@@ -1,6 +1,6 @@
 # LOVE20BSC 领域上下文
 
-协议的公开说明和正式术语见 [LOVE20BSC 协议文档](https://github.com/LOVE20BSC/docs/blob/main/index.md)和[术语表](https://github.com/LOVE20BSC/docs/blob/main/GLOSSARY.md)（本地 `../docs/`）。本文件补充跨仓库领域关系，行为细节查[开发规格](docs/specs/README.md)，迁移票据用于查决策过程和证据。
+协议的公开说明和正式术语见 [LOVE20BSC 协议文档](https://github.com/LOVE20BSC/docs/blob/main/index.md)和[术语表](https://github.com/LOVE20BSC/docs/blob/main/GLOSSARY.md)（本地 `../docs/`）。本文件补充跨仓库领域关系，行为细节查各代码仓的[当前开发规格](docs/specification-structure.md)，迁移票据用于查决策过程和证据。
 
 ## 参与主体
 
@@ -22,24 +22,25 @@
 
 ## Phase 与 Round
 
-用词见[阶段与轮次词条](https://github.com/LOVE20BSC/docs/blob/main/GLOSSARY.md#phase)。共同的阶段与治理轮规则见 [Core 规格](docs/specs/core/03-phase.md)，行动轮次的阶段安排见 [Action 规格](docs/specs/action/02-phase-model.md)。
+用词见[阶段与轮次词条](https://github.com/LOVE20BSC/docs/blob/main/GLOSSARY.md#phase)。共同的阶段与治理轮规则见 [Core 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/03-phase.md)，行动轮次的阶段安排见 [Action 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/02-phase-model.md)。
 
 ## Proposal 与 Executor
 
-- **Proposal（提案）** 由 `Submit` 创建和推举，由 `Vote` 表决，由 `Mint` 铸造提案激励。提案正文保存创建者提供的 `creationData`，作者以 MemberNFT 的 `memberId` 标识。详见[推举规格](docs/specs/core/05-submit.md)。
+- **Proposal（提案）** 由 `Submit` 创建和推举，由 `Vote` 表决，由 `Mint` 铸造提案激励。创建者提供标题、正文、`executor`、`executorMode` 和独立的 `creationData`。作者以 `memberId` 标识，创建轮通过 `Submit.proposalCreatedRound` 查询。[推举规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/05-submit.md)
 - **Proposal Executor（提案执行地址）**：Proposal 创建时指定的地址，也是该 Proposal 奖励铸造的授权地址。它是统一的授权角色，不意味着所有 Executor 共享同一套业务接口。
 - **NoCallback Executor**：只作为提案奖励的授权铸造地址，不接收 Core 回调。该地址可以是普通地址；用户指定该地址时不要求在链上有代码，也不要求它通过链上规则证明与提案主题相关。
 - **Callback Executor**：必须是合约，并由它接收创建、推举和投票回调，处理提案对应应用的业务状态。Core 只保证投票门槛和奖励结算，不保证回调提案已经完成业务执行。
 - **行动 Executor**：Action 应用自己部署和维护的提案执行地址，负责该应用的参与、验证、资产、退出和行动激励分配。每个 Executor 可以有不同的生命周期和接口，不能假定它们共享统一成员表、统一 `join` 或统一退出。
-- **GroupAction 参与归属**：GroupAction Executor 以 `tokenAddress + actionId + groupId + memberId` 的当前有效关系为事实来源，跨其所有代币社区和行动维护归属计数；集合读取收敛为 `isGroupMember(groupId, memberId)` 与五条标准分页索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`），按轮历史另有两读（`groupIdsByRound`、`memberIdsByGroupId`）。Provider-only 成员也是当前参与成员。Group Chat 通过该 GroupAction Executor 的查询判断归属。
-- **链群服务角色**：GroupService 不维护服务成员的加入或退出状态。其共享三项只读查询汇总来源社区仍未释放的链群激活质押与验证者申请押金，但不形成服务成员资格。链群 owner、验证者、Provider 和合伙人的资格与权重由来源 GroupAction 的按轮参与、验证结果和分账配置形成。
+- **链群激活与首次上游关系**。共享 `GroupManager` 托管激活质押并记录激活状态。共享 `GroupMemberRelation` 按 `groupId + memberId` 记录永久的首次上游关系。使用同一关系合约的行动可沿用该关系。[Action 组件](https://github.com/LOVE20BSC/action/blob/main/docs/specs/00-components.md)
+- **GroupAction 当前参与**。GroupAction Executor 维护自己服务的各社区、行动与成员之间的有效参与关系。仅用 Provider 额度加入的成员也计入。群聊可通过对应 Executor 的 `isGroupMember(groupId, memberId)` 检查当前关系。当前参与与永久首次归属是两份独立的记录。[GroupAction 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md)
+- **链群服务角色**。链群 owner、验证者、Provider 和合伙人的奖励资格与权重来自绑定的 GroupAction Executor 的参与、验证结果和分账配置。服务参与金额视图汇总共享 `GroupManager` 在来源社区的激活质押与绑定 Executor 的验证候选人质押。[GroupService 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/06-service-executor.md)
 - **proposalId 与 actionId**：`proposalId` 是所有 Proposal 的统一 ID；只有部分行动类 Proposal 使用 `actionId` 作为业务别名，二者数值完全相同，`actionId` 是 `proposalId` 的子集，不创建第二个 ID。
-- **回调数据** 由 Callback Executor 定义业务格式。创建、推举和投票分别传入自己的数据，首次推举也使用本次推举提供的数据。[Core 回调约定](docs/specs/core/01-common-rules.md#回调接口) · [Action Executor 接口](docs/specs/action/00-executor-interface.md)
+- **回调数据** 由 Callback Executor 定义业务格式。创建、推举和投票分别传入自己的数据，首次推举也使用本次推举提供的数据。[Core 回调约定](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md#回调接口) · [Action Executor 接口](https://github.com/LOVE20BSC/action/blob/main/docs/specs/00-executor-interface.md)
 
 ## 架构与仓库关系
 
 - **核心治理层**：`core` 提供 `Stake`、`Submit`、`Vote`、`Mint`、`MemberNFT`、`Phase` 和基础子币发射能力（包括发射次数账本、次数融合/消耗和子币创建）等通用能力。核心治理激励不依赖具体提案扩展的业务结果。
-- **提案扩展层**：每类应用直接实现并部署自己的 Proposal Executor。当前社交行动应用由 `action` 代码库维护，包含由旧 `LOVE20TKM/extension-lp` V2 重写而来的 LP Executor、GroupAction Executor 和 GroupService Executor；这些 Executor 可以共享开发者内部的复用逻辑，但不构成 Core 要求其他应用遵循的统一接入层。
+- **提案扩展层**。`action` 维护 LP、GroupAction 和 GroupService 三类内置 Executor，以及共享的 `GroupManager` 和 `GroupMemberRelation`。其他应用通过 Core 的 Proposal Executor 接口接入。
 - **发射分配层**：公平发射后的复杂分配机制本阶段不创建 `launch` 代码库；未来需求明确后再作为独立扩展建立，不影响 `core` 的发射基础能力。
-- **群聊边界**：`group-chat` 保留旧群聊功能和业务行为，仅删除地址主体平行路径与群内 NFT 委托并适配 MemberNFT/Core/Action。群聊授权只认 NFT 当前持有人，不存在 `GroupChatDelegate` 或 `GROUP_DELEGATE_ADDRESS`；需要代理时由上层托管合约完成，见 [ADR-005](docs/adr/005-remove-group-chat-delegation.md)。代币社区主群以持币余额或治理权判断资格，链群行动群由一个绑定具体 GroupAction Executor 的 Manager 管理，不再从统一 ActionTarget 列表推断行动类型。
-- **配套仓库**：`compatibility` 专门验证外部 WBNB/WETH9 与 Uniswap V2 兼容的 PancakeSwap 依赖的接口和实际行为；`periphery`、`script`、`love20-anvil`、`interface-test`、`interface`、`tools` 和 `docs` 是外围、部署、集成测试、前端或文档仓库，不改变核心领域关系。`compatibility` 不属于任何生产合约的运行时依赖。
+- **群聊边界**。代表成员身份发言和管理时检查 NFT 当前持有人。四个 typed Manager 分别管理代币社区主群（`tm`）、社区治理群（`tg`）、行动主群（`am`）与行动治理群（`ag`）。两个行动群各自绑定具体 GroupAction Executor。`am` 接受近期投票者或当前参与者，`ag` 只接受近期投票者。[群聊资格规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/05-chat-types.md)
+- **配套仓库**。`compatibility` 复核外部 DEX 依赖，`anvil` 编排本地集成，`interface-dev` 维护前端源码并向发布仓同步。各仓的职责与依赖见[仓库清单](docs/repositories.md)。

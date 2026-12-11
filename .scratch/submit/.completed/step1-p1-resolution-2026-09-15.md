@@ -2,7 +2,7 @@
 
 **日期**: 2026-09-15  
 **状态**: ✅ 已解决并验证  
-**前置**: [review-2026-09-15-submit-step1-spec-review.md](../review-2026-09-15-submit-step1-spec-review.md)
+**前置**: [Step 1 接口审查报告](../step1-interface-review-2026-09-15.md)。原始外部审查文件不在本仓库历史中，本票据改为链接现存的本地审查报告。
 
 ---
 
@@ -24,7 +24,7 @@
 | `ProposalNotFound(uint256 proposalId)` | 指定 proposalId 不存在 | `0x428d06a9` |
 | `IndexOutOfBounds(uint256 index)` | 查询索引超出范围 | `0x44945fcc` |
 
-**变更位置**: [ISubmit.sol:25-37](../../interfaces/core/ISubmit.sol)
+**变更位置**: [ISubmit.sol:25-37（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/interfaces/core/ISubmit.sol)
 
 ---
 
@@ -40,7 +40,7 @@
 
 **解决方案**: 新增 `ISubmitErrors` 子接口，包含所有错误声明
 
-**变更位置**: [ISubmit.sol:25-37](../../interfaces/core/ISubmit.sol)
+**变更位置**: [ISubmit.sol:25-37（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/interfaces/core/ISubmit.sol)
 
 **继承关系**:
 ```solidity
@@ -79,7 +79,7 @@ interface ISubmit is ISubmitErrors, ISubmitEvents
    - `!isSubmitted(tokenAddress, submitterId, round)` → `AlreadySubmitted()`
    - `canSubmit(tokenAddress, submitterId)` → `CannotSubmitAction()` 或 `OnlyOneSubmitPerRound()`
 
-**变更位置**: [05-submit.md:141-179](../05-submit.md)
+**变更位置**: [05-submit.md:141-179（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/docs/specs/core/05-submit.md)
 
 ---
 
@@ -143,9 +143,9 @@ EVM: osaka
 
 ## 四、文档更新
 
-1. ✅ 更新 [ISubmit.sol](../../interfaces/core/ISubmit.sol)
-2. ✅ 更新 [05-submit.md](../05-submit.md) - 补充校验顺序和新增错误说明
-3. ✅ 更新 [CHANGES-core.md](../CHANGES-core.md) - 记录接口变更
+1. ✅ 更新 [ISubmit.sol（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/interfaces/core/ISubmit.sol)
+2. ✅ 更新 [05-submit.md（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/docs/specs/core/05-submit.md) - 补充校验顺序和新增错误说明
+3. ✅ 更新 [CHANGES-core.md（Step 1 固定快照）](https://github.com/LOVE20BSC/matt-gov/blob/6071ac1e5d65ec450c1194835911699e688439ab/docs/specs/CHANGES-core.md) - 记录接口变更
 
 ---
 

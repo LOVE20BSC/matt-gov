@@ -1,6 +1,6 @@
 # 空投铸造
 
-> 早期技术草稿，保留条款编号供追溯。现行开发规格见[首批代币空投分发](../core/10-airdrop-distributor.md)。
+> 早期技术草稿，保留条款编号供追溯。现行开发规格见[首批代币空投分发](https://github.com/LOVE20BSC/core/blob/main/docs/specs/10-airdrop-distributor.md)。
 
 `AirdropDistributor` 接收首批代币，按 Merkle 快照向各钱包分配对应的空投份额。同一分发器可为首币及其他已接入的社区代币分别维护空投。
 

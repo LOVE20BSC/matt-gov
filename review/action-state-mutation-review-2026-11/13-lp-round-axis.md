@@ -91,5 +91,5 @@ LP 的铸币轮比 GroupAction 早一轮，因为 LP 没有验证阶段：`phase
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-AXS-03` | 规格补写 | [`02-phase-model.md`](../../docs/specs/action/02-phase-model.md) 的「轴库与哨兵」：同一 `round` 在各 Executor 的可结算时点差一个 Phase，链下必须按 Executor 分窗口 |
+| `M-AXS-03` | 规格补写 | [`02-phase-model.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/02-phase-model.md) 的「轴库与哨兵」：同一 `round` 在各 Executor 的可结算时点差一个 Phase，链下必须按 Executor 分窗口 |
 | `M-AXS-04` | 已修复（`joinRound` 最终收敛） | `joinRound` 只在 `ActionRoundAxis:9` 定义；`ExecutorBase._joinRound():134` 单一实现（非 virtual），三个 Executor override 与两个类型轴库的 join 全部删除；剩余重复只有按类型本就不同的 `mintRound`，登记为事实（见本条处置） |

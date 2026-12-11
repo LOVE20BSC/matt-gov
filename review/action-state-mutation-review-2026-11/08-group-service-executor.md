@@ -233,7 +233,7 @@ function joinedAmountByActionId(address token, uint256 actionId, uint256 round) 
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-GSE-01` | 规格补写 | [`06-service-executor.md`](../../docs/specs/action/06-service-executor.md) 的「状态口径」：结算金额依赖领取时点的治理票读面，不是 `(actionToken, round, memberId)` 的纯函数 |
+| `M-GSE-01` | 规格补写 | [`06-service-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/06-service-executor.md) 的「状态口径」：结算金额依赖领取时点的治理票读面，不是 `(actionToken, round, memberId)` 的纯函数 |
 | `M-GSE-02` | 规格补写（不加源码注释） | 同上：写明「必须先 `mintMemberReward` 触发缓存写入，再读 `generatedActionReward`」的时序前提；按 `dev-standards §5.3`，该前提由规格承载，不在 `src/` 加注释 |
 | `M-GSE-03` | 规格补写 | 同上：零分母不写缓存，每次重算；与 `M-GSS-01` 同源 |
 | `M-GSE-04` | 规格补写 | 同上：服务代币必须实现 `burn(uint256)`，由部署期代币选择保证 |

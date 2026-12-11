@@ -67,6 +67,6 @@ ActionTarget 曾同时持有行动级铸造账本：`_actionReward`（本轮实�
 ## 相关文档
 
 - [ADR-007：直接 Proposal Executor](007-direct-proposal-executor.md)（ActionTarget 已删除）
-- [行动铸造、事件与错误](../specs/action/07-minting.md)
-- [Core Mint 规格](../specs/core/07-mint.md)
+- [行动铸造、事件与错误](https://github.com/LOVE20BSC/action/blob/main/docs/specs/07-minting.md)
+- [Core Mint 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/07-mint.md)
 - [ADR-003: ActionTarget 接口简化设计](003-action-target-interface-simplification.md)

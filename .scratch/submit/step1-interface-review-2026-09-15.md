@@ -1,7 +1,7 @@
 # Submit 接口审查报告
 
 **日期**：2026-09-15  
-**审查范围**：[ISubmit.sol](../../interfaces/core/ISubmit.sol) 接口定稿  
+**审查范围**：[ISubmit.sol（后续复核快照）](https://github.com/LOVE20BSC/matt-gov/blob/a8dfe57508e8f71ff8ba9ec8b31cc484087ac27a/interfaces/core/ISubmit.sol) 接口定稿
 **审查原则**：尽可能保留旧代码接口，除非业务已删除；命名符合新代码规范（Action → Proposal）
 
 ---
@@ -130,8 +130,8 @@ IndexOutOfBounds(uint256)                          → 已删除
 
 ## 📝 规格文档同步
 
-- [05-submit.md](../../docs/specs/core/05-submit.md)：数据表按 `ProposalInfo{head, body}` 重组；新增「接口」读面三类表与「按 id 批量取详情」小节；分页表改名并写明「分页返回值随页内是否定长」的理由
-- [CHANGES-core.md](../../docs/specs/CHANGES-core.md)：Submit 节记录结构体重组、改名、读面三类与理由
+- [05-submit.md（后续复核快照）](https://github.com/LOVE20BSC/matt-gov/blob/a8dfe57508e8f71ff8ba9ec8b31cc484087ac27a/docs/specs/core/05-submit.md)：数据表按 `ProposalInfo{head, body}` 重组；新增「接口」读面三类表与「按 id 批量取详情」小节；分页表改名并写明「分页返回值随页内是否定长」的理由
+- [CHANGES-core.md（后续复核快照）](https://github.com/LOVE20BSC/matt-gov/blob/a8dfe57508e8f71ff8ba9ec8b31cc484087ac27a/docs/specs/CHANGES-core.md)：Submit 节记录结构体重组、改名、读面三类与理由
 - [migration-standards.md](../../docs/migration-standards.md)：新增「集合读取函数的设计原则」小节，沉淀本次确定的有界/定长/命名判据；单键部分记明「存在性布尔与取值是两个不同的值，同键并存不算重复」
 - [CONTEXT.md](../../CONTEXT.md)：Proposal 记录命名改为 `ProposalInfo { ProposalHead head, ProposalBody body }`
 - [review-guide.md](../../docs/review-guide.md)：批量边界一条补上「只读按显式 ID 取详情可豁免，但须写明理由」

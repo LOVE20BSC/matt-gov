@@ -4,6 +4,8 @@
 
 已接受 (2026-11-14)
 
+> 本文保留双边入参、通用组 LP 和 DEX 费率参数化的原始决策。旧的按入池数量设置下限的接口方案已被替换。当前质押入口检查 `minLiquidityShares`，组 LP 入口检查 `minLiquidity`。[Periphery README](https://github.com/LOVE20BSC/periphery/blob/main/README.md) · [ILOVE20Hub.sol](https://github.com/LOVE20BSC/periphery/blob/main/src/interfaces/ILOVE20Hub.sol)
+
 修订 [ADR 2026-11-13 单币流动性质押](2026-11-13-periphery-hub-single-token-staking.md)：该 ADR 的仓库定位、鉴权结论与 core 侧改动继续有效，本 ADR 只改 `periphery` 的 `LOVE20Hub` 形状与 DEX 参数假设。
 
 ## 背景
@@ -123,7 +125,7 @@ constructor(address stakeAddress) {
 
 这样做消除了「Hub 与 Stake 配到不同档案」这个失效模式——两份独立参数各自可配，就必然存在配错的可能。代价是 Hub 的部署顺序被绑到 Stake 之后（本来也是）。
 
-`Stake` 侧的对应形状是一条 `DexConfig` 记录（`router` / `pairFactory` / `swapFeeForLpRatio` / `swapFeeForProtocolRatio`），见 [`04-stake.md`](../specs/core/04-stake.md)。打包成结构体是因为四个值只在互相匹配时才有意义，并顺带把构造参数从十三个降到十个，避开 solc 非 `via_ir` 下的 stack too deep。
+`Stake` 侧的对应形状是一条 `DexConfig` 记录（`router` / `pairFactory` / `swapFeeForLpRatio` / `swapFeeForProtocolRatio`），见 [`04-stake.md`](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md)。打包成结构体是因为四个值只在互相匹配时才有意义，并顺带把构造参数从十三个降到十个，避开 solc 非 `via_ir` 下的 stack too deep。
 
 构造期校验（Hub 与 Stake 同一边界，**必须是同一条规则**）：`lp > 0`、`proto < lp`、`lp + proto < 1e18`。`proto == 0` 合法且表示该 DEX 永久无协议费。Hub 另校验闭式解的溢出边界 `F + D ≤ 65536`（`F = 1e18 − (lp + proto)` 约分后）。
 
@@ -259,5 +261,5 @@ F/D = y·rIn / (x·(rOut − y))      // x → y 是一次 getAmountsOut 探测
 
 - [ADR 2026-11-13 单币流动性质押](2026-11-13-periphery-hub-single-token-staking.md)（本 ADR 修订其 §三 的 Hub 形状）
 - [repositories.md](../repositories.md) · [event-standards.md](../event-standards.md) · [error-standards.md](../error-standards.md) · [naming-standards.md](../naming-standards.md) · [dev-standards.md](../dev-standards.md)
-- [04-stake.md](../specs/core/04-stake.md) · [00-protocol-model.md](../specs/core/00-protocol-model.md)
+- [04-stake.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md) · [00-protocol-model.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/00-protocol-model.md)
 - 实测证据：`compatibility/results/{anvil,bsc56_public,bsc97_dev}/probe.evidence.txt`

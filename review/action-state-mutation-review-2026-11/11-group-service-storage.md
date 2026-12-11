@@ -177,7 +177,7 @@ helper 直接赋值，不检查 `cached == 0`。调用点（`GroupServiceExecuto
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-GSS-01` | 规格补写 | [`06-service-executor.md`](../../docs/specs/action/06-service-executor.md) 的「状态口径」：零分母不写缓存，每次重算；与 `M-GSE-03` 同源 |
+| `M-GSS-01` | 规格补写 | [`06-service-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/06-service-executor.md) 的「状态口径」：零分母不写缓存，每次重算；与 `M-GSE-03` 同源 |
 | `M-GSS-02` | 规格补写 | 同上：`cacheDenominator` 无幂等守卫，唯一性由唯一调用方保证 |
 | `M-GSS-03` | 规格补写 | 同上：`joinTokenAddress` / `actionTokenAddress` / `sourceTokenByServiceActionId` 三名同概念，链下不得按 getter 名做统一适配 |
 | `M-GSS-04` | 口径登记 | 五个结算槽不打包是 gas 取舍，06 写明；不改源码 |

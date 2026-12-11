@@ -1,5 +1,7 @@
 # action/ 错误赋值与发送专项 Review
 
+> 历史审查。本文保留 ActionTarget 旧架构的审查基线、发现和处置。当前实现采用直接 Proposal Executor，后续分析应从 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)、[Action 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)与 [action 源码](https://github.com/LOVE20BSC/action/tree/main/src)重新核对。
+
 > 基线：`action@2014788`（2026-11-05）。**行号口径**：卷内分析与各分卷按该基线；`registry/errors.{json,md}` 的行号按落地提交（`action@4866cb8`，随量纲拆分重生成），两者不混用。
 > 判据：`matt-gov/docs/error-standards.md`；行为口径：`matt-gov/docs/specs/action/**`。
 > 范围：`action/src/` 的 14 个实现文件 + `src/interfaces/` 的 9 个 `I<Name>Errors`。

@@ -1,6 +1,6 @@
 # 阶段与轮次
 
-> 早期技术草稿，保留条款编号供追溯。现行开发规格见 [Core 阶段规则](../core/03-phase.md)和 [Action 轮次规则](../action/02-phase-model.md)。
+> 早期技术草稿，保留条款编号供追溯。现行开发规格见 [Core 阶段规则](https://github.com/LOVE20BSC/core/blob/main/docs/specs/03-phase.md)和 [Action 轮次规则](https://github.com/LOVE20BSC/action/blob/main/docs/specs/02-phase-model.md)。
 
 <a id="TM-01"></a>
 

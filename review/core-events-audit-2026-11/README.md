@@ -112,7 +112,7 @@
 | 顺序 / 依赖序 | 关键依赖序有测试（`RewardBurned → RewardPrepared`、`FeeReclassified → FeesSettled → StakeWithdrawn`、`LaunchCountAdded → GovRewardMinted`）；伴生顺序与跨合约顺序缺失（LA-2、SB-1） | 已补 |
 | 分支覆盖 | `Phase` 已覆盖：非调整、调整、相邻同步（含跳过空 Phase）、钳制等长重写四条分支均有载荷断言（`Phase.t.sol:64-83`、`:183-254`） | 不变 |
 
-「同类型双字段取同值」是本次审查最可复制的发现：三处都不是实现错误，却都能让实参互换的实现通过全套测试。修复后 core 测试已执行该约束（夹具让同类型字段取值不同），并作为 [Core 验收](specs/core/09-testing.md) 的验收行保留。
+「同类型双字段取同值」是本次审查最可复制的发现：三处都不是实现错误，却都能让实参互换的实现通过全套测试。修复后 core 测试已执行该约束（夹具让同类型字段取值不同），并作为 [Core 验收](https://github.com/LOVE20BSC/matt-gov/blob/875093725be982c5ccd39770f8a151e93be27787/docs/specs/core/09-testing.md) 的验收行保留。
 
 ## 5. 复现
 

@@ -1,5 +1,7 @@
 # group-chat 仓事件赋值与发射专项审查
 
+> 历史审查。本文保留 ActionTarget 旧接线方式下的审查基线、发现和处置。当前四个 typed Manager 的绑定和事件边界见[群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/README.md)、[ADR-007](../../docs/adr/007-direct-proposal-executor.md) 与 [group-chat 源码](https://github.com/LOVE20BSC/group-chat/tree/main/src)。
+
 > 范围 `group-chat/src/` 全部 16 个实现源文件 + 16 个接口文件  
 > 基线 `group-chat@e982df8`（`chore(deps): bump lib/action to the core error-review fixes`，工作树干净）  
 > 审查日期 2026-11-03–11-04  

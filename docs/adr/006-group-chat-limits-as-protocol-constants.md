@@ -12,7 +12,7 @@
 - 部署脚本校验两项非零，并在部署后断言链上取值等于配置值；
 - 迁移规格曾明确「保留构造参数而非新增硬编码」（见 `group-chat/03-posting.md` 上一版）。
 
-迁移到本仓库后，这两个上限的性质已经变化。消息正文随 `MessagePosted` 一起进日志（[03-posting](../specs/group-chat/03-posting.md)：事件携带 `content`，代价约 8 gas/byte，「用 gas 换可重建」），提及条数则线性决定同一条消息后面跟多少个 `SenderMentioned`。也就是说，**单条消息的日志体量与 gas 上界直接由这两个值决定**，而规格里给出的 +33k gas 最坏值正是以 4096 字节为前提算出来的。
+迁移到本仓库后，这两个上限的性质已经变化。消息正文随 `MessagePosted` 一起进日志（[03-posting](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/03-posting.md)：事件携带 `content`，代价约 8 gas/byte，「用 gas 换可重建」），提及条数则线性决定同一条消息后面跟多少个 `SenderMentioned`。也就是说，**单条消息的日志体量与 gas 上界直接由这两个值决定**，而规格里给出的 +33k gas 最坏值正是以 4096 字节为前提算出来的。
 
 可配置上限让这个前提失效：
 
@@ -45,7 +45,7 @@
 
 ## 相关文档
 
-- [群聊发帖](../specs/group-chat/03-posting.md)
-- [群聊测试](../specs/group-chat/08-testing.md)
+- [群聊发帖](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/03-posting.md)
+- [群聊测试](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/08-testing.md)
 - [群聊迁移差异](../specs/CHANGES-group-chat.md)
 - [事件规范](../event-standards.md)

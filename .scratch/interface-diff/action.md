@@ -1,5 +1,7 @@
 # action 层接口对比
 
+> 历史迁移对账。本文保留 ActionTarget 旧架构的接口形状和差异。现行直接 Proposal Executor 边界见 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)、[Action 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md) 与 [Action 自有 ABI](https://github.com/LOVE20BSC/action/tree/main/src/interfaces)。
+
 状态列取值同 [core.md](core.md)。跨层共性变化见 [README](README.md#跨层结构变化)。
 
 ## IActionExecutor 通用接口
@@ -62,7 +64,7 @@ interface IActionExecutor is IProposalTarget, IActionExecutorEvents, IActionExec
 - **GroupActionExecutor**：扩展 `groupId` 参数
 - **GroupServiceExecutor**：覆盖签名，去掉 `amount` 参数（查看服务不需要金额）
 
-详见 [`IActionExecutor.sol`](../../interfaces/action/IActionExecutor.sol) 和 [Executor 通用接口规格](../specs/action/00-executor-interface.md)。
+详见 [历史 `IActionExecutor.sol` 接口快照](https://github.com/LOVE20BSC/matt-gov/blob/b87d0db9f9e75ad309493bdaca33b94642205b76/interfaces/action/IActionExecutor.sol) 和 [历史 Executor 通用接口规格](https://github.com/LOVE20BSC/matt-gov/blob/b87d0db9f9e75ad309493bdaca33b94642205b76/docs/specs/action/00-executor-interface.md)。这两份文件后来随接口迁移从本仓库删除，链接使用接口迁出前的固定快照。
 
 ---
 
@@ -95,7 +97,7 @@ interface IActionExecutor is IProposalTarget, IActionExecutorEvents, IActionExec
 - `withdraw` 签名虽类似但语义不同（LP 和 GroupAction 是部分撤回，GroupService 可能不需要）
 - 事件字段不同（LP 的 Joined 只包含 amount，GroupAction 还包含 providerId/groupId）
 
-完整接口见 [`IActionExecutor.sol`](../../interfaces/action/IActionExecutor.sol) 和 [规格文档](../../docs/specs/action/00-executor-interface.md)。
+完整接口见 [历史 `IActionExecutor.sol` 接口快照](https://github.com/LOVE20BSC/matt-gov/blob/b87d0db9f9e75ad309493bdaca33b94642205b76/interfaces/action/IActionExecutor.sol) 和 [历史规格文档](https://github.com/LOVE20BSC/matt-gov/blob/b87d0db9f9e75ad309493bdaca33b94642205b76/docs/specs/action/00-executor-interface.md)。当前接口以 [action/src/interfaces/](https://github.com/LOVE20BSC/action/tree/main/src/interfaces) 为准。
 
 ## 继承关系与完整 ABI 规模
 
@@ -227,7 +229,7 @@ ActionTarget 发出 `ActionRewardMinted` 而不是让各 Executor 各发一条�
 | 错误 `AlreadyInitialized`、`UnauthorizedCallback`、`InvalidRound`、`RoundNotStarted`、`NotMemberOwner`、`ProposalNotVoted`、`RewardAlreadyMinted` | 无 | 新增（声明在共用基座 `IActionExecutorErrors`，本接口由继承获得） |
 | 无 | `ITokenJoin.JoinAmountZero`、`NotEnoughWaitingBlocks()`；`IReward.AlreadyClaimed()` | 删除（`JoinAmountZero` 语义并入 `InvalidParticipationAmount`；退出等待取消，`NotEnoughWaitingBlocks` 不再需要；`AlreadyClaimed` 由基座 `RewardAlreadyMinted` 承接） |
 
-LP 侧既不声明 `ActionRewardMinted`（在 `IActionTargetEvents`）也不声明 `RewardBurned`：LP 的销毁全部带成员归属（`burnReward = theoreticalReward − mintReward`，见 [LP Executor](../../docs/specs/action/04-lp-executor.md)），已并入 `MemberRewardMinted.burnAmount`，不存在无成员归属的整批销毁。旧 `IReward.BurnReward` 的对应物因此在 LP 侧删去，只在 `IGroupServiceExecutor` 保留（见第 5 节）。
+LP 侧既不声明 `ActionRewardMinted`（在 `IActionTargetEvents`）也不声明 `RewardBurned`：LP 的销毁全部带成员归属（`burnReward = theoreticalReward − mintReward`，见 [LP Executor](https://github.com/LOVE20BSC/matt-gov/blob/855beef080459bf47416427cc0c8095f3e6c374c/docs/specs/action/04-lp-executor.md)），已并入 `MemberRewardMinted.burnAmount`，不存在无成员归属的整批销毁。旧 `IReward.BurnReward` 的对应物因此在 LP 侧删去，只在 `IGroupServiceExecutor` 保留（见第 5 节）。
 
 LP 事件数为 **4**（`Joined`、`Withdrawn`、`Exited`，加基座继承的 `MemberRewardMinted`），错误数为 **16**（独有 8：`InvalidAddress`、`InvalidJoinTokenAddress`、`InvalidJoinTokenFactory`、`InvalidTargetDataLength`、`InvalidMinGovRatio`、`InsufficientGovRatio`、`InvalidParticipationAmount`、`NotJoined`；其余 8 个由基座继承），自身函数 **8**（`joinedAmount` 族四条上提基座），合计 ABI 44 条。
 
@@ -365,7 +367,7 @@ LP 事件数为 **4**（`Joined`、`Withdrawn`、`Exited`，加基座继承的 `
 
 旧：`LOVE20TKM/extension-group/src/interface/IGroupJoin.sol#g*`。17 组索引、51 个函数（每组 3 个：`数组()` / `Count()` / `AtIndex(index)`）。
 
-**本轮裁决：保留 5 组、收敛为按真实问题组织的查询**（51 → 5 条分页 + 1 条布尔）。理由：17 组全是**无界集合的全量数组读取**，违反 [集合读取函数的设计原则](../../docs/migration-standards.md#集合读取函数的设计原则)；逐条核对后只有第 9 组有具名调用方（group-chat 的链群归属判据），其余 16 组在规格中没有任何消费方。协议与 Group Chat 均未部署，改动无兼容负担。保留的 5 组正好是「一跳维度」的五个方向，丢掉的是全部两跳组合与反向维度。
+**本轮裁决：保留 5 组、收敛为按真实问题组织的查询**（51 → 5 条分页 + 1 条布尔）。理由：17 组全是**无界集合的全量数组读取**，违反 [集合读取函数的设计原则](../../docs/dev-standards.md#43-集合读取函数)；逐条核对后只有第 9 组有具名调用方（group-chat 的链群归属判据），其余 16 组在规格中没有任何消费方。协议与 Group Chat 均未部署，改动无兼容负担。保留的 5 组正好是「一跳维度」的五个方向，丢掉的是全部两跳组合与反向维度。
 
 | 新 | 旧 | 状态 |
 | --- | --- | --- |

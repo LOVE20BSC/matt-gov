@@ -22,7 +22,7 @@ name-existence refs are checked in inline code spans only (fenced code blocks,
 skipped).
 
 Usage:
-    ./script/check_doc_payloads.py                 # docs/ + peer src trees
+    ./script/check_doc_payloads.py                 # Matt-Gov docs and peer contract specs
     ./script/check_doc_payloads.py docs ../core/src ../action/src
 
 Exit code 0 when clean, 1 when a payload/parameter name differs or an inline
@@ -34,6 +34,7 @@ import re
 import sys
 
 DEFAULT_SRC = ("core/src", "action/src", "group-chat/src")
+DEFAULT_DOCS = ("matt-gov/docs", "core/docs/specs", "action/docs/specs", "group-chat/docs/specs")
 SKIP_DOC_GLOBS = ("specs/CHANGES-*.md",)
 SKIP_DOC_DIRS = {"adr"}
 
@@ -186,31 +187,34 @@ def check_doc(path, docs_root, errors, known):
     return violations, payload_refs, names
 
 
-def check(docs_root, roots):
+def check(docs_roots, roots):
     errors, known = declarations(roots)
     if not errors:
         raise SystemExit(f"no error declarations found under {', '.join(str(root) for root in roots)}")
     violations = []
     payload_refs = 0
     names = 0
-    for path in sorted(pathlib.Path(docs_root).rglob("*.md")):
-        found, refs, inline = check_doc(path, pathlib.Path(docs_root), errors, known)
-        payload_refs += refs
-        names += inline
-        violations.extend(found)
+    for docs_root in map(pathlib.Path, docs_roots):
+        if not docs_root.is_dir():
+            raise SystemExit(f"missing documentation directory: {docs_root}")
+        for path in sorted(docs_root.rglob("*.md")):
+            found, refs, inline = check_doc(path, docs_root, errors, known)
+            payload_refs += refs
+            names += inline
+            violations.extend(found)
     return errors, violations, payload_refs, names
 
 
 def main(argv):
     workspace = pathlib.Path(__file__).resolve().parent.parent.parent
+    roots = [workspace / one for one in DEFAULT_SRC]
     if argv and not argv[0].startswith("-"):
-        docs_root = pathlib.Path(argv[0])
-        roots = argv[1:] or [str(workspace / one) for one in DEFAULT_SRC]
+        docs_roots = [pathlib.Path(argv[0])]
+        roots = argv[1:] or roots
     else:
-        docs_root = workspace / "matt-gov" / "docs"
-        roots = [str(workspace / one) for one in DEFAULT_SRC]
+        docs_roots = [workspace / one for one in DEFAULT_DOCS]
 
-    errors, violations, payload_refs, names = check(docs_root, roots)
+    errors, violations, payload_refs, names = check(docs_roots, roots)
 
     for path, number, message in violations:
         print(f"{path}:{number}: {message}")

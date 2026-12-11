@@ -1,7 +1,9 @@
 # `action/ActionTarget.sol` 错误赋值与发送专项 Review
 
+> 历史审查。本文对应 ActionTarget 旧架构，保留原基线与发现。当前实现从 [ADR-007](../../docs/adr/007-direct-proposal-executor.md)和[直接 Executor 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)开始核对。本卷所引规格可在[审查落地快照](https://github.com/LOVE20BSC/matt-gov/blob/ef4d8d0a099599eddaf6649cf5c76e5a1d045a46/docs/specs/action/01-action-target.md)查看。
+
 > 基线：`action@2014788`（2026-11-05），行号按该提交。
-> 判据：`matt-gov/docs/error-standards.md`；行为口径：`matt-gov/docs/specs/action/01-action-target.md`。
+> 判据：`matt-gov/docs/error-standards.md`；行为口径：[历史 `01-action-target.md` 规格](https://github.com/LOVE20BSC/matt-gov/blob/ef4d8d0a099599eddaf6649cf5c76e5a1d045a46/docs/specs/action/01-action-target.md)。
 > 范围：`src/ActionTarget.sol`（531 行）+ `src/interfaces/IActionTarget.sol` 的 `IActionTargetErrors`。
 > 口径：「赋值」= revert 时写入 payload 的表达式；「发送」= `revert <Error>(...)` 站点。纯 `assert` / 裸 `require` 另行核对。
 

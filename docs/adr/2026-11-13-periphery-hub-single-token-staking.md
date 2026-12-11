@@ -4,20 +4,22 @@
 
 已接受 (2026-11-13)
 
+> 本文保留单币 Hub 的原始职责决策及当时的接口方案。当前 Hub 的双边入口、最少到账份额与等待期规则请查阅 [Periphery README](https://github.com/LOVE20BSC/periphery/blob/main/README.md) 和 [ILOVE20Hub.sol](https://github.com/LOVE20BSC/periphery/blob/main/src/interfaces/ILOVE20Hub.sol)。
+
 ## 背景
 
 ### 触发问题
 
 `tools/src/UniswapV2Zap.sol` 是一个可独立部署的合约：接收单币或原生币，内部 swap 出另一半，经 Router 加池并把 LP 交给 `to`。它不依赖任何 LOVE20 协议合约，只依赖外部 Uniswap V2 兼容 DEX 的 Router / Factory / Pair / WETH 地址。
 
-BSC 版需要一个「单笔完成流动性质押」的便捷入口：用户只给一种币，链上自动换出另一半并完成 [Stake.stakeLiquidity](../specs/core/04-stake.md) 的记账。这段编排逻辑与 Zap 的 swap/折算数学高度重合。问题因此变成：Zap 应该放哪个仓库，以及与之配套的单币质押入口放在哪里。
+BSC 版需要一个「单笔完成流动性质押」的便捷入口：用户只给一种币，链上自动换出另一半并完成 [Stake.stakeLiquidity](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md) 的记账。这段编排逻辑与 Zap 的 swap/折算数学高度重合。问题因此变成：Zap 应该放哪个仓库，以及与之配套的单币质押入口放在哪里。
 
 ### 既有事实
 
 - [repositories.md](../repositories.md) 已规划 `periphery` 仓库：依赖协议已部署合约、可随时替换的聚合查看与便捷交互，例子一栏即为 `viewer`、`hub`；旧仓 `LOVE20TKM/periphery/src/LOVE20Hub.sol` 正是这一角色，其 `stakeLiquidity(..., address to)` 承担入池最优量折算与滑点容忍度校验。
 - [CHANGES-core.md](../specs/CHANGES-core.md) 记录 BSC 改造时把旧 Hub 的折算与滑点容忍度校验并进 `stakeLiquidity`，新增 `slippage` 参数。当时的背景是旧 periphery 不迁移、Hub 不再存在。
-- `Stake.stakeLiquidity` 当前带 `onlyMemberOwner(memberId)` 修饰符（[Stake.sol](../../../core/src/Stake.sol)），校验 `ownerOf(memberId) == msg.sender`；`_pull` 直接从 `msg.sender` 拉双币。因此在 EVM 的 `msg.sender` 语义下，**任何中间合约编排的单笔质押都会撞 `NotMemberOwner`**——Hub 调 Stake 时 Stake 看到的调用者是 Hub。
-- [01-common-rules.md](../specs/core/01-common-rules.md) 把「处分成员资产须校验 ownerOf」定为通用规则，但同时已留例外：`mergeStake` 只校验源 memberId，目标侧仅 `ownerOf(targetMemberId)` 验存在，不比较 `msg.sender`（[04-stake.md](../specs/core/04-stake.md) §融合）。**「向他人 memberId 单向增加质押」这一能力在当前协议里已经开放**。
+- `Stake.stakeLiquidity` 当前带 `onlyMemberOwner(memberId)` 修饰符（[Stake.sol](https://github.com/LOVE20BSC/core/blob/main/src/Stake.sol)），校验 `ownerOf(memberId) == msg.sender`；`_pull` 直接从 `msg.sender` 拉双币。因此在 EVM 的 `msg.sender` 语义下，**任何中间合约编排的单笔质押都会撞 `NotMemberOwner`**——Hub 调 Stake 时 Stake 看到的调用者是 Hub。
+- [01-common-rules.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md) 把「处分成员资产须校验 ownerOf」定为通用规则，但同时已留例外：`mergeStake` 只校验源 memberId，目标侧仅 `ownerOf(targetMemberId)` 验存在，不比较 `msg.sender`（[04-stake.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md) §融合）。**「向他人 memberId 单向增加质押」这一能力在当前协议里已经开放**。
 - `Stake._optimalAmounts` 折算后 `_pull` **只拉折算后的量**，剩余从未进入 Stake；折算保留一侧全额、削减另一侧，因此只可能一侧有剩余，或比例一致时两侧都无剩余。
 
 ### 关键论证：放宽鉴权不引入新的攻击面
@@ -65,7 +67,7 @@ BSC 版需要一个「单笔完成流动性质押」的便捷入口：用户只�
    - `stakeLiquidityWithToken(SingleTokenStakeParams)`，非 `payable`；
    - `stakeLiquidityWithNative(NativeTokenStakeParams)`，`payable`，金额走 `msg.value`。
    - 拆分理由：`payable` / `transferFrom` 是两条资金入口，避免用零地址哨兵；两个函数各自更瘦（不经 `via_ir`）；退款形态由函数唯一决定，故 **`refundAsNative` 入参删除**（ERC20 分支原样退 ERC20，原生币分支退原生币）。
-   - 两个函数**都传 `tokenAddress`**（社区代币）。原生币是**根父币 WETH / WBNB**，不是任何 LOVE20 代币；首币是 `FIRST_TOKEN_ADDRESS`、其父币才是 WETH（[00-protocol-model.md](../specs/core/00-protocol-model.md)）。所以「原生币 → 必然是首币 → 不用传 `tokenAddress`」不成立；只有 `inputTokenAddress` 在原生币分支不需要。
+   - 两个函数**都传 `tokenAddress`**（社区代币）。原生币是**根父币 WETH / WBNB**，不是任何 LOVE20 代币；首币是 `FIRST_TOKEN_ADDRESS`、其父币才是 WETH（[00-protocol-model.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/00-protocol-model.md)）。所以「原生币 → 必然是首币 → 不用传 `tokenAddress`」不成立；只有 `inputTokenAddress` 在原生币分支不需要。
 3. **参数**：只留 `tokenAmountMin`、`parentTokenAmountMin`、`deadline`（外加 `tokenAddress`、`inputTokenAddress`、`inputTokenAmount`、`promisedWaitingPhases`、`memberId` 等业务参数）。**Hub 入参无 `slippage`**：core 已删。Min 语义是「最终至少有多少社区币 / 父币进入流动性质押」，不是 swap 段的 `amountOutMin`；校验点前移到 Hub 调 core 之前。
 4. **事件**：自建 `periphery.hub` 族并登记（[event-standards.md](../event-standards.md) §6.1），事件名按 `<Object><PastParticiple>` 完成时态 + 域前缀，质押与组 LP 各按事实拆名。三个 indexed 槽：`tokenAddress`（根键）/ `memberId`（主对象 id）/ `caller`（actor）。
    - 只记 Hub 这一层的编排事实，**不复制 core 的份额 / 票权 / 等待期 / 各种 `total*`**——那些由 `LiquidityStaked` 提供，同一 tx hash 串起两层日志。
@@ -141,6 +143,6 @@ BSC 版需要一个「单笔完成流动性质押」的便捷入口：用户只�
 ## 相关文档
 
 - [repositories.md](../repositories.md) · [dev-standards.md](../dev-standards.md) · [event-standards.md](../event-standards.md) · [naming-standards.md](../naming-standards.md)
-- [01-common-rules.md](../specs/core/01-common-rules.md) · [04-stake.md](../specs/core/04-stake.md) · [CHANGES-core.md](../specs/CHANGES-core.md) · [00-protocol-model.md](../specs/core/00-protocol-model.md)
+- [01-common-rules.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md) · [04-stake.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md) · [CHANGES-core.md](../specs/CHANGES-core.md) · [00-protocol-model.md](https://github.com/LOVE20BSC/core/blob/main/docs/specs/00-protocol-model.md)
 - [ADR-005 移除群聊内 NFT 委托](005-remove-group-chat-delegation.md)
 - 旧仓只读参考：`LOVE20TKM/periphery/src/LOVE20Hub.sol`、`LOVE20TKM/periphery/src/interfaces/ILOVE20Hub.sol`

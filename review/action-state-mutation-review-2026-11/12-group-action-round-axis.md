@@ -105,4 +105,4 @@
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
 | `M-AXS-01` | 已修复 | `joinRound` 只在 `ActionRoundAxis:9` 定义；`ExecutorBase._joinRound():134` 单一实现（非 virtual），`ActionTarget:128` 的内联副本改为 `_joinRound()`，三个 Executor override 与三处类型轴 join 全部删除；见本条 |
-| `M-AXS-02` | 规格补写 | [`02-phase-model.md`](../../docs/specs/action/02-phase-model.md) 的「轴库与哨兵」：0 哨兵的守卫式/透传式两种承担方式与对应错误 |
+| `M-AXS-02` | 规格补写 | [`02-phase-model.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/02-phase-model.md) 的「轴库与哨兵」：0 哨兵的守卫式/透传式两种承担方式与对应错误 |

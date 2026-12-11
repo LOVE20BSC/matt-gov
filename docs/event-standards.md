@@ -1,6 +1,6 @@
 # LOVE20BSC 事件规范
 
-状态：v1.2（2026-12-02 对齐直接 Proposal Executor、无 ActionTarget 注册表与三个 Manager）
+状态：v1.2（2026-12-10 对齐直接 Proposal Executor、无 ActionTarget 注册表与四个 Group Chat Manager）
 适用范围：`core`、`action`、`group-chat` 生产合约；`libs` 无事件；`dex` 为 UniswapV2 上游源码，明确排除。
 配套材料：逐事件迁移记录见 `.scratch/events-spec/01-gap-table.md`，领域覆盖矩阵见 `.scratch/events-spec/02-coverage-matrix.md`。
 
@@ -45,7 +45,7 @@
 - 快照型事件携带对象在该时点的整组取值，不适用上一条：`AdminChanged` 携带整组新快照（哪怕只改一项），`PhaseSynchronized` 同时给出 `phase` 与 `phase + 1` 的段长（未调整时两者相等）。「哪些字段变了」由消费方与前一快照逐字段比较得出，不靠字段缺席表达。
 - 涉及累计值时可以携带发射时点的累计值（总量、余额、累计激励等）；该值必须等于按日志顺序折叠出的结果，且不得替代增量字段。
 - 一个聚合量被多个事件改变时（例如 `Stake` 的治理权总量、加速份额总量），**每个改变点都应当携带后置总量**；只在一部分改变点携带属于族内漂移，消费方无法判断字段缺失是「没变」还是「没记」。只在单个事件上变化的聚合量（如 `Stake.totalBurnedToken`）同样在改变它的事件上携带总量，使该维度有可直接对账的锚点。
-- `PromisedWaitingPhasesIncreased` 沿用增量载荷。按日志顺序将 `govPowerAdded` 加到上一个社区总治理权即可对账。 [Stake 事件](specs/core/04-stake.md#事件)
+- `PromisedWaitingPhasesIncreased` 沿用增量载荷。按日志顺序将 `govPowerAdded` 加到上一个社区总治理权即可对账。 [Stake 事件](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md#事件)
 - **族内漂移按槽位语义判定**。同一族的事实若需要不同的角色或旧值，允许在族表给定的槽位序列内增减字段。`LiquidityStaked` 和 `BoostStaked` 支持代付，用 `caller` 与 `memberOwner` 记录发起者和仓位持有人，用 `prevPromisedWaitingPhases` 记录旧等待期。独立提高等待期的操作要求持有人发起，`PromisedWaitingPhasesIncreased` 用 `previous` 记录旧等待期。
 - 同一金额出现在两条事件中不构成重复表达，前提是两条事件描述的是不同事实、且各自需要该金额：`GovRewardMinted.burnReward` 与同笔 `RewardBurned(BoostOverflow).amount` 同值，前者给出成员归属（`RewardBurned` 不带 `memberId`），后者记全局销毁账本。此类跨事件冗余必须在模块规格中登记理由。
 - 父事件可以携带其子事实的**条数锚点**（`MessagePosted.mentionedSenderCount` = 紧随其后、同 `messageId` 的 `SenderMentioned` 条数）：消费者无须依赖「下一条同类父事件之前」的区间约定即可确定子事实清单长度。该值必须等于按日志顺序折叠出的条数，属有意冗余，须在模块规格与 §8.1 恒等对清单登记。
@@ -126,7 +126,7 @@
 - 声明在共享 interface；
 - 规范列出全部发射者。
 
-共享类不违反「一条事实一个发射者」：每个运行时事实仍只有一个发射者。当前共享类只有两个：`MemberRewardMinted`（GroupActionExecutor、GroupServiceExecutor、LpExecutor；`mintAmount` = 为该成员铸造的总额，service 实收拆分由 `ServiceRewardsDistributed`（owner / 验证者）与逐笔 `PartnerPaid` / `ProviderPaid` 承担）与 `TokenGroupActivated`（TokenMainManager、TokenGovManager）。`GroupActionChatActivated` 只由 GroupActionChatManager 发射，不是共享类。
+共享类不违反「一条事实一个发射者」：每个运行时事实仍只有一个发射者。当前共享事件类有三个：`MemberRewardMinted`（GroupActionExecutor、GroupServiceExecutor、LpExecutor；`mintAmount` = 为该成员铸造的总额，service 实收拆分由 `ServiceRewardsDistributed`（owner / 验证者）与逐笔 `PartnerPaid` / `ProviderPaid` 承担）、`TokenGroupActivated`（TokenMainManager、TokenGovManager）与 `GroupActionChatActivated`（GroupActionMainManager、GroupActionGovManager）。最后一类由两个行动 Manager 发射同一 schema；索引器须保留 emitter，以区分 `am` 行动主群和 `ag` 行动治理群。
 
 共享类使用**未限定**的 `tokenAddress` / `actionId`：它们指发射者所属域的对象——`GroupServiceExecutor` 发射时是 service 代币与 service 行动，其余发射者是行动代币与行动 id。消费方必须先按发射者确定域，不得跨域混用；这也是共享类不能按 §6.2 拆成 `serviceTokenAddress` 的原因（拆了就变成两个事件类）。
 
@@ -272,7 +272,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - core / action：根键为 `tokenAddress`（发射者自身即根对象时省略，见 §6.1）；父链按域携带 `round`、`memberId`、`proposalId`、`actionId`、`groupId`。
 - 跨 token 的服务事件使用限定角色名：`sourceTokenAddress` / `sourceActionId`、`serviceTokenAddress` / `serviceActionId`、`actionTokenAddress`；这些是根键的限定形式，不构成新的根键。
 - group-chat：根键为全局唯一、递增、不复用的 `groupId`。
-- token ↔ community group 的链路是 `TokenGroupActivated`；token + action ↔ action group 的链路是 `GroupActionChatActivated`；群名与所有者在 core `MemberMinted`。
+- token ↔ community group 的链路是 `TokenGroupActivated`；token + action ↔ action group 的链路是 `GroupActionChatActivated`。同一行动可分别由 `GroupActionMainManager` 和 `GroupActionGovManager` 激活，因此索引器须结合事件 emitter 区分行动主群和行动治理群；群名与所有者在 core `MemberMinted`。
 - 规范维护「对象 → 根键 → 链路事件」表；跨仓对象必须能用 `groupId` 无歧义关联。
 
 ### 6.3 indexed
@@ -455,7 +455,7 @@ v1 基线：
 
 ### 7.4 跨仓折叠
 
-- **群对象**：`MemberMinted`（`memberId` 即 `groupId`，携带名称/所有者）+ 对应的 `TokenGroupActivated` 或 `GroupActionChatActivated` 链路事件 + `GroupManager.GroupActivated`（GroupAction 激活状态与质押）+ `GroupActionExecutor.GroupActivated`（GroupAction 配置）+ `GroupChatActivated`（聊天配置）+ 后续 `*Changed`，折叠结果必须等于三仓 view 的并集。
+- **群对象**：`MemberMinted`（`memberId` 即 `groupId`，携带名称/所有者）+ 对应的 `TokenGroupActivated` 或 `GroupActionChatActivated` 链路事件 + `GroupManager.GroupActivated`（GroupAction 激活状态与质押）+ `GroupActionExecutor.GroupActivated`（GroupAction 配置）+ `GroupChatActivated`（聊天配置）+ 后续 `*Changed`，折叠结果必须等于三仓 view 的并集。GroupAction Chat 的链路事件由 `GroupActionMainManager`（`am`）或 `GroupActionGovManager`（`ag`）发射；索引器按 emitter 区分群类型，同一行动可以有两个 `groupId`。
 - **管理员有效性**：`AdminChanged`（快照旧/新 + membership）+ core ERC-721 `Transfer`（owner 变化）。
 - **质押的两层折叠**：`periphery.hub` 的质押事实（本次备齐量、退回量、`caller`）与同一 tx hash 的 core `LiquidityStaked` / `BoostStaked`（份额、治理权、等待期、各种 `total*`）叠加后才还原完整业务投影。任一层单独都不完整：Hub 不知道份额，core 不知道双边入参形态。判定标准是 §3.3 的折叠完整性，按「同一 `tokenAddress` + `memberId` 的 Hub 事实 + core 事实」联合折叠，不要求任一层自足。
 - **组 LP 无第二层**：`periphery.pair` 的组 LP 事实不写任何 core 账本，`prepared − remaining` 恒等于 Router 实际入池量（同 tx 内 Router / Pair 的 `Transfer` 与 `Mint` 日志可对账）。它因此是**单层完整**的：拿到这一条日志即可还原该次组 LP 的备齐量与退回量。

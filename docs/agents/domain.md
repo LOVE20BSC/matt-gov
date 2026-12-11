@@ -1,4 +1,4 @@
-# Domain docs
+# 领域文档指引
 
 正式领域术语写入 [LOVE20BSC 术语表](https://github.com/LOVE20BSC/docs/blob/main/GLOSSARY.md)（本地 `../docs/GLOSSARY.md`）。跨仓库关系查根目录 `CONTEXT.md`。需要解释难以逆转的架构取舍时，写入 `docs/adr/`。
 

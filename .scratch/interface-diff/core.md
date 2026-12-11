@@ -1,5 +1,7 @@
 # core 层接口对比
 
+> 本文保留迁移初期的 Core 接口对账。原声明与现行接口均可从接口索引进入。 [接口索引](../../interfaces/README.md)
+
 状态列取值：`保留`（签名完全一致）、`改名`（仅标识符变）、`改参`（参数或返回值变）、`改名+改参`、`新增`、`删除`。
 
 跨层共性变化（memberId 主体化、错误/事件子接口内联、不再继承 `IPhase`、部分配置 getter 按决议删除并改为 init 参数）见 [README](README.md#跨层结构变化)，本文不重复解释理由。Core 新接口统一使用 `Proposal`；`Action*` 仅出现在旧接口名称或 Action 层语境中。
@@ -32,7 +34,7 @@
 | `balanceOf`、`ownerOf`、`safeTransferFrom`×2、`transferFrom`、`approve`、`setApprovalForAll`、`getApproved`、`isApprovedForAll`、`totalSupply`、`tokenByIndex`、`tokenOfOwnerByIndex` | 旧接口未声明（实现继承 ERC721Enumerable） | 保留（通过 OZ 继承，Core 接口继承 `IERC721Enumerable`，准备接口不重复声明） |
 | `supportsInterface`、`name`、`symbol`、`tokenURI` | 旧实现继承 ERC165/ERC721 | 保留（通过 OZ 继承；`supportsInterface` 来自 `IERC165`，`name`/`symbol`/`tokenURI` 来自 `IERC721Metadata`，Core 接口继承 `IERC721Metadata`，准备接口不重复声明） |
 
-`holdersCount`/`holdersAtIndex` 合并为分页 `holders`：旧接口注释标为 Deprecated、non-authoritative（自转账后可能失准）；新版规格要求精确维护去重持有人集合，自转账不加入也不移除，并按页返回，`offset` 越界返回空数组与真实总数而不再回滚，因此 `HolderIndexOutOfBounds` 一并删除。分页语义与 `Phase.syncObservations` 一致。见 [`core/02-member-nft.md`](../../docs/specs/core/02-member-nft.md)。
+`holdersCount`/`holdersAtIndex` 合并为分页 `holders`：旧接口注释标为 Deprecated、non-authoritative（自转账后可能失准）；新版规格要求精确维护去重持有人集合，自转账不加入也不移除，并按页返回，`offset` 越界返回空数组与真实总数而不再回滚，因此 `HolderIndexOutOfBounds` 一并删除。分页语义与 `Phase.syncObservations` 一致。见 [`core/02-member-nft.md`](https://github.com/LOVE20BSC/matt-gov/blob/46c9538c142f5a85e0ed9d4e1b7ccda9aaaef39a/docs/specs/core/02-member-nft.md)。
 
 ### 事件
 
@@ -100,7 +102,7 @@ OZ 5 的标准回滚由固定依赖提供：`IERC721Errors`、`ERC721OutOfBounds
 
 字段对应：`slAmount` → `liquidityShares`、`stAmount` → `boostShares`、`requestedUnstakeRound` → `unlockRequestPhase`；`govVotes` 字段移除，改由 `validGovVotes()` 查询。
 
-两个结构体只声明内部存储布局，不作为查询返回格式：`stakeData`/`globalStakeData` 把需要的字段逐项展开为标量，并追加按当前 Pair 状态现算的 LP 对应代币数量。见 [`core/04-stake.md`](../../docs/specs/core/04-stake.md)。
+两个结构体只声明内部存储布局，不作为查询返回格式：`stakeData`/`globalStakeData` 把需要的字段逐项展开为标量，并追加按当前 Pair 状态现算的 LP 对应代币数量。见 [`core/04-stake.md`](https://github.com/LOVE20BSC/matt-gov/blob/749a484164c3b798b315ab351faa286090eb6c30/docs/specs/core/04-stake.md)。
 
 ### 函数
 
@@ -250,7 +252,7 @@ OZ 5 的标准回滚由固定依赖提供：`IERC721Errors`、`ERC721OutOfBounds
 
 旧 10 个错误 = 保留 4 + 改名 1 + 删除 5；新 12 个 = 保留 4 + 改名 1 + 新增 7。错误顺序：保留 4 项的旧相对顺序不变（`AlreadyInitialized` → `CannotSubmitAction` → `AlreadySubmitted` → `OnlyOneSubmitPerRound`），改名项与 7 个新增项插在其后。
 
-逐条件的错误映射与各入口的校验顺序见 [`core/05-submit.md`](../../docs/specs/core/05-submit.md)。
+逐条件的错误映射与各入口的校验顺序见 [`core/05-submit.md`](https://github.com/LOVE20BSC/matt-gov/blob/a8dfe57508e8f71ff8ba9ec8b31cc484087ac27a/docs/specs/core/05-submit.md)。
 
 ---
 
@@ -407,7 +409,7 @@ MemberNFT 的配置 getter 同样遵循大写命名；`MAX_NAME_LENGTH()` 仅去
 
 次数消耗不单独声明事件：`launchToken` 已发 `TokenLaunched`（含 `launcherMemberId`），每次发射恰消耗一次次数，消耗历史可由它重建，余量用 `launchCount` 查询。
 
-首币由 `init` 创建、没有发起成员，因此 `TokenLaunched` 的 `launcherMemberId` 取 `0`；三个事件的触发入口与字段取值见 [`core/08-launch.md`](../../docs/specs/core/08-launch.md)。
+首币由 `init` 创建、没有发起成员，因此 `TokenLaunched` 的 `launcherMemberId` 取 `0`；三个事件的触发入口与字段取值见 [`core/08-launch.md`](https://github.com/LOVE20BSC/matt-gov/blob/4d9be5e22c5d7f1985fad43b86243829f9a30425/docs/specs/core/08-launch.md)。
 
 ### 错误
 
@@ -419,7 +421,7 @@ MemberNFT 的配置 getter 同样遵循大写命名；`MAX_NAME_LENGTH()` 仅去
 
 错误顺序：保留 5 项的旧相对顺序不变（`AlreadyInitialized` → `InvalidTokenSymbol` → `TokenSymbolExists` → `InvalidTokenAddress` → `InvalidParentToken`），11 个新增项插在其后。
 
-逐条件的错误映射与初始化交易顺序见 [`core/08-launch.md`](../../docs/specs/core/08-launch.md)。
+逐条件的错误映射与初始化交易顺序见 [`core/08-launch.md`](https://github.com/LOVE20BSC/matt-gov/blob/36609686281935b5188d44e8bcd5e55852c4d7ec/docs/specs/core/08-launch.md)。
 
 ---
 

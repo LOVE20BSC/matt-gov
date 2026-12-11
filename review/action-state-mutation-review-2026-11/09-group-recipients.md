@@ -191,7 +191,7 @@ return mulDiv(ownerReward, groupReward, ownerWeight)
 
 | 编号 | 处置 | 落点 |
 | --- | --- | --- |
-| `M-GRC-01` | 规格补写 | [`06-service-executor.md`](../../docs/specs/action/06-service-executor.md) 的「状态口径」：`RecipientsChanged` 的 `prev*` 是有效值，不是旧 `recInfo` 的原始拷贝 |
+| `M-GRC-01` | 规格补写 | [`06-service-executor.md`](https://github.com/LOVE20BSC/matt-gov/blob/d6161db88d130f2f25e8870a492e0f0947ed975c/docs/specs/action/06-service-executor.md) 的「状态口径」：`RecipientsChanged` 的 `prev*` 是有效值，不是旧 `recInfo` 的原始拷贝 |
 | `M-GRC-02` | 规格补写 | 同上：配置懒继承，集合无法区分「本轮配过」与「沿用上一轮」 |
 | `M-GRC-03` | 设计保留 | `distribute` 无界循环，成本随接收人数线性增长且由份额承担；06 写明，不改源码 |
 | `M-GRC-04` | 规格补写 | 同上：`setRecipients` 不校验群激活状态，任意群主可在停用群上配比例 |

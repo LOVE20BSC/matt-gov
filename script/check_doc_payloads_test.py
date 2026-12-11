@@ -3,6 +3,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import check_doc_payloads
 
@@ -27,7 +28,7 @@ class DocPayloadsTest(unittest.TestCase):
         return path
 
     def check(self):
-        return check_doc_payloads.check(self.docs, [self.src])
+        return check_doc_payloads.check([self.docs], [self.src])
 
     def messages(self):
         _, violations, _, _ = self.check()
@@ -110,6 +111,20 @@ class DocPayloadsTest(unittest.TestCase):
         self.write_src("interface IErrors { error RealError(uint256 value); }")
         self.write_doc("`RealError(uint256 value)`\n")
         self.assertEqual(self.run_main(), 0)
+
+    def test_default_scan_checks_moved_contract_specs(self):
+        for directory in ("matt-gov/docs", "core/docs/specs", "action/docs/specs", "group-chat/docs/specs"):
+            (self.root / directory).mkdir(parents=True)
+        src = self.root / "action/src"
+        src.mkdir()
+        (src / "Errors.sol").write_text("interface IErrors { error RealError(uint256 value); }")
+        spec = self.root / "action/docs/specs/executor.md"
+        spec.write_text("`RealError(uint256 staleName)`\n")
+        script = self.root / "matt-gov/script/check_doc_payloads.py"
+        output = io.StringIO()
+        with patch.object(check_doc_payloads, "__file__", str(script)), contextlib.redirect_stdout(output):
+            self.assertEqual(check_doc_payloads.main([]), 1)
+        self.assertIn("executor.md:1: RealError(uint256 staleName) does not match", output.getvalue())
 
 
 if __name__ == "__main__":

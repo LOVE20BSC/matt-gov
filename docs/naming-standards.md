@@ -246,7 +246,7 @@
 
 `State` 与 `Record` 的分界是**写入后会不会变**：`RoundState` 的游标随每条消息推进，`AdminState` 的集合随增删变化，都叫 `State`；`MessageRecord` 的 content / round / blockNumber / timestamp 是发言时的快照，之后永不改写，叫 `Record`。把不可变记录叫 `State` 会让读者以为存在状态迁移。
 
-**规格冻结名优先**：被 `docs/specs/` 或 `dev-standards.md` 明文冻结的类型名不按本表改名——`ChatInfo` / `Message` / `RoundSpan`（`specs/group-chat/00-overview.md` 逐字段保留）、`MemberStake` / `TotalStake`（`dev-standards.md` §5.2 成对登记）。本表约束的是**新增**类型，以及未被冻结的存量。`group-chat` 已清完（`ChatConfig` 按本表登记为配置记录、`StoredMessage` → `MessageRecord`）。`core` / `action` 的 `ManagedAction`、`ProposalHead` / `ProposalBody`、`VerifierApplication`、`PartnerTable`、`VoteRecord`、`OriginSubmission`、`RoundActions` 判为可接受：它们是存储态但与该合约的 ABI 记录不同名、不存在歧义，加 `State` 只是噪音，属独立批次。
+**规格冻结名优先**：被 `docs/specs/` 或 `dev-standards.md` 明文冻结的类型名不按本表改名——`ChatInfo` / `Message` / `RoundSpan`（[Group Chat `00-overview`](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/00-overview.md) 逐字段保留）、`MemberStake` / `TotalStake`（`dev-standards.md` §5.2 成对登记）。本表约束的是**新增**类型，以及未被冻结的存量。`group-chat` 已清完（`ChatConfig` 按本表登记为配置记录、`StoredMessage` → `MessageRecord`）。`core` / `action` 的 `ManagedAction`、`ProposalHead` / `ProposalBody`、`VerifierApplication`、`PartnerTable`、`VoteRecord`、`OriginSubmission`、`RoundActions` 判为可接受：它们是存储态但与该合约的 ABI 记录不同名、不存在歧义，加 `State` 只是噪音，属独立批次。
 
 禁止 `Data`/`Args` 后缀：`stakeData` → `memberStake`，`totalStakeData` → `totalStake`，`PartnerPaidArgs` → `PartnerPaidParams`。
 

@@ -140,7 +140,7 @@ function _groupOwnerOrRevert(uint256 groupId) internal view returns (address own
 - 证据：`canPost` → `_canPost`（`L354-360`、`L775-808`）只检查群存在、已激活、允许发言、sender 存在、scope/ban；`post` 在 `L238` 调用 `currentRound()`，Phase 返回 0 时回 `RoundNotStarted(1,0)`（`L362-368`）。
 - 后果：Phase 尚未启动时，`canPost` 可以返回 `(true, None)`，而同一 `(groupId, senderId)` 的 `post` 回滚 `RoundNotStarted`。`canPost` 的枚举没有对应原因，链下若把它当前置判据会误判。
 - 为什么不是鉴权问题：`canPost` 是只读预检查，规格 `03-posting.md` 明确它不验证正文、提及、引用和 before 插件；Phase 未启动属于同类时间条件。本报告只登记口径差异，不建议为此扩展 `PostRejectionReason`（会改 ABI）。
-- 建议：在 `03-posting.md` 的「预检查」段补一句「Phase 未启动时 `canPost` 不返回拒绝原因，`post` 仍会回 `RoundNotStarted`」；或链下把 `currentRound()` 的 `RoundNotStarted` 作为独立前置条件。处置：A（文档已落地），已在 [`03-posting.md`](../../docs/specs/group-chat/03-posting.md) 的「校验顺序」第 8 步与「预检查」段补登；不改 `PostRejectionReason` 枚举、不改 `_canPost`。
+- 建议：在 `03-posting.md` 的「预检查」段补一句「Phase 未启动时 `canPost` 不返回拒绝原因，`post` 仍会回 `RoundNotStarted`」；或链下把 `currentRound()` 的 `RoundNotStarted` 作为独立前置条件。处置：A（文档已落地），已在 [`03-posting.md`](https://github.com/LOVE20BSC/matt-gov/blob/962104d6169b7d4ce222e7348943d316c614290c/docs/specs/group-chat/03-posting.md) 的「校验顺序」第 8 步与「预检查」段补登；不改 `PostRejectionReason` 枚举、不改 `_canPost`。
 
 ### GC-02（Info）`activateChat` / setter 对 source/plugin 只验代码，不验接口
 
@@ -149,7 +149,7 @@ function _groupOwnerOrRevert(uint256 groupId) internal view returns (address own
   1. 群 owner 可以把 `beforePostPlugin` 配成不实现 `beforePost` 的合约，之后所有非群身份发言都回滚；owner 可以再改回来，属于自伤。
   2. 托管群的配置由 Manager 构造参数固定，owner 是 Manager，**没有任何人能改**；一个不兼容的 before 插件会让所有托管群永久无法发言。error 卷无条目承载本问题，由本卷独家登记。
   3. `scopeSource` / `banSource` 接口不匹配时，`post` 会把失败转成 `ScopeSourceFailed` / `BanSourceFailed` 并回滚；`afterPostPlugin` 不匹配则只发 `AfterPostPluginFailed`，消息仍落盘。
-- 建议：A（文档 + 部署清单）：在 [`01-lifecycle.md`](../../docs/specs/group-chat/01-lifecycle.md) 激活段与 [`06-manager.md`](../../docs/specs/group-chat/06-manager.md) 部署段写明托管群的 `banSource` / `beforePostPlugin` / `afterPostPlugin` 必须在广播前人工核对接口；`21_check.sh` 维持代码存在性检查，合约层不做接口探针。owner 自管群保持现状。处置：A（文档已落地）。
+- 建议：A（文档 + 部署清单）：在 [`01-lifecycle.md`](https://github.com/LOVE20BSC/matt-gov/blob/962104d6169b7d4ce222e7348943d316c614290c/docs/specs/group-chat/01-lifecycle.md) 激活段与 [`06-manager.md`](https://github.com/LOVE20BSC/matt-gov/blob/962104d6169b7d4ce222e7348943d316c614290c/docs/specs/group-chat/06-manager.md) 部署段写明托管群的 `banSource` / `beforePostPlugin` / `afterPostPlugin` 必须在广播前人工核对接口；`21_check.sh` 维持代码存在性检查，合约层不做接口探针。owner 自管群保持现状。处置：A（文档已落地）。
 
 ### GC-03（Info）两个 owner modifier 重复同一判定
 
