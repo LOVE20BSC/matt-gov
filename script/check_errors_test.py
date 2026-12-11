@@ -96,7 +96,7 @@ class ErrorCatalogTest(unittest.TestCase):
         ]
         rendered = check_errors.render_sites(declarations)
 
-        self.assertIn("| repo | signature | revert sites |", rendered)
+        self.assertIn("| 仓库 | 签名 | 回滚位置 |", rendered)
         self.assertIn("`core/src/Phase.sol:20`, `core/src/Phase.sol:35`", rendered)
         self.assertLess(rendered.index("action"), rendered.index("core"))
 
