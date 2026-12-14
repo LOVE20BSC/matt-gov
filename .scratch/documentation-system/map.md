@@ -103,7 +103,7 @@
 
 ## 跨会话恢复摘要
 
-**最新状态** Core 规格已确认并提交。Action 四篇行为稿和后续资助资格已确认，核对基线为 Action `917c4e364e190188bca67786ec4799a29b393f41`，见[重点差异对照](action-specification-diff-review.md)。设计者已确认 `docs` 仓本轮全部 14 个文件的变更。正式文档尚未提交。下一步从 `action/docs/specs/README.md` 审阅 Action 开发规格与指南，另核对 `group-chat` 和 `matt-gov` 的配套变更。
+**最新状态** Core 规格已确认并提交。Action 四篇行为稿和后续资助资格已确认，核对基线为 Action `917c4e364e190188bca67786ec4799a29b393f41`，见[重点差异对照](action-specification-diff-review.md)。设计者已确认 `docs` 仓本轮全部 14 个文件的变更。正式文档尚未提交。2026-12-15 新增 [Action 文档结构提案](action-document-architecture.md)，待讨论。Action 仓现有工作区文档是前一版草稿。下一步按照结构讨论结果组织规格与指南，再核对跨仓引用。
 
 早期讨论阶段已结束：整体架构和关键原则已经逐项确认，详见本地图与 `open-questions.md`，不再等待此前 A-D 问题集。
 
