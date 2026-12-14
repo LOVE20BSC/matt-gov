@@ -103,11 +103,13 @@
 
 ## 跨会话恢复摘要
 
-**最新状态** Core 规格已确认并提交。Action 四篇行为稿和后续资助资格已确认，核对基线为 Action `917c4e364e190188bca67786ec4799a29b393f41`，见[重点差异对照](action-specification-diff-review.md)。设计者已确认 `docs` 仓本轮全部 14 个文件的变更。正式文档尚未提交。2026-12-15 新增 [Action 文档结构提案](action-document-architecture.md)，待讨论。Action 仓现有工作区文档是前一版草稿。下一步按照结构讨论结果组织规格与指南，再核对跨仓引用。
+**最新状态** Core 规格已确认并提交。Action 四篇行为稿和后续资助资格已确认，核对基线为 Action `917c4e364e190188bca67786ec4799a29b393f41`，见[重点差异对照](action-specification-diff-review.md)。设计者认可帮助其他社群独立开发行动的方向。已按[结构提案](action-document-architecture.md)形成新一版审阅稿。先读 `action/README.md`、`action/docs/developing-an-action.md` 与 `action/docs/integration.md`，再从 `action/docs/specs/README.md` 进入七篇规格。正式文档未提交。`docs` 此前审阅后仅再调整 `index.md` 和 `llms.txt` 的开发入口。提交前还需核对 `core`、`interface-dev`、`matt-gov` 的配套引用及此前 `group-chat` 术语调整。
 
 早期讨论阶段已结束：整体架构和关键原则已经逐项确认，详见本地图与 `open-questions.md`，不再等待此前 A-D 问题集。
 
 ## 决策日志
+
+- 2026-12-15：Action 参与者说明统一指向 `docs`，移除仓内五篇重复说明。新增两篇指南及两份链群共享合约规格，已核对的公式与算例归入对应执行器。指南中的按项分配仅为假设。`forge test --offline` 53 个套件共 589 项通过。Jekyll 本地构建通过，检查 14 页 195 条站内链接及 178 个 Markdown 引用目标，均可在本地解析。尚未发布或验证远端链接。
 
 - 设计者确认 `docs` 仓本轮全部变更。社区正文使用“代币提供者”，术语表保留英文对照。链群行动按截至该轮加入阶段结束时的参与余额计算加权得分，包含此前轮次延续的参与量。三篇行动细则直接链接到总览开头的时间表。
 
