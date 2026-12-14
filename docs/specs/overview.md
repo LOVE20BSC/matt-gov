@@ -22,7 +22,7 @@ LOVE20 是基于可验证共识行动的社群铸币协议。它通过 MemberNFT
 
 ## 最小流程
 
-1. `Launch` 构造函数创建首币，将首批代币交给部署时指定的分发方。标准部署使用 Core 的 `AirdropDistributor`。[空投分发规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/10-airdrop-distributor.md) · [公平发射历史](https://github.com/LOVE20BSC/docs/blob/main/core/fair-launch.md)
+1. `Launch` 构造函数创建首币，将首批代币交给部署时指定的分发方。标准部署使用 Core 的 `AirdropDistributor`。[空投分发规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/09-airdrop-distributor.md) · [公平发射历史](https://github.com/LOVE20BSC/docs/blob/main/core/fair-launch.md)
 2. 用户空投铸造或取得首币后铸造 MemberNFT。
 3. MemberNFT 持有人质押、创建/推举 Proposal 并投票。
 4. 每轮首笔正数投票时，Vote 同笔触发 Mint 预留并冻结两池。Round 结束后，成员或 Proposal Executor 按冻结结果结算激励。
