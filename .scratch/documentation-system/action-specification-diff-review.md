@@ -2,9 +2,9 @@
 
 2026-12-14 核对了 `action` 的 `917c4e364e190188bca67786ec4799a29b393f41`，其中 `lib/core` 固定在 `b544b11`。原规格入口引用 `56a8e09`，两个提交之间的 `src/` 和 `test/` 没有变化。本记录区分设计问题、文稿更正和正式规格的组织建议。
 
-## 待确认的设计问题 · 后续资助资格
+## 已确认的设计决定 · 后续资助资格
 
-现行[术语表](https://github.com/LOVE20BSC/docs/blob/main/GLOSSARY.md#provider)和[行动说明](https://github.com/LOVE20BSC/docs/blob/main/extensions/action/index.md)要求资助者是群主或在本群已有首次归属的身份。合约和旧规格 `03-participation.md` 只在受资助者尚无本群归属时要求这一资格。
+修订前的[术语表](https://github.com/LOVE20BSC/docs/blob/main/GLOSSARY.md#provider)和[行动说明](https://github.com/LOVE20BSC/docs/blob/main/extensions/action/index.md)要求资助者是群主或在本群已有首次归属的身份。合约和旧规格 `03-participation.md` 只在受资助者尚无本群归属时要求这一资格。
 
 | 受资助成员在本群的状态 | 谁可以提供额度 | 使用额度对首次归属的影响 |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 
 两种情形都要求链群已在该行动激活。不得给自己或群主授额。授额和实际使用额度是两个操作。
 
-**建议保留当前实现。** 首次归属决定后续贡献沿哪条关系计算。关系确定后，其他成员可帮助行动者继续参与，同时原有关系保持稳定。若设计者确认，同步修订公开说明和术语表。若需要限制所有资助者的身份，则须调整合约和对应测试。
+**设计者确认保留当前实现。** 首次归属决定后续贡献沿哪条关系计算。关系确定后，其他成员可帮助行动者继续参与，同时原有关系保持稳定。已同步修订公开说明、术语表和行动指南。重新运行 `GroupActionProviderQuotaGate.t.sol`，18 项测试通过。
 
 依据为 `GroupActionJoin._addProviderQuota`、`_join`、`GroupMemberRelation.hasRelation` 和 `GroupActionProviderQuotaGate.t.sol` 中的 `testFirstAttributionNeedsAProviderThatHasJoinedTheGroup`、`testExistingRecipientAttributionLetsNewFunderTopUpQuotaWithoutJoining`。
 

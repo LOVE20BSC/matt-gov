@@ -36,8 +36,8 @@
 | 1 | 全仓文档清单与问题初筛 | 进行中 | 文档清册初盘、类型/来源/状态字段、疑点清单 |
 | 2 | 确认信息架构、仓库职责与权威来源 | 进行中 | Core 规格结构已获用户确认，Action 逐仓复核继续 |
 | 3 | 从现有代码/测试提炼当前行为规格 | 进行中 | Core 规格已提交，Action 已完成四篇行为稿及重点对照 |
-| 4 | 由设计者确认差异与目标行为 | 进行中 | Action 四篇原稿已确认，新增后续资助资格问题待确认 |
-| 5 | 按确认结果修改实现/测试/规格及其余文档 | 进行中 | Core 已提交，Action 待重写正式规格 |
+| 4 | 由设计者确认差异与目标行为 | 进行中 | Action 四篇原稿及后续资助资格已确认 |
+| 5 | 按确认结果修改实现/测试/规格及其余文档 | 进行中 | Core 已提交，Action 已重写正式规格，待审阅 |
 | 6 | 维护机制与验收 | 待开始 | 精简维护约定、链接/构建/可追溯检查 |
 
 ## 当前进度
@@ -69,7 +69,7 @@
 - 已完成：LP Executor 行为稿已获设计者确认，治理权门槛、时间扣减、按当前权力封顶及销毁边界均按用户确认归档。
 - 已完成：GroupAction Executor 行为稿已获设计者确认。总参与上限公式和归零条件已逐项对照 `_maxJoinAmount`；成员加入配置、轮次表述、验证职责、得分与 Provider 贡献边界已确认。
 - 已完成：GroupService Executor 行为稿已获设计者确认。四类角色激励已按公共验证者、Provider、Partner 与 Group owner 四条计算路径说明，并确认 owner 贡献进入 Partner 分账基数的实现关系。
-- 已完成 Action 重点对照。链群贡献按群总分折算，不能直接相加成员激励。动态参与上限作用于单人。服务来源限本社区或直接子币。已核验四类角色取整、当前 NFT 持有人、Partner 配置历史。公开文档与合约对已有归属成员的资助资格表述不同，待设计者确认。
+- 已完成 Action 重点对照。链群贡献按群总分折算，不能直接相加成员激励。动态参与上限作用于单人。服务来源限本社区或直接子币。已核验四类角色取整、当前 NFT 持有人、Partner 配置历史。设计者确认后续资助资格，公开文档已按合约修订。
 - 暂缓：Thinkium 历史稿的数字/因果链上复核；部署版本清单和正式发布流程。
 
 ## 清册与决策索引
@@ -82,7 +82,7 @@
 - [LP Executor 当前实现行为草稿](action-lp-behavior.md)（已确认）
 - [GroupAction Executor 当前实现行为草稿](action-group-action-behavior.md)（已确认）
 - [GroupService Executor 当前实现行为草稿](action-group-service-behavior.md)（已确认）
-- [Action 旧规格与确认行为对照](action-specification-diff-review.md)（已核验，后续资助资格待确认）
+- [Action 旧规格与确认行为对照](action-specification-diff-review.md)（已核验，后续资助资格已确认）
 - [阶段、治理轮与治理权](core-phase-stake-behavior.md)（待审阅）
 - [流动性份额、费用与加速质押](core-liquidity-fees-boost-behavior.md)（待审阅）
 - [提案推举与投票](core-submit-vote-behavior.md)（待审阅）
@@ -102,13 +102,15 @@
 
 ## 跨会话恢复摘要
 
-**最新状态（2026-12-14）** Core 规格重写已获用户确认并提交。Action 总览、LP、GroupAction、GroupService 行为稿均已获用户确认，锚定 Action `917c4e364e190188bca67786ec4799a29b393f41`。已完成[重点差异对照](action-specification-diff-review.md)，GroupAction 和 GroupService 共 371 项测试通过。下一步确认已有归属成员的后续资助资格，据此同步公开文档并重写 Action 正式规格。工作台按阶段本地提交，排除 `.DS_Store`。
+**最新状态（2026-12-14）** Core 规格重写已获用户确认并提交。Action 总览、LP、GroupAction、GroupService 行为稿均已获用户确认，锚定 Action `917c4e364e190188bca67786ec4799a29b393f41`。已完成[重点差异对照](action-specification-diff-review.md)，GroupAction 和 GroupService 共 371 项测试通过。后续资助资格已确认。Action 规格 00 至 07、社区规则和跨仓链接已整理，待统一审阅后提交正式文档。工作台按阶段本地提交，排除 `.DS_Store`。
 
 早期讨论阶段已结束：整体架构和关键原则已经逐项确认，详见本地图与 `open-questions.md`，不再等待此前 A-D 问题集。
 
 ## 决策日志
 
-- 2026-12-14：设计者确认 GroupService 四类角色激励计算。后续资助资格是对照公开说明时新增的独立问题。
+- 2026-12-14：Action 开发规格已按流程与合约双入口重写，`01-executor-interface.md` 替代重复的 00 编号，移除独立 `08-testing.md`，跨仓引用同步调整。`forge test --offline` 全量 53 个套件、589 项通过。公开文档本地 Jekyll 构建通过。正式文档保留在工作区等待审阅。
+
+- 2026-12-14：设计者确认 GroupService 四类角色激励计算。设计者另行确认受资助者已有归属后允许未入群身份提供额度，首次归属保持不变。
 
 - 2026-12-13：用户确认本次为全新统筹整理；所有代码库文档与结构均可重思、重构、增删改。
 - 2026-12-13：用户确认从代码/测试反向生成当前实现行为规格，供设计者发现实现差异；部署同步议题待进入部署阶段再议。
