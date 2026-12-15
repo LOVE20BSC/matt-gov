@@ -314,12 +314,12 @@
 - Phase 历史不可回写
 
 ### 行动轮次统一性
-**覆盖要求**：覆盖 `Phase 1..3` 对 LP 行动和 `Phase 1..4` 对 GroupAction、GroupService 的冷启动期，各 Executor 的 `currentVoteRound()`、`currentJoinRound()`、`currentMintRound()` 与适用的 `currentVerifyRound()` 在尚未开始阶段时回滚 `RoundNotStarted` 且不返回 `0`。覆盖 LP 使用 3 阶段模型（投票-加入-铸币），GroupAction 使用 4 阶段模型（投票-加入-验证-铸币）。GroupService 提供基座 Round 查询及 `IActionParticipationView` 的三项来源参与只读查询。服务参与余额为共享 GroupManager 在来源社区锁定的激活质押，加上绑定 GroupAction Executor 的验证候选人质押，角色结果复用来源 GroupAction 同轮验证。全局 Phase 为 p 时，投票 Round 为 p，LP/GroupAction 加入 Round 为 p-1，LP 铸币 Round 为 p-2，GroupAction/GroupService 验证 Round 为 p-2、铸币 Round 为 p-3。GroupService 的 `currentJoinRound()` 不创建服务成员，也不改变来源 GroupAction 的参与资产。
+**覆盖要求**：覆盖 `Phase 1..3` 对 LP 行动和 `Phase 1..4` 对 GroupAction、GroupService 的冷启动期，各 Executor 的 `currentVoteRound()`、`currentJoinRound()`、`currentMintRound()` 与适用的 `currentVerifyRound()` 在尚未开始阶段时回滚 `RoundNotStarted` 且不返回 `0`。覆盖 LP 使用 3 阶段模型（投票-加入-铸币），GroupAction 使用 4 阶段模型（投票-加入-验证-铸币）。GroupService 提供基座 Round 查询，但不提供参与量查询，也不登记成员或持有参与资产。角色结果复用来源 GroupAction 同轮验证。全局 Phase 为 p 时，投票 Round 为 p，LP/GroupAction 加入 Round 为 p-1，LP 铸币 Round 为 p-2，GroupAction/GroupService 验证 Round 为 p-2、铸币 Round 为 p-3。GroupService 的 `currentJoinRound()` 不创建服务成员，也不改变来源 GroupAction 的参与资产。
 
 **测试方式**：
 - 单元测试：`action/test/LpExecutor.t.sol`、`action/test/GroupActionExecutor.t.sol`、`action/test/GroupServiceConstructor.t.sol::testRoundGetters` 和 `action/test/GroupServiceEdgeCases.t.sol` 的 Phase 1-3/4 查询场景
 - 集成测试：LP/GroupAction 在同一 Phase 的投票和加入 Round 一致性，以及服务行动读取被服务 GroupAction 同轮验证结果的结算场景
-- `action/test/GroupServiceParticipation.t.sol` 覆盖通过真实 GroupAction 与 GroupService 入口读取社区总额和成员额，包括 Phase 1 的历史键 `0`、当轮余额更新与早期快照、未撤回押金全额、成功撤回含销毁部分的整笔扣除，以及失败回滚。
+- `action/test/GroupActionVerifierStakeHistory.t.sol` 覆盖来源 GroupAction 的质押快照，包括 Phase 1 的历史键 `0`、当轮余额更新与早期快照、未撤回押金全额、成功撤回含销毁部分的整笔扣除，以及退款转账失败回滚。
 - 验收证据：Round 计算日志
 
 **判定标准**：
@@ -344,7 +344,7 @@
 - 失败场景正确回滚
 
 ### GroupService 结算
-**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、来源 GroupAction 按 `verifierId` 记录的候选人质押和当轮验证结果、零票候选人的质押、Owner 取消激活后领取已参与轮次的服务激励。`GroupService.joinTokenAddress` 等于服务绑定的 `actionTokenAddress`，即来源社区代币本身。来源 GroupAction 若使用其他参与资产（例如 LP Pair），用来源社区 `tokenAddress + sourceActionId` 调用其 `joinTokenAddress` 查询。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。
+**覆盖要求**。验证完成的交易写入来源社区轮次总额和当选验证者权重。覆盖同币与父子币、来源 GroupAction 按 `verifierId` 记录的候选人质押和当轮验证结果、零票候选人的质押、Owner 取消激活后领取已参与轮次的服务激励。来源 GroupAction 若使用其他参与资产（例如 LP Pair），用来源社区 `tokenAddress + sourceActionId` 调用其 `joinTokenAddress` 查询。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。
 
 Provider 激励覆盖 0 至 `MAX_PROVIDER_LAYERS` 层追溯和比例配置。检查各层预算和逐来源份额分别向下取整，合计比例允许达到 100%。缺层份额回到该来源行动的 owner 分账基数，同一来源的多层份额合并领取并发出一条 `ProviderPaid`。验证实际铸造后按有预算的层分账、重复领取的 `ProviderRewardAlreadyMinted`、零额的 `ZeroProviderReward`、合伙人二次分配及其 100% 边界、服务合约中的取整尾差，以及转账和销毁事件对账。
 
@@ -354,7 +354,7 @@ Provider 与合伙人的候选来源分页须覆盖先按链群、再按来源�
 
 **测试方式**：
 - 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、32 项批量、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（来源分页）和 `action/test/GroupServicePartners.t.sol`（二次分配）的服务结算场景
-- 无加入面：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface`；来源错误：`action/test/GroupServicePartners.t.sol::testSetPartnersRejectsUnknownSourceAction`
+- 无加入面：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface`；无参与量查询：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoParticipationQuery`；来源错误：`action/test/GroupServicePartners.t.sol::testSetPartnersRejectsUnknownSourceAction`
 - 边界用例：`publicVerifierRatio == 0` 与 `== 1e18` 都在创建回调回滚 `InvalidRatioForPublicVerifier(value)`，保留两条回滚断言日志
 - 验收证据：结算金额分配日志、精度验证日志
 

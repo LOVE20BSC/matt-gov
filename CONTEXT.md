@@ -33,7 +33,7 @@
 - **行动 Executor**：Action 应用自己部署和维护的提案执行地址，负责该应用的参与、验证、资产、退出和行动激励分配。每个 Executor 可以有不同的生命周期和接口，不能假定它们共享统一成员表、统一 `join` 或统一退出。
 - **链群激活与首次上游关系**。共享 `GroupManager` 托管激活质押并记录激活状态。共享 `GroupMemberRelation` 按 `groupId + memberId` 记录永久的首次上游关系。使用同一关系合约的行动可沿用该关系。[Action 组件](https://github.com/LOVE20BSC/action/blob/main/docs/specs/00-components.md)
 - **GroupAction 当前参与**。GroupAction Executor 维护自己服务的各社区、行动与成员之间的有效参与关系。仅用 Provider 额度加入的成员也计入。群聊可通过对应 Executor 的 `isGroupMember(groupId, memberId)` 检查当前关系。当前参与与永久首次归属是两份独立的记录。[GroupAction 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md)
-- **链群服务角色**。链群 owner、验证者、Provider 和合伙人的奖励资格与权重来自绑定的 GroupAction Executor 的参与、验证结果和分账配置。服务参与金额视图汇总共享 `GroupManager` 在来源社区的激活质押与绑定 Executor 的验证候选人质押。[GroupService 规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/06-service-executor.md)
+- **链群服务角色**。链群行动执行器记录贡献。链群服务执行器读取贡献，结合服务提案配置和链群主设置的合伙分账比例，计算公共验证者、链群主、代币提供者和合伙人的激励。链群服务没有独立加入或参与量。[链群服务规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/06-group-service-executor.md)
 - **proposalId 与 actionId**：`proposalId` 是所有 Proposal 的统一 ID；只有部分行动类 Proposal 使用 `actionId` 作为业务别名，二者数值完全相同，`actionId` 是 `proposalId` 的子集，不创建第二个 ID。
 - **回调数据** 由 Callback Executor 定义业务格式。创建、推举和投票分别传入自己的数据，首次推举也使用本次推举提供的数据。[Core 回调约定](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md#回调接口) · [Action Executor 接口](https://github.com/LOVE20BSC/action/blob/main/docs/specs/00-executor-interface.md)
 

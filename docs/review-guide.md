@@ -203,7 +203,7 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] 验证者每轮唯一当选（平票保留领先者）、批次游标和不可接管规则可执行
 - [ ] 验证不完整时行动激励为零，底层 Proposal 激励仍可独立处理
 - [ ] Service 只复用已完成验证的 Group Action，聚合范围和代币关系明确；GroupService 没有独立加入、退出或成员登记
-- [ ] `GroupService.joinTokenAddress == actionTokenAddress`，返回来源社区代币；来源 GroupAction 的非同代币参与资产必须从来源 `GroupActionExecutor.joinTokenAddress` 查询
+- [ ] GroupService 不提供参与量或 `joinTokenAddress` 查询；来源社区代币由 `GroupServiceExecutor.actionTokenAddress` 返回，来源 GroupAction 的非同代币参与资产从来源 `GroupActionExecutor.joinTokenAddress` 查询
 - [ ] Owner 结算读取链群的当轮参与快照，取消激活后仍可领取历史激励
 - [ ] 成员批量结算使用等长 `rounds[]`/`actionIds[]`，鉴权先于形状、形状先于数量，最多 4 项且整批原子
 - [ ] Provider/Partner 服务批量使用等长 `sourceActionIds[]`/`groupIds[]`，最多 32 项且整批原子
