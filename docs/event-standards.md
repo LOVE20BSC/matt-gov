@@ -340,9 +340,8 @@ v1 基线：
 | `ProposalCreated.creationData` | ≤16 KiB |
 | `GroupConfigChanged.description` | 现有 1024 字节 |
 | `GroupActivated.description` | 现有 1024 字节 |
-| `PartnersChanged.remarks` | 每条 ≤256 字节，条数 ≤`MAX_PARTNERS_PER_ACTION` |
 | `PartnersChanged.partnerIds` / `ratios` | ≤`MAX_PARTNERS_PER_ACTION`（8 项） |
-| `PartnersChanged.prevPartnerIds` / `prevRatios` / `prevRemarks` | 与当次 `partnerIds` 同界，≤`MAX_PARTNERS_PER_ACTION` |
+| `PartnersChanged.prevPartnerIds` / `prevRatios` | 与当次 `partnerIds` 同界，≤`MAX_PARTNERS_PER_ACTION` |
 | `GroupActionCreated.verificationKeys` / `verificationDescriptions` | ≤16 项，每项 ≤1024 字节 |
 | `ServiceActionCreated.providerIncentiveRatios` | ≤`MAX_PROVIDER_LAYERS` 项 |
 | `GroupActionJoined.verificationValues` | ≤16 项，每项 ≤1024 字节 |
@@ -494,7 +493,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
    - E2：mock 返回值与预计算不同，事件报告实际返回值；
    - E3：接收方在 `onERC721Received` 中重入 `mint`，外层 `MemberMinted` 仍正确；
    - E4：LP 为 `LpWithdrawn` → `LpExited`。GroupAction 覆盖仅自有和混合来源的自有退款回调视图，Provider-only 不触发退款回调。每个 Provider 来源只更新自身余额并发 `ProviderQuotaRestored`，全部恢复后再统一更新当前行动索引项与关系计数，最后发 `GroupActionExited`。普通自有 `withdraw` 每笔发一条金额事件，归零时再发退出事件。`removeProviderQuota` 覆盖逐成员额度事件、一次汇总退款、退款后的真实归零退出事件及失败整笔回滚。部分撤回不产生 `*Exited`，测试断言事件 emitter 为对应 Executor。
-10. 边界成功值必须有测试（恰好等于上限时成功，上限 +1 时失败）：16 个 verification key/value、1024 字节 title/details/description、16 KiB 创建数据、8 个 partner、256 字节 remark、96/32 字节 name/symbol。
+10. 边界成功值必须有测试（恰好等于上限时成功，上限 +1 时失败）：16 个 verification key/value、1024 字节 title/details/description、16 KiB 创建数据、8 个 partner、96/32 字节 name/symbol。
 11. §6.11 的声明侧「一参数一行」与发射侧 kv 形式、「一 KV 一行」由各仓 `script/events/check-events.py` 扫描 `src/`、`test/`、`script/` 守护（`log_*` 豁免、零字段事件 `event E();` / `emit E()`）；键名与顺序由同一脚本对照 `out/` 的 ABI 校验（同名事件按声明集合匹配，允许一个名字对应多份声明）。
 
 ---
