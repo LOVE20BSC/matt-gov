@@ -103,7 +103,7 @@
 
 ## 跨会话恢复摘要
 
-**最新状态** Core 规格已确认并提交。Action 四篇行为稿和后续资助资格已确认，核对基线为 Action `917c4e364e190188bca67786ec4799a29b393f41`，见[重点差异对照](action-specification-diff-review.md)。设计者认可帮助其他社群独立开发行动的方向。已按[结构提案](action-document-architecture.md)形成新一版审阅稿。先读 `action/README.md`、`action/docs/developing-an-action.md` 与 `action/docs/integration.md`，再从 `action/docs/specs/README.md` 进入七篇规格。正式文档未提交。`docs` 此前审阅后仅再调整 `index.md` 和 `llms.txt` 的开发入口。提交前还需核对 `core`、`interface-dev`、`matt-gov` 的配套引用及此前 `group-chat` 术语调整。
+**最新状态** Core 规格已确认并提交。Action 四篇行为稿和后续资助资格已确认，核对基线为 Action `917c4e364e190188bca67786ec4799a29b393f41`，见[重点差异对照](action-specification-diff-review.md)。设计者认可帮助其他社群独立开发行动的方向。已按[结构提案](action-document-architecture.md)形成新一版审阅稿。先读 `action/README.md`、`action/docs/developing-an-action.md`，再从 `action/docs/specs/README.md` 进入七篇规格。正式文档未提交。`docs` 此前审阅后仅再调整 `index.md` 和 `llms.txt` 的开发入口。提交前还需核对 `core`、`interface-dev`、`matt-gov` 的配套引用及此前 `group-chat` 术语调整。
 
 早期讨论阶段已结束：整体架构和关键原则已经逐项确认，详见本地图与 `open-questions.md`，不再等待此前 A-D 问题集。
 
