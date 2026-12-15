@@ -145,7 +145,7 @@
 - `parentToken` 对首币返回 `ROOT_PARENT_TOKEN_ADDRESS`、对子币返回其父币、对未登记地址返回零地址；`isLOVE20Token` 与它一致
 
 ### 首币空投分发
-**覆盖要求**：覆盖 `AirdropDistributor` 的构造配置（`TOTAL_SHARE = 1e18`、`MAX_CLAIM_DELAY_ROUNDS = 1000`、`MAX_SNAPSHOT_URI_BYTES = 256`、首币在构造期完成配置并写入非空 `genesisSnapshotUri`）、回调数据恰为 64 字节、回调鉴权、配置拒绝（零根、延迟超上限、同一 token 二次配置）、轮次夹取（`currentPhase() == 0` 时 `baseRound = 1`）、`claimDelayRounds` 为 `0` 当轮可空投铸造与为 `1` 下一轮可空投铸造、`claim` 的六层失败契约与优先级、零份额的链上链下双层拒绝、按剩余份额的比例分配与最后一人清空余额、`claimableAmount` 预检与 `claim` 返回一致、`AirdropConfigured` / `AirdropClaimed` 的字段与 indexed 布局，以及 `airdropInfos` 的分页语义与「不设独立计数入口」。URI 能力另覆盖：`updateSnapshotUri` 的校验顺序与错误集合（存在性 → 鉴权 → 参数）、创世币 `launcherMemberId = 0` 永久不可更新、发射者更新成功与非发射者拒绝、NFT 转手后权限随 `ownerOf` 实时跟随、长度 256/257 边界与空 URI、`AirdropSnapshotUriUpdated` 三字段（含旧值），以及 URI 设置前后 `claim` 的金额与状态完全一致；并核对 `snapshotUri` 作为 `AirdropInfo` 第 8 字段、`airdropInfo` 单点 getter 与其余字段不另设单点 getter。
+**覆盖要求**：覆盖 `AirdropDistributor` 的构造配置（`TOTAL_SHARE = 1e18`、`MAX_SNAPSHOT_URI_BYTES = 256`、首币在构造期完成配置并写入非空 `genesisSnapshotUri`）、回调数据恰为 64 字节、回调鉴权、配置拒绝（零根、起始轮早于当前轮、同一 token 二次配置）、`currentPhase() == 0` 时起始轮至少为 1、配置当前轮当轮可领取与未来起始轮按时开放、`claim` 的六层失败契约与优先级、零份额的链上链下双层拒绝、按剩余份额的比例分配与最后一人清空余额、`claimableAmount` 预检与 `claim` 返回一致、`AirdropConfigured` / `AirdropClaimed` 的字段与 indexed 布局，以及 `airdropInfos` 的分页语义与「不设独立计数入口」。URI 能力另覆盖：`updateSnapshotUri` 的校验顺序与错误集合（存在性 → 鉴权 → 参数）、创世币 `launcherMemberId = 0` 永久不可更新、发射者更新成功与非发射者拒绝、NFT 转手后权限随 `ownerOf` 实时跟随、长度 256/257 边界与空 URI、`AirdropSnapshotUriUpdated` 三字段（含旧值），以及 URI 设置前后 `claim` 的金额与状态完全一致。核对 `snapshotUri` 是 `AirdropInfo` 第 8 字段。`claimableFromRound(tokenAddress)` 应与 `airdropInfo(tokenAddress).claimableFromRound` 一致，未配置时返回 0，配置后跨轮保持不变。
 
 **测试方式**：
 - 单元测试：`core/test/AirdropDistributor.t.sol` 的配置、空投铸造、比例分配与 URI 更新场景

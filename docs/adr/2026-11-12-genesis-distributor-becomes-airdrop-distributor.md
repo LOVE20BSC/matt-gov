@@ -25,13 +25,13 @@
 具体后果：
 
 - 新建 `core/src/distributor/AirdropDistributor.sol` 与 `core/src/interfaces/distributor/IAirdropDistributor.sol`；`ILaunchDistributor.sol` 迁入 `src/interfaces/distributor/`。错误按 local-first 在本模块的 `IAirdropDistributorErrors` 声明（11 个），事件在 `IAirdropDistributorEvents` 声明（2 个）。
-- 首币由 `AirdropDistributor` 的构造函数完成配置：`(launchAddress, phaseAddress, genesisTokenAddress, genesisMerkleRoot, genesisClaimDelayRounds, genesisSnapshotUri)`。部署脚本要求 `genesisSnapshotUri` 非空，首币 URI 在构造期写入并发出对应更新事件。部署顺序变为 `Phase → AirdropDistributor → Launch → MemberNFT → Stake → Submit → Vote → Mint`，首币地址由部署脚本按 `computeCreateAddress(launchAddress, 1)` 预测。`Launch` 构造函数不调用回调，首币仍固定 `NoCallback`。
+- 首币由 `AirdropDistributor` 的构造函数完成配置：`(launchAddress, phaseAddress, genesisTokenAddress, genesisMerkleRoot, genesisClaimableFromRound, genesisSnapshotUri)`。部署脚本要求起始轮不早于当前轮且 `genesisSnapshotUri` 非空，首币 URI 在构造期写入并发出对应更新事件。部署顺序变为 `Phase → AirdropDistributor → Launch → MemberNFT → Stake → Submit → Vote → Mint`，首币地址由部署脚本按 `computeCreateAddress(launchAddress, 1)` 预测。`Launch` 构造函数不调用回调，首币仍固定 `NoCallback`。
 - `TOTAL_SHARE = 1e18` 是编译期常量，不可按部署配置。份额分母统一，`claimableAmount` 与 `claim` 的分配公式对每个代币相同。
 - 空投铸造按剩余份额比例分配：`amount = floor(balanceOf(this) × share ÷ remainingShare)`，`remainingShare = TOTAL_SHARE - claimedShare`。最后一名份额恰为 `totalRemainingShare` 的空投铸造者清空合约余额。
 - `claim` 的校验顺序固定为 存在性 → 状态 → 参数 → 账本 → 资格，共六层；其中 `share == 0` 是**显式拒绝**（回滚 `InvalidProof()`），位置在 `ShareExceedsRemaining` 与证明校验之前。零份额是链上链下双保险：链下生成器在 `_build()` 断言 `normalized[i] > 0` 拒绝产出零份额快照，链上仍独立拒绝，不依赖链下。
 - 叶子格式与 Burn 快照生成器逐字节兼容：`keccak256(bytes.concat(keccak256(abi.encode(claimer, share))))`，节点按字节序排序后哈希，与 OpenZeppelin `MerkleProof` 的排序证明一致。旧 `LOVE20TKM/burn` 只作为**链上数据来源**（销毁活动结果）与**链下快照生成器工具**被引用，不再作为合约依赖；`Airdrop.sol`、`DeployAirdrop.s.sol`、`airdrop-design.md` 三个链接从规格中删除。
 - 链下生成器补上归一化：先算 `rawTotal = Σshares`，再 `normalized[i] = floor(shares[i] × 1e18 ÷ rawTotal)`，把余数补给最大份额地址（并列取索引最小者），并断言 `Σnormalized == 1e18`。归一化必须在叶子构建之前完成，否则叶子哈希、JSON 份额与 Merkle Root 三者会不一致。「配满 100%」因此由三段独立事实串成：链下补尾差使 `Σ == 1e18`、`_build()` 断言 `Σ == 1e18` 且每个 `normalized[i] > 0`、链上 `TOTAL_SHARE` 是 `constant` 使发射者无法传入错误分母。
-- `claimDelayRounds` 的语义写死为 `claimableFromRound = baseRound + claimDelayRounds`，其中 `baseRound = currentPhase() == 0 ? 1 : currentPhase()`；`delay = 0` 当轮可空投铸造。夹取的理由是 `Phase` 在 `ORIGIN_BLOCKS` 之前返回 `0`，而 `0` 不是有效轮次。
+- 起始轮采用绝对轮次配置，必须大于等于当前轮；`currentPhase() == 0` 时最低为第 1 轮。达到起始轮的当轮即可领取。
 - 新增分页查询 `airdropInfos(offset, limit, reverse)`，返回 `AirdropInfo[]`（8 个字段：`tokenAddress` / `merkleRoot` / `claimableFromRound` / `totalClaimedShare` / `totalRemainingShare` / `totalClaimedAmount` / `remainingAmount` / `snapshotUri`）与 `totalCount`，使前端与索引器不必自己维护配置列表。语义与 `Phase.observations`、`Launch.tokens` 一致；不设独立计数入口，`airdropInfos(0, 0, false)` 即取基数。合约内新增只追加的 `_tokenAddresses` 列表作为分页数据源。
 - 独立 `launch` 仓库本阶段仍不创建（`repositories.md` 的分阶段结论不变）。`AirdropDistributor` 归 `core`，理由是它与 `Launch` 的发射流程共用同一次回调、同一条非零 distributor 校验，且只有 214 行、远低于 24576 B 体积上限。
 

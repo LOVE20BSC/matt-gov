@@ -1,5 +1,7 @@
 # Core 迁移变更清单
 
+> 2026-12-16 空投配置更新。历史记录中的 `GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS` 已由 `GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND` 取代。子币回调的第二个字段也改为绝对起始轮。可通过 `claimableFromRound(tokenAddress)` 查询。
+
 > 架构状态更新于 2026-12-10。本文中的 `target`、`targetMode` 与 ActionTarget 描述保留迁移当时的命名和流程。当前 Proposal 使用 `executor` 与 `executorMode`，边界见 [ADR-007](../adr/007-direct-proposal-executor.md) 与[当前 Core 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/README.md)。
 
 > 本文记录迁移当时的新旧对照。2026-10-30 命名标准落地后，「新」列的标识符与 selector 已变化，当前 ABI 以各仓 `src/interfaces/` 为准。同批事件字段：`RewardPrepared.eligibleProposalVotes` → `eligibleProposalVoteAmount`、`VoteCast.votes` → `voteAmount`；`Vote.votedProposalIdsByMemberId` 保留原名并返回 `(proposalIds, voteAmounts, totalCount)`（selector 不变，返回项由 2 变 3）。
@@ -21,7 +23,7 @@
 | 部署顺序 | `Phase → Launch → …` | `Phase → AirdropDistributor → Launch → …`（后续各合约 nonce 偏移 +1） |
 | 领取分页查询 | 无 | `airdropInfos(offset, limit, reverse)` |
 
-新增 `core/src/distributor/AirdropDistributor.sol` 与 `core/src/interfaces/distributor/IAirdropDistributor.sol`；`ILaunchDistributor.sol` 迁入 `src/interfaces/distributor/`。错误按 local-first 在本模块 `IAirdropDistributorErrors` 声明 11 个（`NotLaunchContract`、`InvalidDistributorDataCount`、`InvalidDistributorDataLength`、`TokenAlreadyConfigured`、`ZeroMerkleRoot`、`ClaimDelayRoundsExceeded`、`ClaimRoundNotReached`、`TokenNotConfigured`、`AirdropAlreadyClaimed`、`ShareExceedsRemaining`、`InvalidProof`），事件在 `IAirdropDistributorEvents` 声明 2 个（`AirdropConfigured`、`AirdropClaimed`），归入事件规范新增的 `core.distributor` 族。
+新增 `core/src/distributor/AirdropDistributor.sol` 与 `core/src/interfaces/distributor/IAirdropDistributor.sol`；`ILaunchDistributor.sol` 迁入 `src/interfaces/distributor/`。错误按 local-first 在本模块 `IAirdropDistributorErrors` 声明，配置使用绝对起始轮并拒绝早于当前轮的值，事件在 `IAirdropDistributorEvents` 声明，归入事件规范新增的 `core.distributor` 族。
 
 ### 份额归一化到精确 1e18
 

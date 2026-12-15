@@ -216,7 +216,7 @@ GroupAction 的外部合约、业务库和状态归属见 [模块规格中的存
 - 一律不设调用者限制；合约不保存部署者地址，也不授予部署者特权。优先使用构造函数注入（core 七个合约与 action 的 `LpExecutor`、`GroupActionExecutor`、`GroupServiceExecutor` 均已构造化，协议内无 `init`、无 `initialized`/`AlreadyInitialized`）。
 - 部署是否成功由发布前 check 脚本核对实际绑定结果判定，任何不一致即重新部署；不能把"部署后立即初始化"当作防抢跑保证。
 - **绑定是否完成只在部署阶段校验**。check 脚本逐项核对实际绑定与派生结果，包括依赖代码、配置和关键状态。不一致时重新部署。运行期把部署时固定的依赖视为已完成绑定，调用方入参和可选配置仍按业务规则校验。
-- **参数尽可能少**。依赖已经部署且能从 getter 派生配置时，构造函数可以读取一次并保存结果。模块规格记录依赖顺序和读取用途，部署脚本核对绑定及派生结果。三个 Action Executor 都从 `Mint` 派生 Core 依赖，`LpExecutor` 另从 `Stake` 派生 Pair Factory，`GroupServiceExecutor` 只接收来源 `GroupActionExecutor` 并从其 `MINT_ADDRESS()` 派生其余依赖。`AirdropDistributor` 读取已部署的 `Phase`，以自身部署交易所在轮次计算首币开放轮次。
+- **参数尽可能少**。依赖已经部署且能从 getter 派生配置时，构造函数可以读取一次并保存结果。模块规格记录依赖顺序和读取用途，部署脚本核对绑定及派生结果。三个 Action Executor 都从 `Mint` 派生 Core 依赖，`LpExecutor` 另从 `Stake` 派生 Pair Factory，`GroupServiceExecutor` 只接收来源 `GroupActionExecutor` 并从其 `MINT_ADDRESS()` 派生其余依赖。`AirdropDistributor` 读取已部署的 `Phase`，校验首币指定的领取起始轮不早于 `max(1, currentPhase())`。
 - **预测地址只用于绑定**。构造期不得调用尚未部署的依赖。需要前向引用时，部署脚本预测地址并在依赖部署后核对。已部署的第三方工厂交互和构造期创建子合约按各模块规格登记。Core 的部署顺序和前向引用见[通用规则](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md#部署与安全)。
 
 ### 5.5 调用者校验

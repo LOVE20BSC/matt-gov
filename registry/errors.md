@@ -128,8 +128,8 @@
 | core | `AirdropAlreadyClaimed(address,address)` | `0x3349f079` | `IAirdropDistributorErrors` | 1 |
 | core | `BoostCapExceeded(address,uint256,uint256,uint256)` | `0x837ed964` | `IStakeErrors` | 1 |
 | core | `CallbackExecutorNotContract(address)` | `0x22447ca3` | `ISubmitErrors` | 1 |
-| core | `ClaimDelayRoundsExceeded(uint256,uint256)` | `0x4e25c8d7` | `IAirdropDistributorErrors` | 1 |
 | core | `ClaimRoundNotReached(address,uint256,uint256)` | `0xff978a22` | `IAirdropDistributorErrors` | 1 |
+| core | `ClaimableFromRoundTooEarly(uint256,uint256)` | `0x3c2e0188` | `IAirdropDistributorErrors` | 1 |
 | core | `CreationDataTooLarge(uint256,uint256)` | `0x30240586` | `ISubmitErrors` | 1 |
 | core | `DeadlineExpired(uint256)` | `0xbc3088ef` | `IStakeErrors` | 1 |
 | core | `DetailsTooLong(uint256,uint256)` | `0x8be47d4d` | `ISubmitErrors` | 1 |

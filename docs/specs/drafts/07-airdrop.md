@@ -1,6 +1,6 @@
 # 空投铸造
 
-> 早期技术草稿，保留条款编号供追溯。现行开发规格见[首批代币空投分发](https://github.com/LOVE20BSC/core/blob/main/docs/specs/10-airdrop-distributor.md)。
+> 早期技术草稿，保留条款编号供追溯。现行开发规格见[首批代币空投分发](https://github.com/LOVE20BSC/core/blob/main/docs/specs/09-airdrop-distributor.md)。
 
 `AirdropDistributor` 接收首批代币，按 Merkle 快照向各钱包分配对应的空投份额。同一分发器可为首币及其他已接入的社区代币分别维护空投。
 
@@ -14,10 +14,10 @@
 
 - 首币在构造期完成配置，`launcherMemberId` 为 `0`，并按 [AD-07](#AD-07) 写入快照 URI。
 - 子币由 `Launch` 在创建、首批供应到账、登记与次数扣减之后回调一次。`onTokenLaunched` 仅 `LAUNCH_ADDRESS` 可调用。
-- `distributorData` 必须只有一个 64 字节的元素，解码为 `(bytes32 merkleRoot, uint256 claimDelayRounds)`。
+- `distributorData` 必须恰为 64 字节，解码为 `(bytes32 merkleRoot, uint256 claimableFromRound)`。
 - 每个 `tokenAddress` 只能配置一次。
 
-**失败**：`NotLaunchContract`、`InvalidDistributorDataCount`、`InvalidDistributorDataLength`、`TokenAlreadyConfigured`、`ZeroMerkleRoot`、`ClaimDelayRoundsExceeded`。
+**失败**：`NotLaunchContract`、`InvalidDistributorDataLength`、`TokenAlreadyConfigured`、`ZeroMerkleRoot`、`ClaimableFromRoundTooEarly`。
 
 <a id="AD-02"></a>
 
@@ -26,11 +26,10 @@
 **级别**：必须
 
 ```text
-baseRound = currentPhase() == 0 ? 1 : currentPhase()
-claimableFromRound = baseRound + claimDelayRounds
+claimableFromRound >= max(1, currentPhase())
 ```
 
-等待阶段数 `claimDelayRounds` 的范围为 `0` 到 `1000`，按[协议阶段](02-time.md#TM-01)计。等待 `0` 时，从配置所在阶段开始可铸造。创世前配置时，最早从阶段 1 开始。`claimableFromRound` 在配置时确定，阶段校准后仍保持原值。
+起始轮必须大于等于配置时的当前轮。`currentPhase() == 0` 时最低为阶段 1。达到该轮当轮即可领取，且起始轮在配置后固定，不随 Phase 后续校准变更。
 
 <a id="AD-03"></a>
 
