@@ -43,6 +43,8 @@
 
 ## 当前进度
 
+- 2026-12-17，设计者确认 Group Chat 整体流程及修订，要求正式规格独立重写，完整初稿后再对照旧规格查缺补漏。已重新组织为模型、GroupChat、权限名单、来源插件、自治群聊 Manager、治理禁言六篇，所有生产合约和抽象基座均有索引映射。旧规格仅在初稿完成后作完整性对照，ABI 声明及工程测试清单不重复写入正文。正式模块稿待审，不重复要求审阅 Core 或 Action。详细范围和验证结果见 [Group Chat 规格整理记录](group-chat-specification-review.md)。
+
 - 2026-12-17，设计者已审阅 Group Chat 整体稿，除管理员 NFT 转移与措辞反馈外，其余内容确认。核对最新提交 `c4447cda2e1c830d4288069c445b5d200cc83eb0` 后修正行为稿，管理员身份编号转移后保留资格，新持有人行权；群聊 NFT 转移不清空名单。建议名称“去中心化自治群聊”暂用于行为稿，尚未扩散到正式术语表。“已登记的代币社区”改为首币或子币对应的社区，并解释 Launch 登记为链上识别。最新 Group Chat 全量 14 套件 197 项通过。未改代码、正式规格或依赖指针。
 
 - Group Chat 首轮独立行为提取已完成，交付[整体流程与权限边界](group-chat-lifecycle-behavior.md)，待用户确认。基线为 Group Chat `62887ce4856e0ff81f0d51c6cb43aab677aad0f5`，实际锁定 Action `56a8e0990501ece392ee83582056ff5381cb0071` 与 Core `b544b1163207f932a1cb267f9d402a7feb24b04c`，尚未升级到工作区最新两仓。先读源码、接口和测试，形成初稿后对照旧规格 00/01/02/05，未发现影响整体流程的冲突。`forge test --offline` 14 套件 196 项通过。未改 Group Chat 代码或正式文档，未将通过测试视为设计确认；完整新依赖兼容性留作后续核对。
@@ -87,9 +89,10 @@
 ## 清册与决策索引
 
 - [全仓文档清册](inventory.md)（初盘，待逐项核实）
-- [最小文档体系](authority-matrix.md)（三类必需文档及优先顺序，待用户确认）
+- [最小文档体系](authority-matrix.md)（三类必需文档及优先顺序，已获同意，按此推进 Group Chat）
 - [未决问题与设计差异](open-questions.md)
-- [Group Chat 整体流程与权限边界](group-chat-lifecycle-behavior.md)（整体已审阅，管理员规则已对照最新代码修正，自治群聊名称为建议）
+- [Group Chat 整体流程与权限边界](group-chat-lifecycle-behavior.md)（已确认，保留为过程资料）
+- [Group Chat 规格整理记录](group-chat-specification-review.md)（独立重写完成，六篇正式模块稿待审）
 - [Core 生命周期当前实现行为草稿](core-lifecycle-behavior.md)（总览已审阅）
 - [Action 生命周期当前实现行为草稿](action-lifecycle-behavior.md)（已确认）
 - [LP Executor 当前实现行为草稿](action-lp-behavior.md)（已确认）
@@ -115,7 +118,7 @@
 
 ## 跨会话恢复摘要
 
-**最新状态** 本次逐篇规格设计审阅已完成 Core 和 Action。最近两仓实现及文档已有增量更新，当前基线和变化范围见本页当前进度，后续从最新版本继续；旧行为稿作为过程材料保留，不再要求用户重审。Group Chat 规格尚未完成本次独立整理与逐篇设计审阅，其他支持仓也不视为已完成。用户要求先形成最小而完整的文档体系，当前仅提交三类文档及优先顺序的精简提案，不展开全量治理流程。`group-chat-vote-derivation` 由用户删除，退出规划。公开文档构建环境待修复后复验。未经用户明确要求不推送。
+**最新状态** Core 和 Action 规格已完成逐篇审阅，后续有增量实现及文档更新。Group Chat 整体流程及命名已经确认，六篇模块规格已独立重写并对照旧规格检查遗漏，待设计者审阅，入口为 `group-chat/docs/specs/README.md`。14 套件 197 项测试、事件检查及 121 条本地链接检查通过。工作期间发现 Action 依赖已同步更新，保留该变更并按实际依赖复核，具体基线见整理记录。正式稿未提交、未推送。三类最小文档体系已获同意，其他支持仓尚未完成整理。`group-chat-vote-derivation` 由用户删除，退出规划。公开站点 Jekyll 重建因临时依赖不全尚未完成。
 
 早期讨论阶段已结束：整体架构和关键原则已经逐项确认，详见本地图与 `open-questions.md`，不再等待此前 A-D 问题集。
 
