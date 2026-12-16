@@ -90,7 +90,7 @@
 | Message | 发消息 | `MessagePosted` | 消息正文、引用、mentionAll、提及条数、sender、round、messageId | 增 content/quoted/hasQuote/mentionAll/mentionedSenderCount；indexed 调整 |
 | Message | 提及 | `SenderMentioned` | 被提及 sender、messageId | 每提及一条 |
 | Message | afterPost 失败 | `AfterPostPluginFailed` | plugin、messageId、error 指纹 | 捕获型失败事实 |
-| AdminSet | 增加/刷新/移除 | `AdminChanged` | adminId、listed、两个 owner 快照旧/新 | 合并 `SetAdminSnapshot`；转移失效由 core `Transfer` 推导 |
+| AdminSet | 管理员增删 | `AdminChanged` | adminId、listed | 重复写入不改变名单时不发事件；无 owner 快照 |
 | MemberSet | 成员增删 | `MemberStatusChanged` | memberId、listed | 布尔旧值可推 |
 | BanSet | 管理员封禁 | `AdminSenderBanChanged` | targetSenderId、listed、operator | 旧值可推 |
 | BanSet | 投票 | `SenderBanVoteCast` | supportBan、settledWeight、累计 support/oppose | 旧方向由上一条事件推；`settledWeight` 恒非零 |
@@ -109,7 +109,7 @@
 
 1. **群对象**：`MemberMinted(memberId = groupId)` + `TokenGroupActivated`/`TokenActionGroupActivated` + `GroupActivated` + `GroupChatActivated` + 后续 `*Changed` 事件，折叠结果必须等于三仓 view 的并集（名称/所有者、组配置、聊天配置、激活轮）。
 2. **消息**：`MessagePosted` + `SenderMentioned` 折叠 = 消息正文、引用、mentionAll、sender、round、messageId、提及集合。
-3. **管理员有效性**：`AdminChanged`（快照旧/新 + listed） + core ERC721 `Transfer`（owner 变化）折叠 = `isAdminId`。
+3. **管理员名单**：`AdminChanged` 的 `listed` 折叠 = 各群管理员名单，`isAdminId` 只按该名单判断。
 4. **封禁**：`AdminSenderBanChanged`/`SenderBanVoteCast`/`SenderBanVoteCleared`/`GovSenderBanChanged` 折叠 = 封禁集合与权重；`SenderBanVoteCast` 写入或更新 voter 票，`SenderBanVoteCleared` 删除 voter 票。集合页序允许删除（`Uint256Set` swap-and-pop），折叠必须按事件重放删除位置，不能按插入序假设。
 5. **质押**：`LiquidityStaked`/`BoostStaked`/`Unstaked`/`StakeWithdrawn`/`FeesSettled`/`FeeReclassified`/`StakesMerged` 折叠 = 成员 shares/govVotes/待解锁轮 + 全局 shares/govVotes/有效 boost/累计 burn；LP 基准按 §7 派生。
 6. **额度**：`LaunchCountAdded`/`LaunchCountMerged`/`LaunchCountConsumed` 折叠 = 成员余额 + 发行总量（含首 token 的根账本镜像）。

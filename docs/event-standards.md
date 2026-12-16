@@ -42,7 +42,7 @@
 每个协议事件必须对应唯一的业务事实或状态迁移。
 
 - 必须使用事实增量模型：只携带该事实产生的字段，不重复未变化字段。
-- 快照型事件携带对象在该时点的整组取值，不适用上一条：`AdminChanged` 携带整组新快照（哪怕只改一项），`PhaseSynchronized` 同时给出 `phase` 与 `phase + 1` 的段长（未调整时两者相等）。「哪些字段变了」由消费方与前一快照逐字段比较得出，不靠字段缺席表达。
+- 快照型事件携带对象在该时点的整组取值，不适用上一条：例如 `PhaseSynchronized` 同时给出 `phase` 与 `phase + 1` 的段长（未调整时两者相等）。「哪些字段变了」由消费方与前一快照逐字段比较得出，不靠字段缺席表达。
 - 涉及累计值时可以携带发射时点的累计值（总量、余额、累计激励等）；该值必须等于按日志顺序折叠出的结果，且不得替代增量字段。
 - 一个聚合量被多个事件改变时（例如 `Stake` 的治理权总量、加速份额总量），**每个改变点都应当携带后置总量**；只在一部分改变点携带属于族内漂移，消费方无法判断字段缺失是「没变」还是「没记」。只在单个事件上变化的聚合量（如 `Stake.totalBurnedToken`）同样在改变它的事件上携带总量，使该维度有可直接对账的锚点。
 - `PromisedWaitingPhasesIncreased` 沿用增量载荷。按日志顺序将 `govPowerAdded` 加到上一个社区总治理权即可对账。 [Stake 事件](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md#事件)
@@ -201,7 +201,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 ### 5.5 合并与删除
 
 - `MentionAll` 合并进 `MessagePosted.mentionAll`。
-- `SetAdminSnapshot` 合并进 `AdminChanged`（快照旧/新值 + membership 状态）。
+- `SetAdminSnapshot` 并入 `AdminChanged`；管理员授权不再记录 owner 快照，`AdminChanged` 只表达名单成员的增删。
 - `GovernanceRewardMinted` 简化为 `GovRewardMinted`，与 `govReward` / `govPower` / `govRatio` 同词根。
 
 ---
@@ -296,7 +296,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - 角色 id 的旧值加 `prev` 前缀；成员 id 一律写 `memberId`，不得写成 `id`（`MemberMinted` 已统一）。
 - 对象 id 一律写 `<object>Id`：`actionId`、`proposalId`、`applicationId`、`previousApplicationId`、`messageId`、`quotedMessageId`、`groupId`、`serviceActionId` / `sourceActionId`。对象 id 不登记为角色。
 - 对象地址与 actor 地址分列：`executor`、`distributor`、`recipient`、`target`、`joinTokenAddress`、`actionTokenAddress`、`sourceAddress`、`pluginAddress`、`to` / `from` 是对象或对手方地址，不占 actor 槽位。
-- 快照角色统一为 `<object>Snapshot`：`ownerSnapshot`、`groupOwnerSnapshot`、`adminOwnerSnapshot`；旧值加 `prev` 前缀（`prevOwnerSnapshot`、`prevGroupOwnerSnapshot`、`prevAdminOwnerSnapshot`）。
+- 快照角色统一为 `<object>Snapshot`；旧值加 `prev` 前缀。
 - 配置地址按配置项命名：`scopeSource`、`banSource`、`beforePostPlugin`、`afterPostPlugin`；旧值加 `prev` 前缀（`prevSourceAddress`、`prevPluginAddress`）。
 - 父链根键：`parentTokenAddress`；`tokenAddress` 是根键本身，两者不得互换成 `token` / `parent`。
 - 跨 token 的服务事件使用限定角色：`sourceTokenAddress` / `sourceActionId`、`serviceTokenAddress` / `serviceActionId`、`actionTokenAddress`。
@@ -323,7 +323,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 - 表状/结构配置一律旧+新；批量配置的低频事件可以因此变大。
 - 初始化事件无旧值；生命周期事件不重复旧状态。
 - 非配置的状态迁移（投票、销毁等）由上一条同对象事件提供旧值。
-- 快照型配置按「新快照组 → 旧快照组」排列，组内沿用新值组的槽位顺序：`AdminChanged` 的 `listed, groupOwnerSnapshot, adminOwnerSnapshot` 之后才是 `prevListed, prevGroupOwnerSnapshot, prevAdminOwnerSnapshot`。
+- 快照型配置按「新快照组 → 旧快照组」排列，组内沿用新值组的槽位顺序。
 
 ### 6.8 动态字段上限
 
@@ -449,7 +449,7 @@ v1 基线：
 |---|---|---|
 | ChatConfig | 激活、发言开关、scope/ban source、插件 | `GroupChatActivated`、`PostingAllowedChanged`、`ScopeSourceChanged`、`BanSourceChanged`、`BeforePostPluginChanged`、`AfterPostPluginChanged` |
 | Message | 发布、提及、afterPost 失败 | `MessagePosted`、`SenderMentioned`、`AfterPostPluginFailed` |
-| AdminSet | 管理员增删、快照刷新 | `AdminChanged` |
+| AdminSet | 管理员增删 | `AdminChanged` |
 | MemberSet | 成员状态 | `MemberStatusChanged` |
 | BanSet | 管理员封禁、投票、撤票/归零、结果封禁 | `AdminSenderBanChanged`、`SenderBanVoteCast`、`SenderBanVoteCleared`、`GovSenderBanChanged`（带 `totalVoteWeight` / `supportWeight` / `opposeWeight` 完整快照）；两套集合（人工/治理）按 `banSource` 生效 |
 | ManagerLink | token → group、token+action → group | `TokenGroupActivated`、`GroupActionChatActivated` |
@@ -458,7 +458,7 @@ v1 基线：
 ### 7.4 跨仓折叠
 
 - **群对象**：`MemberMinted`（`memberId` 即 `groupId`，携带名称/所有者）+ 对应的 `TokenGroupActivated` 或 `GroupActionChatActivated` 链路事件 + `GroupManager.GroupActivated`（GroupAction 激活状态与质押）+ `GroupActionExecutor.GroupActivated`（GroupAction 配置）+ `GroupChatActivated`（聊天配置）+ 后续 `*Changed`，折叠结果必须等于三仓 view 的并集。GroupAction Chat 的链路事件由 `GroupActionMainManager`（`am`）或 `GroupActionGovManager`（`ag`）发射；索引器按 emitter 区分群类型，同一行动可以有两个 `groupId`。
-- **管理员有效性**：`AdminChanged`（快照旧/新 + membership）+ core ERC-721 `Transfer`（owner 变化）。
+- **管理员名单**：`AdminChanged` 的 `listed` 折叠出各群的管理员名单，`isAdminId` 只按该名单判断。
 - **质押的两层折叠**：`periphery.hub` 的质押事实（本次备齐量、退回量、`caller`）与同一 tx hash 的 core `LiquidityStaked` / `BoostStaked`（份额、治理权、等待期、各种 `total*`）叠加后才还原完整业务投影。任一层单独都不完整：Hub 不知道份额，core 不知道双边入参形态。判定标准是 §3.3 的折叠完整性，按「同一 `tokenAddress` + `memberId` 的 Hub 事实 + core 事实」联合折叠，不要求任一层自足。
 - **组 LP 无第二层**：`periphery.pair` 的组 LP 事实不写任何 core 账本，`prepared − remaining` 恒等于 Router 实际入池量（同 tx 内 Router / Pair 的 `Transfer` 与 `Mint` 日志可对账）。它因此是**单层完整**的：拿到这一条日志即可还原该次组 LP 的备齐量与退回量。
 - 其余对象的折叠不变量见 `.scratch/events-spec/02-coverage-matrix.md` §4。
@@ -478,7 +478,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
 
 ## 8. 可执行化
 
-1. 每个事件至少一个测试断言：发射条件、发射次数、字段顺序、indexed 布局、**字段取值**。同一事件内两个同类型字段必须由**取值可区分**的夹具断言——把两个实参互换后测试仍通过，等于没有断言。协议上恒等的成对字段免于此条，但必须满足其一并在 `.scratch/events-spec/03-migration-status.md` 的「恒等对」清单登记理由（迁移冻结后该清单并入本文 §7 的对象表，随对象表一起维护）：(a) §6.4 的 `<role>Id` / `<role>` 成对槽位，且该 id 必然等于另一字段（`GroupChatActivated.ownerId` ≡ `groupId`，因为 group-chat 域内 owner 的 actor id 恒为 `groupId`；同理，群 owner 作为操作者时 `AdminChanged.operatorId` / `MemberStatusChanged.operatorId` / `AdminSenderBanChanged.operatorId` ≡ `groupId`，admin 操作时 `operatorId` 为其 memberId）；(b) 1:1 记账使两个字段恒等，或同事件内两个字段的乘积恒等于第三个字段（`StakesMerged.targetGovPower` ≡ `targetLiquidityShares × targetPromisedWaitingPhases`、`prevSourceGovPower` ≡ `liquiditySharesMerged × prevSourcePromisedWaitingPhases`）——后者保留派生值是为了让消费方免于复算，属有意冗余。两个字段只是「本次夹具恰好同值」不构成恒等，必须改夹具让它们分开。
+1. 每个事件至少一个测试断言：发射条件、发射次数、字段顺序、indexed 布局、**字段取值**。同一事件内两个同类型字段必须由**取值可区分**的夹具断言——把两个实参互换后测试仍通过，等于没有断言。协议上恒等的成对字段免于此条，但必须满足其一并在 `.scratch/events-spec/03-migration-status.md` 的「恒等对」清单登记理由（迁移冻结后该清单并入本文 §7 的对象表，随对象表一起维护）：(a) §6.4 的 `<role>Id` / `<role>` 成对槽位，且该 id 必然等于另一字段（`GroupChatActivated.ownerId` ≡ `groupId`，因为 group-chat 域内 owner 的 actor id 恒为 `groupId`；同理，群 owner 作为操作者时 `AdminChanged.operatorId` / `MemberStatusChanged.operatorId` / `AdminSenderBanChanged.operatorId` ≡ `groupId`；管理员作为操作者时 `MemberStatusChanged.operatorId` / `AdminSenderBanChanged.operatorId` 为其 memberId）；(b) 1:1 记账使两个字段恒等，或同事件内两个字段的乘积恒等于第三个字段（`StakesMerged.targetGovPower` ≡ `targetLiquidityShares × targetPromisedWaitingPhases`、`prevSourceGovPower` ≡ `liquiditySharesMerged × prevSourcePromisedWaitingPhases`）——后者保留派生值是为了让消费方免于复算，属有意冗余。两个字段只是「本次夹具恰好同值」不构成恒等，必须改夹具让它们分开。
 
    **`core.stake` 的三个 `caller` 相关字段不构成恒等**，必须有取值可区分的夹具：`caller` 是 `msg.sender`，`memberOwner` 是写入时点 `ownerOf(memberId)` 的快照，两者在「本人直接质押」时同值、在「本人经 Hub 质押」与「第三方代付」时分叉——三种形态都要有夹具，且断言 `caller != memberOwner` 的两组各占其一。`prevPromisedWaitingPhases` 与 `promisedWaitingPhases` 同理：空仓位首次质押时前者为 `0`、后者非零（可区分），追加质押提高等待期时两者都非零且不相等（也要断言）；只用「夹具恰好同值」的用例不算覆盖。
 
