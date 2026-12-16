@@ -14,7 +14,7 @@
 | action | `AlreadyInOtherGroup(uint256,uint256,uint256)` | `0x246d0493` | `IGroupActionJoinErrors` | 1 |
 | action | `BatchLengthMismatch(uint256,uint256)` | `0x81b5b207` | `IActionExecutorErrors` | 1 |
 | action | `BelowMinJoinAmount(uint256,uint256)` | `0x21bb7f42` | `IGroupActionJoinErrors` | 1 |
-| action | `DeactivationLockedInActivatedRound(uint256,uint256)` | `0xb1f4faaf` | `IGroupManagerErrors` | 1 |
+| action | `DeactivationLockedInActivatedPhase(uint256,uint256)` | `0x0bc61bc3` | `IGroupManagerErrors` | 1 |
 | action | `DescriptionTooLong(uint256,uint256)` | `0x71a24cf3` | `IGroupActionExecutorErrors`, `IGroupManagerErrors` | 2 |
 | action | `DistributionOverflow(uint256,uint256)` | `0x81281d08` | `IGroupPartnersErrors` | 1 |
 | action | `DuplicateMemberId(uint256)` | `0x1a494813` | `IGroupPartnersErrors` | 1 |
@@ -41,7 +41,6 @@
 | action | `InvalidVerifierPunishmentRatio(uint256)` | `0x85b55622` | `IGroupActionExecutorErrors` | 1 |
 | action | `InvalidVoteDataLength(uint256,uint256)` | `0x29a6cba7` | `IGroupActionExecutorErrors` | 1 |
 | action | `JoinNotOpen(address,uint256,uint256,uint256)` | `0x81013803` | `IGroupActionJoinErrors`, `ILpExecutorErrors` | 2 |
-| action | `JoinRoundNotStarted()` | `0x24630e1a` | `IGroupMemberRelationErrors` | 1 |
 | action | `MemberRewardPoolEmpty(address,uint256)` | `0x86b94627` | `IActionExecutorErrors` | 1 |
 | action | `MemberRewardRoundedToZero(address,uint256,uint256)` | `0xd632d7c1` | `IActionExecutorErrors` | 1 |
 | action | `MemberSelfParentAssignmentRejected(uint256)` | `0x3f476c8e` | `IGroupMemberRelationErrors` | 1 |
@@ -58,6 +57,7 @@
 | action | `PartnerArrayLengthMismatch(uint256,uint256)` | `0x6c65664f` | `IGroupPartnersErrors` | 1 |
 | action | `PartnerIsGroupId(uint256,uint256)` | `0xd9060356` | `IGroupPartnersErrors` | 1 |
 | action | `PartnerRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0x2568cbf6` | `IGroupServiceExecutorErrors` | 1 |
+| action | `PhaseNotStarted(uint256,uint256)` | `0xbea26bb5` | `IGroupManagerErrors` | 1 |
 | action | `ProviderIncentiveRatioExceeded(uint256,uint256,uint256)` | `0xb17f46ff` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ProviderNotInGroup(uint256,uint256,uint256)` | `0x6dde364d` | `IGroupActionJoinErrors` | 1 |
 | action | `ProviderRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0xdd14d516` | `IGroupServiceExecutorErrors` | 1 |

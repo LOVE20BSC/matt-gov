@@ -93,8 +93,8 @@
         "IGroupManagerErrors"
       ],
       "repo": "action",
-      "selector": "0xb1f4faaf",
-      "signature": "DeactivationLockedInActivatedRound(uint256,uint256)"
+      "selector": "0x0bc61bc3",
+      "signature": "DeactivationLockedInActivatedPhase(uint256,uint256)"
     },
     {
       "declarations": 2,
@@ -421,18 +421,6 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupMemberRelation.sol"
-      ],
-      "interfaces": [
-        "IGroupMemberRelationErrors"
-      ],
-      "repo": "action",
-      "selector": "0x24630e1a",
-      "signature": "JoinRoundNotStarted()"
-    },
-    {
-      "declarations": 1,
-      "files": [
         "action/src/interfaces/IActionExecutor.sol"
       ],
       "interfaces": [
@@ -625,6 +613,18 @@
       "repo": "action",
       "selector": "0x2568cbf6",
       "signature": "PartnerRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupManager.sol"
+      ],
+      "interfaces": [
+        "IGroupManagerErrors"
+      ],
+      "repo": "action",
+      "selector": "0xbea26bb5",
+      "signature": "PhaseNotStarted(uint256,uint256)"
     },
     {
       "declarations": 1,
