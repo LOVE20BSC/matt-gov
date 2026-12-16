@@ -1,5 +1,7 @@
 # Action 生命周期：当前实现行为草稿
 
+> **2026-12-16 后续决定**：LP 行动的治理权上限改为按第 N+1 阶段末（加入阶段末）治理权快照计算，不再按结算时当前治理权。本文其余内容仍锚定下列历史基线；当前规则见 [LP Executor 开发规格](../../../action/docs/specs/02-lp-executor.md)。
+
 > **总览已由设计者确认。** 本文依据 `LOVE20BSC/action` 提交 `917c4e364e190188bca67786ec4799a29b393f41` 的 Solidity 源码、Core 子模块接口与测试。模块核验结论见[规格差异对照](action-specification-diff-review.md)。
 
 ## 一句话概括
