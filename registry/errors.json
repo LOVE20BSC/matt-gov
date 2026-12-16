@@ -2709,6 +2709,18 @@
         "IGroupChatErrors"
       ],
       "repo": "group-chat",
+      "selector": "0xbea26bb5",
+      "signature": "PhaseNotStarted(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "group-chat/src/interfaces/IGroupChat.sol"
+      ],
+      "interfaces": [
+        "IGroupChatErrors"
+      ],
+      "repo": "group-chat",
       "selector": "0x54752274",
       "signature": "PluginNotContract(address)"
     },
@@ -2747,18 +2759,6 @@
       "repo": "group-chat",
       "selector": "0xed3ba6a6",
       "signature": "Reentrant()"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "group-chat/src/interfaces/IGroupChat.sol"
-      ],
-      "interfaces": [
-        "IGroupChatErrors"
-      ],
-      "repo": "group-chat",
-      "selector": "0xea74f32b",
-      "signature": "RoundNotStarted(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -3451,6 +3451,13 @@
     },
     {
       "declarations": [
+        "action:IGroupManagerErrors",
+        "group-chat:IGroupChatErrors"
+      ],
+      "signature": "PhaseNotStarted(uint256,uint256)"
+    },
+    {
+      "declarations": [
         "core:IStakeErrors",
         "periphery:ILOVE20HubErrors"
       ],
@@ -3459,8 +3466,7 @@
     {
       "declarations": [
         "action:IActionExecutorErrors",
-        "core:IStakeErrors",
-        "group-chat:IGroupChatErrors"
+        "core:IStakeErrors"
       ],
       "signature": "RoundNotStarted(uint256,uint256)"
     },

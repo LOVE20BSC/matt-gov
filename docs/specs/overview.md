@@ -16,7 +16,7 @@ LOVE20 是基于可验证共识行动的社群铸币协议。它通过 MemberNFT
 ## 四个核心概念
 
 - **MemberNFT**：业务状态绑定 `memberId`；NFT 转移改变控制者，不改写历史，未结算权益由新持有人操作。
-- **Phase / Round**：Phase 是无业务语义的时钟刻度（阶段）；Core 将 Phase N 解释为治理 Round N，Action 各 Executor 按自身规格固定映射阶段。具体映射见 [Core Phase](https://github.com/LOVE20BSC/core/blob/main/docs/specs/03-phase.md) 和 [Action 阶段](https://github.com/LOVE20BSC/action/blob/main/docs/specs/02-phase-model.md)。
+- **Phase / Round**：Phase 是无业务语义的时钟刻度（阶段）；Core 将 Phase N 解释为治理 Round N，Action 各 Executor 按自身规格固定映射阶段。具体映射见 [Core Phase](https://github.com/LOVE20BSC/core/blob/main/docs/specs/03-phase.md) 和 [Action 阶段](https://github.com/LOVE20BSC/action/blob/main/docs/specs/01-executor-base.md)。
 - **Governance Reward / Proposal Reward**：每个社区每轮的首笔正数投票触发 Mint 预留并冻结本轮治理池和 Proposal 池；轮末按最终票数结算，未达标 Proposal 的份额按 Core 规则释放。
 - **Action / Group Chat**：Action 负责可验证的链上行动；Group Chat 只负责沟通、资格和消息索引，不持有行动资产。
 

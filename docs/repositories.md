@@ -27,7 +27,7 @@
 | `compatibility` | 外部 WETH 与 Uniswap V2 兼容 DEX 测试 | 外部 WETH、Factory、Pair、Router 和本地 Uniswap V2 参考实现 | 进行中；PancakeSwap 兼容性验证已完成（BSC 主网与测试网），已建立 Git 仓库 |
 | `dex` | 独立部署的 Uniswap V2（`Factory`、`Pair`、`Router02`），上游源码零修改、永久关闭协议抽成 | 固定提交的上游 Uniswap `v2-core`/`v2-periphery`/`solidity-lib` 子模块 | 活跃 |
 | `action` | LP、GroupAction 和 GroupService Executor，及共享的 GroupManager、GroupMemberRelation | `core`（`libs`、OpenZeppelin 经 `core` 传递） | 三类 Executor 直接绑定 Proposal |
-| `group-chat` | 链上群聊、发言规则和四类托管群 | `action`（`core`、`libs`、OpenZeppelin 经 `action` 传递） | 由对应合约和规格维护 |
+| `group-chat` | 链上群聊、发言规则和四类自治群聊 | `action`（`core`、`libs`、OpenZeppelin 经 `action` 传递） | 由对应合约和规格维护 |
 | `interface-dev` | BSC 前端的开发、集成与发布入口 | 各合约仓的 ABI 与网络地址簿 | 前端和应用文档在此维护 |
 | `interface-test` | 前端测试环境发布仓 | `interface-dev` 的待验收版本 | 由 `interface-dev` 发布流程更新 |
 | `interface` | 前端正式环境发布仓 | `interface-dev` 已经测试环境验收的版本 | 由 `interface-dev` 发布流程更新 |
@@ -46,7 +46,7 @@
 
 ### 提案与发射回调的跨仓影响
 
-- `core` 定义创建、推举、投票和发射的回调接口。Proposal 直接保存 Executor 地址与模式，Callback Executor 实现提案回调。`action` 的三个内置 Executor 直接实现该接口，但其他应用可以独立实现自己的业务接口。[Core 回调约定](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md#回调接口) · [Action Executor 接口](https://github.com/LOVE20BSC/action/blob/main/docs/specs/00-executor-interface.md)
+- `core` 定义创建、推举、投票和发射的回调接口。Proposal 直接保存 Executor 地址与模式，Callback Executor 实现提案回调。`action` 的三个内置 Executor 直接实现该接口，但其他应用可以独立实现自己的业务接口。[Core 回调约定](https://github.com/LOVE20BSC/core/blob/main/docs/specs/01-common-rules.md#executor-与同步回调) · [Action 执行器共同规则](https://github.com/LOVE20BSC/action/blob/main/docs/specs/01-executor-base.md)
 - `periphery` 锁定 `core`，`group-chat` 锁定 `action`。接口变化后核对 `anvil` 的部署编排与 ABI 导出，以及 `interface-dev` 的接口同步和调用验收。[前端开发和发布说明](https://github.com/LOVE20BSC/interface-dev/blob/main/README.md)
 
 ### 外围仓库的划分规则

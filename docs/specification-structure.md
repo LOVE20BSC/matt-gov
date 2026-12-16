@@ -31,7 +31,7 @@
 ## 范围
 
 - `core`：治理、MemberNFT、Phase、基础子币发射；首个代币由 `Launch` 构造函数创建，见 [Launch 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/08-launch.md)。
-- `action`：LP、GroupAction 和 GroupService 等应用 Executor；共享边界不要求各 Executor 具有相同业务接口。
+- `action`：行动模型、执行器共同规则、LP 行动、链群激活、成员首次归属、链群行动与链群服务。规格目录提供合约索引，[开发指南](https://github.com/LOVE20BSC/action/blob/main/docs/developing-an-action.md)从最小执行器逐步介绍扩展能力。现有执行器的业务规则不自动约束其他执行器。
 - `group-chat`：群聊业务。
 - `compatibility`：外部 WETH、Uniswap V2 兼容 DEX 接口与行为验证；无生产合约，不是业务运行时依赖。
 - `launch` 仓库本阶段不创建；外围、部署、集成、前端、批量转账和用户文档仓库使用自身 README、部署或测试说明。

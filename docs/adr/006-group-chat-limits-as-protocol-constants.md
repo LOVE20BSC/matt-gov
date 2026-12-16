@@ -12,7 +12,7 @@
 - 部署脚本校验两项非零，并在部署后断言链上取值等于配置值；
 - 迁移规格曾明确「保留构造参数而非新增硬编码」（见 `group-chat/03-posting.md` 上一版）。
 
-迁移到本仓库后，这两个上限的性质已经变化。消息正文随 `MessagePosted` 一起进日志（[03-posting](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/03-posting.md)：事件携带 `content`，代价约 8 gas/byte，「用 gas 换可重建」），提及条数则线性决定同一条消息后面跟多少个 `SenderMentioned`。也就是说，**单条消息的日志体量与 gas 上界直接由这两个值决定**，而规格里给出的 +33k gas 最坏值正是以 4096 字节为前提算出来的。
+消息正文随 `MessagePosted` 一起写入日志，提及条数决定同一条消息之后的 `SenderMentioned` 事件数量。正文长度和提及上限因此共同约束单条消息的日志体量。按日志数据约 8 gas/byte 估算，4096 字节正文约增加 33k gas 的日志数据费用，该估算不含其他执行成本。当前行为见 [GroupChat](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/01-group-chat.md)。
 
 可配置上限让这个前提失效：
 
@@ -33,7 +33,7 @@
 
 ### 正面影响
 
-1. **gas 估算重新可证**：`MessagePosted` 的最坏日志体量由字节码固定，规格里的 +33k gas 结论不再依赖部署配置。
+1. **日志体量可估算**。`MessagePosted` 的正文日志体量上限由字节码固定，正文日志数据费用的估算不再依赖部署配置。
 2. **部署面收窄**：`group-chat.params` 少两个键，`DeployConfig` 少两个字段，`DeployGroupChat.s.sol` 少四条 `require`，`31_verify.sh` 少两个构造参数。
 3. **不可被运营改小**：上限不再存在「某次部署把正文从 4096 降到 256、索引器按部署差异化配置」的分叉。
 
@@ -45,7 +45,7 @@
 
 ## 相关文档
 
-- [群聊发帖](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/03-posting.md)
-- [群聊测试](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/08-testing.md)
+- [GroupChat](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/01-group-chat.md)
+- [群聊测试](https://github.com/LOVE20BSC/group-chat/tree/main/test)
 - [群聊迁移差异](../specs/CHANGES-group-chat.md)
 - [事件规范](../event-standards.md)

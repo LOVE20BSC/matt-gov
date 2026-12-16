@@ -8,7 +8,7 @@
 
 > **历史边界**：下文涉及 `ActionTarget`、旧 `target`/`targetMode`、统一加入登记或旧奖励路由的段落，均是迁移阶段的历史对账与审查证据。它们保留当时的接口、路径和发现，不描述当前 Action ABI 或实现，也不构成新增 Executor 的接入要求。当前实现请从 [ADR-007](../adr/007-direct-proposal-executor.md)、[Action 当前规格](https://github.com/LOVE20BSC/action/tree/main/docs/specs) 和 `action/src/interfaces/` 重新核对。
 
-旧文件名下的白皮书版本也可按提交查阅。 [原白皮书章节 ACTION_TARGET.md](https://github.com/LOVE20BSC/action/blob/a2d38f3d078e79c8140729496cbfd6eec15024f9/docs/ACTION_TARGET.md) · [现行行动流程](https://github.com/LOVE20BSC/action/blob/main/docs/ACTION-FLOW.md)
+旧文件名下的白皮书版本也可按提交查阅。 [原白皮书章节 ACTION_TARGET.md](https://github.com/LOVE20BSC/action/blob/a2d38f3d078e79c8140729496cbfd6eec15024f9/docs/ACTION_TARGET.md) · [现行行动流程](https://github.com/LOVE20BSC/action/blob/main/docs/specs/00-action-model.md)
 
 ## 服务合伙人改名（2026-12-06）
 
@@ -252,7 +252,7 @@ Action 门禁：**406 tests 全绿**；`build --deny warnings`、`lint`、`check
 #### 行为变更（旧回滚 → 新幂等/不回滚）
 - **重复加入**：旧 `ExtensionCenter.sol:187-189` 回滚 `AccountAlreadyJoined`；新 `registerJoinState` 幂等，不改状态、不发事件
 - **未加入时退出**：旧 `removeAccount` 返回 `false`；新 `clearJoinState` 无返回值、不改状态
-- **round 越界**：旧 `validRound` 修饰符回滚 `RoundExceedsJoinRound`（`ExtensionCenter.sol:112-118`）；迁移时查询返回空数组与真实总数，`isJoinedByRound` 返回 false。当前未来加入轮已统一回滚 `RoundNotStarted(round, joinRound)`，查询范围与无记录语义见[阶段模型](https://github.com/LOVE20BSC/action/blob/main/docs/specs/02-phase-model.md)。
+- **round 越界**：旧 `validRound` 修饰符回滚 `RoundExceedsJoinRound`（`ExtensionCenter.sol:112-118`）；迁移时查询返回空数组与真实总数，`isJoinedByRound` 返回 false。当前未来加入轮已统一回滚 `RoundNotStarted(round, joinRound)`，查询范围与无记录语义见[阶段模型](https://github.com/LOVE20BSC/action/blob/main/docs/specs/01-executor-base.md)。
 
 #### 接口完整性补全
 - 补 `initialized()`：与 core 六个接口同形

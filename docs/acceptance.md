@@ -205,7 +205,7 @@
 ### GroupAction 参与索引与 Group Chat 主体
 **覆盖要求**：覆盖 `isGroupMember` 的归属计数与五条 `joined*` 索引（`joinedGroupIds`、`joinedGroupIdsByMemberId`、`joinedTokenAddressesByGroupIdByMemberId`、`joinedMemberIds`、`joinedMemberIdsByGroupId`）的标准分页语义（`offset` 越界返回空数组与真实总数、`limit` 超剩余按剩余返回、`reverse` 逆序、`limit = 0` 只取总数）与 `totalCount` 一致性，以及 `isGroupMember` 与 `joinedTokenAddressesByGroupIdByMemberId` 的同源一致性；覆盖按轮历史两读（`groupIdsByRound`、`memberIdsByGroupId`）返回目标轮快照且加入阶段结束后稳定；覆盖同一成员跨社区、跨行动参与，Provider-only 参与（`ownAmount = 0`、`providerAmount > 0`）也形成当前归属，退出一个行动但仍有其他关系时归属不变，最后一个关系退出后 `isGroupMember` 才返回假。覆盖四个 typed Manager、普通 owner 管理型 Chat、规则槽位、插件、消息与分页行为；覆盖成员、管理员、发言、提及、黑名单目标和黑名单投票者均按 `memberId` 运行，并确认不存在默认 MemberNFT 映射、默认身份发言入口、地址黑名单/投票/查询或其他地址主体接口，也不存在链群内 NFT 委托。Group Chat 的链群资格以成员名单或 `isGroupMember` 为任一满足；最后一个 GroupAction 归属正常退出后，才失去归属分支。GroupService 没有独立加入、退出或成员登记，其角色只形成奖励领取权，不形成群聊参与权。owner 快照及消息/事件调用地址只用于 NFT 转移有效性和审计，不得成为业务主体。
 
-治理封禁验收覆盖社区群的成员治理权、行动主群和治理群对绑定行动的实投票数、四类托管群使用的当前全社区治理权分母、撤票和任何人刷新。`GovVotedBanSource` 在构造时固定 `MIN_SUPPORT_TO_OPPOSE_MULTIPLIER` 与 `BAN_THRESHOLD_RATIO`。分母为正时，支持权重必须严格大于反对权重乘以配置倍率，并达到分母乘以配置比率。`anvil31337_dev` 使用 `10` 倍和 `3e15`（`0.3%`，精度为 `1e18`）。各部署按目标网络参数和链上 getter 核对，测试覆盖严格倍率与最低支持占比的边界。 [群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/05-chat-types.md#黑名单) · [Anvil 开发配置](https://github.com/LOVE20BSC/anvil/blob/main/params/anvil31337_dev/group-chat.params)
+治理封禁验收覆盖社区群的成员治理权、行动主群和治理群对绑定行动的实投票数、四类自治群聊使用的当前全社区治理权分母、撤票和任何人刷新。`GovVotedBanSource` 在构造时固定 `MIN_SUPPORT_TO_OPPOSE_MULTIPLIER` 与 `BAN_THRESHOLD_RATIO`。分母为正时，支持权重必须严格大于反对权重乘以配置倍率，并达到分母乘以配置比率。`anvil31337_dev` 使用 `10` 倍和 `3e15`（`0.3%`，精度为 `1e18`）。各部署按目标网络参数和链上 getter 核对，测试覆盖严格倍率与最低支持占比的边界。 [治理禁言规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/05-gov-voted-ban-source.md) · [Anvil 开发配置](https://github.com/LOVE20BSC/anvil/blob/main/params/anvil31337_dev/group-chat.params)
 
 **测试方式**：
 - 单元测试：`action/test/GroupActionExecutor.t.sol` 的参与索引分页与归属计数场景
@@ -350,7 +350,7 @@ Provider 激励覆盖 0 至 `MAX_PROVIDER_LAYERS` 层追溯和比例配置。检
 
 `totalGroupActionReward == 0` 时本轮没有结算路径：任意角色的领取请求都先回滚 `MemberRewardPoolEmpty`（服务预算为零先于角色权重判定）；分母非零但调用者没有任何角色权重时回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
 
-Provider 与合伙人的候选链群行动分页须覆盖先按链群、再按链群行动，且领取后分页稳定。批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`。任一元素失败整批回滚，调用方可去重后重试。规模验收覆盖 10,000 人各参与 10 个行动，一层与全部层的领取 gas 对照，以及不同 Provider 大批首次写分后分小批续验。气耗超限时准备批次可缩到 1。A、C 已领时，准备扫过 A、B 后只支付 B。另一个服务提案可复用同一份链群行动统计。[Action 验收](https://github.com/LOVE20BSC/action/blob/main/docs/specs/08-testing.md)
+Provider 与合伙人的候选链群行动分页须覆盖先按链群、再按链群行动，且领取后分页稳定。批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`。任一元素失败整批回滚，调用方可去重后重试。规模验收覆盖 10,000 人各参与 10 个行动，一层与全部层的领取 gas 对照，以及不同 Provider 大批首次写分后分小批续验。气耗超限时准备批次可缩到 1。A、C 已领时，准备扫过 A、B 后只支付 B。另一个服务提案可复用同一份链群行动统计。[链群服务结算](https://github.com/LOVE20BSC/action/blob/main/docs/specs/06-group-service-executor.md)
 
 **测试方式**：
 - 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、32 项批量、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（候选分页）和 `action/test/GroupServicePartners.t.sol`（二次分配）的服务结算场景

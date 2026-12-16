@@ -53,7 +53,7 @@
 
 ## 相关文档
 
-- [群聊生命周期](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/01-lifecycle.md)
-- [群聊规则](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/02-rules.md)
-- [群聊事件与错误](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/07-events-errors.md)
+- [GroupChat](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/01-group-chat.md)
+- [发言来源与插件](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/03-post-sources-and-plugins.md)
+- [群聊接口](https://github.com/LOVE20BSC/group-chat/tree/main/src/interfaces)
 - [群聊迁移差异](../specs/CHANGES-group-chat.md)

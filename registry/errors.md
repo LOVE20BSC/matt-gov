@@ -227,11 +227,11 @@
 | group-chat | `NotGroupOperator(uint256,uint256)` | `0x20e5d297` | `IGroupAdminErrors`, `IGroupChatBanListErrors`, `IGroupChatErrors`, `IGroupMemberErrors` | 4 |
 | group-chat | `NotGroupOwner(uint256)` | `0x54a55079` | `IGroupChatErrors` | 1 |
 | group-chat | `NotMemberOwner(uint256)` | `0x33393244` | `IGovVotedBanSourceErrors`, `IGroupChatErrors` | 2 |
+| group-chat | `PhaseNotStarted(uint256,uint256)` | `0xbea26bb5` | `IGroupChatErrors` | 1 |
 | group-chat | `PluginNotContract(address)` | `0x54752274` | `IGroupChatErrors` | 1 |
 | group-chat | `PostingNotAllowed(uint256)` | `0x27dcd12b` | `IGroupChatErrors` | 1 |
 | group-chat | `QuotedMessageNotFound(uint256,uint256)` | `0xaeb2440f` | `IGroupChatErrors` | 1 |
 | group-chat | `Reentrant()` | `0xed3ba6a6` | `IGroupChatErrors` | 1 |
-| group-chat | `RoundNotStarted(uint256,uint256)` | `0xea74f32b` | `IGroupChatErrors` | 1 |
 | group-chat | `ScopeRejected(uint256,uint256,address)` | `0x425c5f1a` | `IGroupChatErrors` | 1 |
 | group-chat | `ScopeSourceFailed(uint256,address)` | `0x3b5866a6` | `IGroupChatErrors` | 1 |
 | group-chat | `SourceNotContract(address)` | `0x05dbf84e` | `IGroupChatErrors` | 1 |

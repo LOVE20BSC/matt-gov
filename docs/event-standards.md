@@ -215,7 +215,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 强制要求：
 
 - 根键（该事件所属域的顶层标识）必须是第一个字段。根键由发射者自身代表时可以省略：`LOVE20Token` 的 `TokenMinted` / `TokenBurned`、`MemberNFT` 的 `MemberMinted`、`Phase` 的 `PhaseSynchronized` 都不带根键字段。
-- 同一事件族内槽位固定，不得族内漂移；各族由 `script/events/check-events.py` 按 `script/events/event-families.txt` 校验（族覆盖、根键首字段、`round` 锚点），ABI 顺序由 `script/events/events-baseline.txt` 锁定。
+- 同一事件族内槽位固定，不得族内漂移；各族由 `script/events/check-events.py` 按 `script/events/event-families.txt` 校验（族覆盖、根键首字段、`round` / `phase` 锚点），ABI 顺序由 `script/events/events-baseline.txt` 锁定。
 - actor 的 id 必须在其地址之前（`operatorId` → `operator`）；actor 地址与对象地址不共槽位。
 - 配置/状态事件默认先携带新值、后携带旧值（`prev*` / `old*`）；整组替换按新组→旧组；旧值组内部沿用新值组的槽位顺序。同一维度以「前后两个取值」本身为事实的字段对按时间顺序排列，不适用新值优先：`PhaseSynchronized` 的 `currentPhaseBlocks`（`phase` 的段长）先于 `nextPhaseBlocks`（`phase + 1` 起的段长）。
 
@@ -239,8 +239,8 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | action.service | 根键 → serviceActionId → round → 对象链（groupId 或 actionTokenAddress）→ 源链/角色 → 数值 | `PartnerPaid`、`ProviderPaid`、`ServiceRewardsDistributed`、`ServiceOwnerRewardBurned` |
 | gc.management | 根键 → 对象标识（id 或对象地址）→ actor id → actor 地址 → 新值组 → 旧值组 | `AdminChanged`、`MemberStatusChanged`、`AdminSenderBanChanged`、`GroupChatActivated`、`PostingAllowedChanged`、`ScopeSourceChanged`、`BanSourceChanged`、`BeforePostPluginChanged`、`AfterPostPluginChanged` |
 | gc.ban-vote | 根键 → targetSenderId → voterId → 布尔 → 数值 | `SenderBanVoteCast`、`SenderBanVoteCleared`、`GovSenderBanChanged` |
-| gc.message | 根键 → messageId → senderId → sender → round → 引用 messageId → 数值/布尔 → content | `MessagePosted`、`SenderMentioned` |
-| gc.plugin | 根键 → messageId → round → pluginAddress → 错误指纹 | `AfterPostPluginFailed` |
+| gc.message | 根键 → messageId → senderId → sender → phase → 引用 messageId → 数值/布尔 → content | `MessagePosted`、`SenderMentioned` |
+| gc.plugin | 根键 → messageId → phase → pluginAddress → 错误指纹 | `AfterPostPluginFailed` |
 | gc.link | 根键 → 对象 id → actor | `TokenGroupActivated`、`GroupActionChatActivated` |
 | periphery.hub | 根键 `tokenAddress` → 主对象 `memberId` → actor → 数值 | `HubLiquidityStakedWithToken`、`HubLiquidityStakedWithNative` |
 | periphery.pair | 根键 `pairAddress` → 主对象 `to` → actor → 数值 | `HubLiquidityAddedWithToken`、`HubLiquidityAddedWithNative` |
@@ -484,7 +484,7 @@ Hub 不自建份额 / 治理权 / 等待期账本，也**不折叠** core 的质
 
    **两族的派生量都不进字段**：质押的 `prepared − remaining` 恒等于 core `LiquidityStaked` 的实际入池量（§6.9，同一 tx hash 的两层日志联立），组 LP 的 `prepared − remaining` 恒等于 Router 实际入池量（同 tx 内 `Transfer` / `Mint` 可对账）；`remaining*` 在无退款时为 `0`，两族都须有「恰好备齐、无剩余」与「比例失衡、有剩余」两类夹具。
 
-2. 每个仓库维护两份事件表：从 ABI 生成的「事件清单」基线 `script/events/events-baseline.txt`，以及「事件 → 族」映射 `script/events/event-families.txt`。检查器 `<repo>/script/events/check-events.py` 校验族覆盖、根键首字段与 `round` 锚点，并对比 ABI 基线；新增/修改/删除事件必须显式更新两份表。检查器内的族槽位表是 §6.1 的**逐仓切片**，只登记本仓发射的族，全量以本文为准；切片之外的部分（ABI 扫描、基线比对、槽位判定）各仓逐字节相同。`periphery` 建仓自带一份只含 `periphery.hub` 与 `periphery.pair` 两族的切片。各仓 `.github/workflows/ci.yml` 在 push/PR 运行该检查器。
+2. 每个仓库维护两份事件表：从 ABI 生成的「事件清单」基线 `script/events/events-baseline.txt`，以及「事件 → 族」映射 `script/events/event-families.txt`。检查器 `<repo>/script/events/check-events.py` 校验族覆盖、根键首字段与 `round` / `phase` 锚点，并对比 ABI 基线；新增/修改/删除事件必须显式更新两份表。检查器内的族槽位表是 §6.1 的**逐仓切片**，只登记本仓发射的族，全量以本文为准；切片之外的部分（ABI 扫描、基线比对、槽位判定）各仓逐字节相同。`periphery` 建仓自带一份只含 `periphery.hub` 与 `periphery.pair` 两族的切片。各仓 `.github/workflows/ci.yml` 在 push/PR 运行该检查器。
 3. 新增或修改事件时，必须同步更新覆盖矩阵与本文的对象模型；只改代码不改模型视为规范缺陷。
 4. 事件声明与 emit 点不写注释；语义只写在本文。
 5. 事件签名以各仓 `src/interfaces/` 为准；本文不复制签名。

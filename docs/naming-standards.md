@@ -159,14 +159,14 @@
 - `By<Key>Ids` 表示该键是 id 数组：`proposalInfosByProposalIds`、`voteAmountsByMemberIdByProposalIds`、`chatInfosByGroupIds`。**不设无键的 `ByIds`**——它不指名 Key，违反 P2。试探两端都不成立：若主键真的不言自明，那连 `Ids` 都不必写；可函数名又必须区分「按 id 批量」与「分页」两种读法，不写就看不出入参是数组。
 - 作用域键（`tokenAddress`、`groupId`、`chatId`）是定位不是筛选，不进名字（`messages(groupId, offset, limit, reverse)`、`actions(tokenAddress, offset, limit, reverse)`）。
 - **双向索引成对出现时，两侧都是键，都要写进名字**：`tokenAddressByGroupId` / `groupIdByTokenAddress`、`actionByGroupId` / `groupIdByActionId`。它们不是「始终存在的上下文」——每一侧都是唯一能定位结果的那把键，省略任一侧都会让读者无法预测反向查询叫什么。
-- **入参与同名读取函数冲突时**（`adminIds()`、`memberIds()`、`groupIds()`、`rounds()` 这类集合 getter 占用了最自然的名字），按 §3 硬约束 4 改参数而不是函数名；改写形态是**封闭集合**：写方向用 `<noun>List`、判断用 `checked`、读入参用 `requested`。例：`addAdmins(…, adminIdList)`、`removeMemberIds(…, memberIdList)`、`isMemberIdBatch(…, checkedMemberIds)`、`chatInfosByGroupIds(requestedGroupIds)`。
+- **入参与同名读取函数冲突时**（`adminIds()`、`memberIds()`、`groupIds()`、`phases()` 这类集合 getter 占用了最自然的名字），按 §3 硬约束 4 改参数而不是函数名；改写形态是**封闭集合**：写方向用 `<noun>List`、判断用 `checked`、读入参用 `requested`。例：`addAdmins(…, adminIdList)`、`removeMemberIds(…, memberIdList)`、`isMemberIdBatch(…, checkedMemberIds)`、`chatInfosByGroupIds(requestedGroupIds)`。
   - 写方向不用 `added` / `removed`：方向已由函数名给出，`addAdmins(addedAdminIds)` 读作「把已加的管理员 id 加进去」，既重复又没说明是数组。`List` 只声明「这是数组」，且与内部双向辅助同名（`_setMemberIds(…, memberIdList, listed)`），内外一套词。`adminIdList` / `memberIdList` 与集合 getter（`adminIds` / `memberIds`）不同名，不触发同名声明。
-- Key 取入参名去掉用途前缀后的词干：`roundInfosByRounds(…, requestedRounds)`、`chatInfosByGroupIds(…, requestedGroupIds)`、`proposalInfosByProposalIds(…, requestedProposalIds)`。`Ids` 只在载荷确实是 id 数组时使用：轮次是轮次键不是 id，`roundInfosByRoundIds` 不合格。
+- Key 取入参名去掉用途前缀后的词干：`phaseInfosByPhases(…, requestedPhases)`、`chatInfosByGroupIds(…, requestedGroupIds)`、`proposalInfosByProposalIds(…, requestedProposalIds)`。`Ids` 只在载荷确实是 id 数组时使用：阶段是阶段键不是 id，`phaseInfosByPhaseIds` 不合格。
 - 同一内部辅助函数同时服务增删两个方向时（`_checkAdminIdList`、`_setMemberIds`），入参用 `<noun>List`（`adminIdList`、`memberIdList`），与 §十一 返回值同名冲突时的逃生口一致。
 
 ### 7.4 聚合
 
-- 基数用 `Count`，且必须在末尾：`RoundSpan.messageCount`、`MessagePosted.mentionedSenderCount`。**函数级不设独立计数入口**：集合总数由分页返回的 `totalCount` 承担（§7.5），`limit = 0` 即取基数；同一集合的「分页 + Count」是两条读取路径。
+- 基数用 `Count`，且必须在末尾：`PhaseSpan.messageCount`、`MessagePosted.mentionedSenderCount`。**函数级不设独立计数入口**：集合总数由分页返回的 `totalCount` 承担（§7.5），`limit = 0` 即取基数；同一集合的「分页 + Count」是两条读取路径。
 - 求和汇总用 `total` 前缀，不限于社区级，也可带行动、成员、链群等筛选维度，如 `totalActionFinalScore`、`totalStake`、`totalGeneratedActionRewardByGroupId`、`totalGeneratedActionRewardByVerifierId`、`totalGeneratedActionRewardByProviderIdByLayer`。是否使用 `total` 取决于返回值是否为多项数值之和。
 
 ### 7.5 分页
@@ -237,16 +237,16 @@
 
 | 用途 | 形式 | 例 |
 | --- | --- | --- |
-| 存储态（可变） | `<X>State` | `AdminState`、`RoundState` |
+| 存储态（可变） | `<X>State` | `AdminState`、`PhaseState` |
 | 存储态（写入后不变） | `<X>Record` | `MessageRecord`、`VoteRecord` |
 | ABI 只读记录 | `<X>Info` | `ChatInfo`、`ProposalInfo` |
 | 入参包 | `<X>Params` | `LaunchInitParams` |
 | 配置记录 | `<X>Config` | `ChatConfig`、`GroupConfig` |
 | 计算中间体 | 名词 | `Distribution`、`Settlement` |
 
-`State` 与 `Record` 的分界是**写入后会不会变**：`RoundState` 的游标随每条消息推进，`AdminState` 的集合随增删变化，都叫 `State`；`MessageRecord` 的 content / round / blockNumber / timestamp 是发言时的快照，之后永不改写，叫 `Record`。把不可变记录叫 `State` 会让读者以为存在状态迁移。
+`State` 与 `Record` 的分界是**写入后会不会变**：`PhaseState` 的游标随每条消息推进，`AdminState` 的集合随增删变化，都叫 `State`；`MessageRecord` 的 content / phase / blockNumber / timestamp 是发言时的快照，之后永不改写，叫 `Record`。把不可变记录叫 `State` 会让读者以为存在状态迁移。
 
-**规格冻结名优先**：被 `docs/specs/` 或 `dev-standards.md` 明文冻结的类型名不按本表改名——`ChatInfo` / `Message` / `RoundSpan`（[Group Chat `00-overview`](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/00-overview.md) 逐字段保留）、`MemberStake` / `TotalStake`（`dev-standards.md` §5.2 成对登记）。本表约束的是**新增**类型，以及未被冻结的存量。`group-chat` 已清完（`ChatConfig` 按本表登记为配置记录、`StoredMessage` → `MessageRecord`）。`core` / `action` 的 `ManagedAction`、`ProposalHead` / `ProposalBody`、`VerifierApplication`、`PartnerTable`、`VoteRecord`、`OriginSubmission`、`RoundActions` 判为可接受：它们是存储态但与该合约的 ABI 记录不同名、不存在歧义，加 `State` 只是噪音，属独立批次。
+**冻结类型名优先**。已明确保留的类型名不按本表改名。`ChatInfo` / `Message` / `PhaseSpan` 的精确声明见 [IGroupChat](https://github.com/LOVE20BSC/group-chat/blob/main/src/interfaces/IGroupChat.sol)，`MemberStake` / `TotalStake` 在 `dev-standards.md` §5.2 成对登记。本表约束新增类型及未被冻结的存量。`group-chat` 已清完（`ChatConfig` 按本表登记为配置记录、`StoredMessage` → `MessageRecord`）。`core` / `action` 的 `ManagedAction`、`ProposalHead` / `ProposalBody`、`VerifierApplication`、`PartnerTable`、`VoteRecord`、`OriginSubmission`、`RoundActions` 属于存储态，但与所在合约的 ABI 记录不同名，无须仅为标识存储态而增加 `State`。
 
 禁止 `Data`/`Args` 后缀：`stakeData` → `memberStake`，`totalStakeData` → `totalStake`，`PartnerPaidArgs` → `PartnerPaidParams`。
 
@@ -296,7 +296,7 @@
 - 参数名 = 结构体字段名 = 事件字段名 = getter 参数名，四处同源。改名必须四处同改（[`event-standards.md`](event-standards.md) §6.1 已强制键名）。
 - 接口与实现参数都不带 `_`。实现侧若与状态变量同名，改参数名；冻结值按 §八 大写、可变状态在 `_` 命名空间，正常不会冲突。
 - **轮次在提案 ID、行动 ID 和人员 ID 之前。** 常见签名为 `(tokenAddress, round, proposalId, voterId, ...)`、`(tokenAddress, round, actionId, memberId)` 和 `(tokenAddress, round, memberId)`。批量结算使用 `(tokenAddress, rounds, actionIds, memberId)`，`rounds` 与 `actionIds` 按下标配对。
-- 实现、库转发与内部辅助函数采用同一顺序。`self`、协议依赖和作用域键在业务参数之前。单独用 `groupId` 定位链群时，写作 `messagesByRound(groupId, round, ...)`。荷载与标志在主体之后，分页参数 `(offset, limit, reverse)` 和 `recipient` 放在各自签名的末尾。重排时逐个核对实参，同为 `uint256` 的值传反仍可通过编译。
+- 实现、库转发与内部辅助函数采用同一顺序。`self`、协议依赖和作用域键在业务参数之前。单独用 `groupId` 定位链群时，写作 `messagesByPhase(groupId, phase, ...)`。荷载与标志在主体之后，分页参数 `(offset, limit, reverse)` 和 `recipient` 放在各自签名的末尾。重排时逐个核对实参，同为 `uint256` 的值传反仍可通过编译。
 - 返回值应具名，使 SDK 能按字段名提供访问方式。数组用复数，与函数同名时用 `<noun>List`。单结构体返回也应具名，例如 `returns (JoinInfo memory info)`。冻结接口已使用匿名返回值时，实现沿用接口的命名形态，使生成的 ABI 与该接口一致。
 - **返回值不用裸泛名**：`ids`、`list`、`items` 读不出是哪类东西，按 §7.2 的载荷记号取名（`adminIdList`、`voteAmounts`）。`List` 在这里取「数组」义，与 §7.5 分页禁 `List` 不冲突。
 - **登记例外：四个配置槽位的入参带 `Address`、字段与事件保留角色名**（§3 硬约束 4 例外二）：入参写作 `scopeSourceAddress` / `banSourceAddress` / `beforePostPluginAddress` / `afterPostPluginAddress`（`activateChat` 与四个单槽 setter 一致），而 `ChatConfig.scopeSource`、`ChatInfo.scopeSource`、`GroupChatActivated.scopeSource` 等字段与事件字段保持角色名。同槽位的内部辅助（`_setSource` 的 `sourceAddress`、`_setPostPlugin` 的 `pluginAddress`）服务增删两个方向，保留通用名，同 §7.3 的 `<noun>List` 逃生口。

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 了解 LOVE20 协议、术语和社区参与规则 | [公开协议文档](https://github.com/LOVE20BSC/docs/blob/main/index.md)与[正式术语表](https://github.com/LOVE20BSC/docs/blob/main/GLOSSARY.md) | 协议向社区如何解释，公开使用哪些正式术语？ |
 | 追溯 Thinkium 销毁活动及 BSC 首币份额 | [首币公平发射](https://github.com/LOVE20BSC/docs/blob/main/core/fair-launch.md) | 首币份额来自哪些公开记录，如何核对？ |
-| 了解协议设计目标与激励机制的论证 | [LOVE20 宣言](https://github.com/LOVE20BSC/docs/blob/main/manifesto.md)、[Core 设计白皮书](https://github.com/LOVE20BSC/core/blob/main/docs/whitepaper-core.md)与 [Action 白皮书](https://github.com/LOVE20BSC/action/blob/main/docs/DESIGN_WHITEPAPER.md) | 设计要解决什么问题，参与和激励机制如何形成整体论证？ |
+| 了解协议设计目标与激励机制的论证 | [LOVE20 宣言](https://github.com/LOVE20BSC/docs/blob/main/manifesto.md)、[Core 设计白皮书](https://github.com/LOVE20BSC/core/blob/main/docs/whitepaper-core.md) | 设计要解决什么问题，参与和激励机制如何形成整体论证？ |
 | 确认 BSC 合约应实现的行为 | 进入 [Core](https://github.com/LOVE20BSC/core/blob/main/docs/specs/README.md)、[Action](https://github.com/LOVE20BSC/action/blob/main/docs/specs/README.md)、[Group Chat](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/README.md) 或 [Compatibility](https://github.com/LOVE20BSC/compatibility/blob/main/SPEC.md) 当前规格 | 目标行为、模块关系和验收条件是什么？ |
 | 查找旧组织到 BSC 的迁移过程与历史对账 | [迁移地图](../.scratch/bsc-protocol-migration/map.md)、[旧代码基线与仓库矩阵](repositories.md)、[迁移差异清单](specs/README.md)和[接口对账](../.scratch/interface-diff/README.md) | 仓库如何迁移，旧代码来源是什么，接口与行为差异如何裁决？ |
 | 理解跨仓领域关系和当前架构 | [领域上下文](../CONTEXT.md) | 主体、轮次、Executor 与仓库之间如何关联？ |

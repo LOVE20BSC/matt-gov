@@ -31,30 +31,30 @@ Action 通过 `ActionTarget` 接入 Core。
 | `N+2` | 链群行动验证并登记来源结果。链群服务复用这些结果，链群 owner 可在此阶段设定二次分配。 | 轮次开放结算。 |
 | `N+3` 起 | 链群行动和链群服务开放结算。 | 已开放的轮次可以继续结算。 |
 
-例如第 **10** 轮在第 **11** 阶段加入，第 **12** 阶段可结算 LP 行动，也正是链群行动的验证阶段。第 **13** 阶段起可结算两类链群提案。加入阶段结束后固定该轮参与记录，验证阶段结束后固定该轮链群验证记录。历史结算继续引用原轮次。 [行动轮次规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/02-phase-model.md)
+例如第 **10** 轮在第 **11** 阶段加入，第 **12** 阶段可结算 LP 行动，也正是链群行动的验证阶段。第 **13** 阶段起可结算两类链群提案。加入阶段结束后固定该轮参与记录，验证阶段结束后固定该轮链群验证记录。历史结算继续引用原轮次。 [行动轮次规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/01-executor-base.md)
 
 加入轮共用 `ActionRoundAxis`。各 Executor 根据自己的轮次规则校验成员操作和最早结算阶段，并核对业务资格。
 
 ## Executor 分工
 
-提案绑定的 Executor 向 Target 写入通用的加入和退出登记。具体参与量、资产、验证结果和成员结算由对应 Executor 保存。 [参与规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/03-participation.md)
+提案绑定的 Executor 向 Target 写入通用的加入和退出登记。具体参与量、资产、验证结果和成员结算由对应 Executor 保存。 [参与规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/01-executor-base.md)
 
 ### 链群行动与链群服务
 
 - **`GroupActionExecutor`** 管链群激活、成员参与、验证者选举和评分。在 `N+2` 可以通过 `actionReward` 读取 Core 为已结束的投票轮计算的额度。每项源行动在所有参与链群都完成验证、总得分和提案激励均为正时，登记本项额度，并累计到来源社区的当轮总额和验证者权重。成员按最终得分占全行动总分的比例获得激励。 [链群行动规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md)
-- **`GroupServiceExecutor`** 管链群 owner 和验证者的服务加入、服务激励与二次分配。它从绑定的 `GroupActionExecutor` 读取**指定来源社区、同一轮**的已登记结果。每个来源行动独立判断是否计入。验证阶段结束后，即使尚无来源行动成员领取，服务也可以结算。 [链群服务规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/06-service-executor.md)
+- **`GroupServiceExecutor`** 管链群 owner 和验证者的服务加入、服务激励与二次分配。它从绑定的 `GroupActionExecutor` 读取**指定来源社区、同一轮**的已登记结果。每个来源行动独立判断是否计入。验证阶段结束后，即使尚无来源行动成员领取，服务也可以结算。 [链群服务规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/06-group-service-executor.md)
 
 服务激励来自**服务提案自己的预算**。同轮源行动激励总额是分配分母，验证者按自己完成验证的源行动额度计权，链群 owner 按本链群在源行动中的激励份额计权。服务提案配置两个角色的预算比例。owner 部分再应用治理上限及当轮适用的二次分配配置。
 
 ### LP 行动
 
-**`LpExecutor`** 校验和托管提案指定的流动性凭证，记录每轮存入、撤回和时间扣减。加入结束后，用该成员的有效数量占全体有效数量的比例分配该提案激励。启用治理上限时，按领取时的治理权计算上限并销毁超出部分。 [LP 行动规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/04-lp-executor.md)
+**`LpExecutor`** 校验和托管提案指定的流动性凭证，记录每轮存入、撤回和时间扣减。加入结束后，用该成员的有效数量占全体有效数量的比例分配该提案激励。启用治理上限时，按领取时的治理权计算上限并销毁超出部分。 [LP 行动规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/02-lp-executor.md)
 
 ## 结算与资金流向
 
 1. **成员向 Executor 结算。** 身份 NFT 的当前持有人指定提案和轮次。Executor 校验该轮处于提案创建轮与当前已开放的结算轮之间，成员尚未结算，并满足有效参与量、验证结果或服务权重等业务条件。
 2. **Core 为该提案该轮整笔铸造一次。** 有效的首次成员结算中，Executor 通过 `ActionTarget` 请求 `Mint.mintProposalReward`。`ActionTarget` 确认调用者是该提案绑定的 Executor，并核对提案的当轮投票状态。Core 校验登记的 Target、已结束的投票轮、激励门槛及铸造状态，再把该提案的整笔激励直接铸给绑定的 Executor。Core 按 `(tokenAddress, proposalId, round)` 去重。 [Core Mint 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/07-mint.md)
-3. **Executor 按成员分配。** 后续有效领取走已铸造余额，每笔按 `(tokenAddress, proposalId, round, memberId)` 记账。转账付给各收款身份 NFT 的当前持有人。转账和销毁总额受该提案该轮已铸造额度约束。若本次应付和应销毁金额都为零，或转账失败，交易整体回滚。达标但缺少有效参与或完整验证的行动，整笔激励保持预留状态。 [行动铸造规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/07-minting.md)
+3. **Executor 按成员分配。** 后续有效领取走已铸造余额，每笔按 `(tokenAddress, proposalId, round, memberId)` 记账。转账付给各收款身份 NFT 的当前持有人。转账和销毁总额受该提案该轮已铸造额度约束。若本次应付和应销毁金额都为零，或转账失败，交易整体回滚。达标但缺少有效参与或完整验证的行动，整笔激励保持预留状态。 [行动铸造规格](https://github.com/LOVE20BSC/action/blob/main/docs/specs/01-executor-base.md)
 
 以第 10 轮为例，假设以下提案均达标、治理上限关闭、链群 owner 的份额全部自留。金额以代币最小单位计。
 

@@ -33,7 +33,7 @@
 
 ## 移除群内 NFT 委托（2026-10-31）
 
-用户确认：删除 `GroupChatDelegate`，群聊授权只认 NFT 当前持有人。这是对「原样迁移」的明确差异，现行行为以 [01-lifecycle.md](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/01-lifecycle.md) 为准：
+用户确认：删除 `GroupChatDelegate`，群聊授权只认 NFT 当前持有人。这是对「原样迁移」的明确差异，现行行为见 [GroupChat](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/01-group-chat.md) 和[权限与名单](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/02-group-permissions.md)：
 
 - **删除合约与接口**：`GroupChatDelegate.sol`、`IGroupChatDelegate.sol`；四个合约与接口删除 `GROUP_DELEGATE_ADDRESS` getter；`GroupChat` / `GroupAdmin` / `GroupMember` / `GroupChatBanList` 不再解析 owner/delegate。
 - **构造链**：`GroupAdmin` 构造函数改为 `(groupAddress, maxAdminIds)`，不再从委托合约派生 `GROUP_ADDRESS`；部署脚本少部署一个合约（13 → 12），`11_deploy.sh` / `21_check.sh` / `31_verify.sh` 的键集合与校验项同步。
