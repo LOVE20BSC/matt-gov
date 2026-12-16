@@ -369,7 +369,7 @@ v1 基线：
 
 当前派生缓存清单与推导来源见 `.scratch/events-spec/01-gap-table.md` §7，包括 Launch credit、Stake LP 基准、pair 地址、Phase 观测、holder 集合、手续费结算除数、`govRatioAtMint`、验证排名、provider 索引、join block/amount、mint nonce、ban operator 状态、admin 有效性与消息索引。
 
-以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`OriginScoresSubmitted` 的逐项原始分与逐成员加权分（事件只记录本批 `submittedMemberCount`，逐项值通过 `originScore` / `finalScore` 查询）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按来源行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减。
+以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`OriginScoresSubmitted` 的逐项原始分与逐成员加权分（事件只记录本批 `submittedMemberCount`，逐项值通过 `originScore` / `finalScore` 查询）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按链群行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减。
 
 **同 payload 内的恒等冗余优先删除，不登记为派生缓存**：若某字段恒等于同一事件 payload 中另外两个字段的乘积或比值，它不构成独立事实，携带即冗余，删除后折叠能力不下降。`LiquidityStaked` 的成员后置治理权即属此类——它恒等于同事件的 `liquidityShares × promisedWaitingPhases`（`Stake._govPowerOf` 的实现），因此不设 `govPower` 字段；`BoostStaked` 的 payload 里没有 `liquidityShares`，同名字段不可由本事件推导，故保留。这与 §6.7「旧值由新值恒等可推时可以省略」同源，区别只在省略的是同 payload 内的派生量而非旧值。
 
