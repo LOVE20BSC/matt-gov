@@ -43,6 +43,8 @@
 
 ## 当前进度
 
+- 2026-12-17，设计者已审阅 Group Chat 整体稿，除管理员 NFT 转移与措辞反馈外，其余内容确认。核对最新提交 `c4447cda2e1c830d4288069c445b5d200cc83eb0` 后修正行为稿，管理员身份编号转移后保留资格，新持有人行权；群聊 NFT 转移不清空名单。建议名称“去中心化自治群聊”暂用于行为稿，尚未扩散到正式术语表。“已登记的代币社区”改为首币或子币对应的社区，并解释 Launch 登记为链上识别。最新 Group Chat 全量 14 套件 197 项通过。未改代码、正式规格或依赖指针。
+
 - Group Chat 首轮独立行为提取已完成，交付[整体流程与权限边界](group-chat-lifecycle-behavior.md)，待用户确认。基线为 Group Chat `62887ce4856e0ff81f0d51c6cb43aab677aad0f5`，实际锁定 Action `56a8e0990501ece392ee83582056ff5381cb0071` 与 Core `b544b1163207f932a1cb267f9d402a7feb24b04c`，尚未升级到工作区最新两仓。先读源码、接口和测试，形成初稿后对照旧规格 00/01/02/05，未发现影响整体流程的冲突。`forge test --offline` 14 套件 196 项通过。未改 Group Chat 代码或正式文档，未将通过测试视为设计确认；完整新依赖兼容性留作后续核对。
 
 - 2026-12-16 更新后的基线为 Core `b938ee7f029a4b09f5434fb20c01b98b3eaaf79c`、Action `c0deb5556992b767edee6a693be67b0a73d59488`。已查看此前文档检查点之后的提交及规格差异，两仓当前工作区干净。Core 涉及加速权命名、推举限制、取消激励命名、超限仓位融合、空投绝对起始轮；Action 涉及 LP 行动门槛及历史、链群配置、验证者候选资格、取消验证批量上限、角色和被激励社区术语、阶段历史、LP 行动封顶快照等。后续以最新源码、规格及锁定依赖继续，不把旧行为底稿当成当前规则。本轮未重新执行这些实现变更的测试，也未做完整一致性审计。
@@ -87,7 +89,7 @@
 - [全仓文档清册](inventory.md)（初盘，待逐项核实）
 - [最小文档体系](authority-matrix.md)（三类必需文档及优先顺序，待用户确认）
 - [未决问题与设计差异](open-questions.md)
-- [Group Chat 整体流程与权限边界](group-chat-lifecycle-behavior.md)（首轮源码提取，待设计者确认）
+- [Group Chat 整体流程与权限边界](group-chat-lifecycle-behavior.md)（整体已审阅，管理员规则已对照最新代码修正，自治群聊名称为建议）
 - [Core 生命周期当前实现行为草稿](core-lifecycle-behavior.md)（总览已审阅）
 - [Action 生命周期当前实现行为草稿](action-lifecycle-behavior.md)（已确认）
 - [LP Executor 当前实现行为草稿](action-lp-behavior.md)（已确认）
