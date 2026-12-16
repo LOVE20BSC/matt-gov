@@ -97,12 +97,14 @@
       "signature": "DeactivationLockedInActivatedRound(uint256,uint256)"
     },
     {
-      "declarations": 1,
+      "declarations": 2,
       "files": [
-        "action/src/interfaces/IGroupActionExecutor.sol"
+        "action/src/interfaces/IGroupActionExecutor.sol",
+        "action/src/interfaces/IGroupManager.sol"
       ],
       "interfaces": [
-        "IGroupActionExecutorErrors"
+        "IGroupActionExecutorErrors",
+        "IGroupManagerErrors"
       ],
       "repo": "action",
       "selector": "0x71a24cf3",
@@ -147,18 +149,6 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
-      ],
-      "interfaces": [
-        "IGroupActionJoinErrors"
-      ],
-      "repo": "action",
-      "selector": "0xbf0861bd",
-      "signature": "GroupAccountsFull(uint256,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
         "action/src/interfaces/IGroupManager.sol"
       ],
       "interfaces": [
@@ -167,30 +157,6 @@
       "repo": "action",
       "selector": "0xe36ee043",
       "signature": "GroupAlreadyActivated(uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
-      ],
-      "interfaces": [
-        "IGroupActionJoinErrors"
-      ],
-      "repo": "action",
-      "selector": "0x5b3f94ec",
-      "signature": "GroupCapacityExceeded(uint256,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
-      ],
-      "interfaces": [
-        "IGroupActionJoinErrors"
-      ],
-      "repo": "action",
-      "selector": "0xda731d54",
-      "signature": "GroupMaxJoinAmountExceeded(uint256,uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -295,30 +261,6 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
-      ],
-      "interfaces": [
-        "IGroupActionManagerErrors"
-      ],
-      "repo": "action",
-      "selector": "0xfc04f2b0",
-      "signature": "InsufficientActivationMinGovRatio(uint256,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/ILpExecutor.sol"
-      ],
-      "interfaces": [
-        "ILpExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0x39a246e7",
-      "signature": "InsufficientGovRatio(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
         "action/src/interfaces/IGroupActionJoin.sol"
       ],
       "interfaces": [
@@ -339,18 +281,6 @@
       "repo": "action",
       "selector": "0xcb0c249f",
       "signature": "InsufficientStakeReserve(address,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionExecutor.sol"
-      ],
-      "interfaces": [
-        "IGroupActionExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0x828ac3ed",
-      "signature": "InvalidActivationMinGovRatio(uint256)"
     },
     {
       "declarations": 1,
@@ -417,18 +347,6 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
-      ],
-      "interfaces": [
-        "IGroupActionManagerErrors"
-      ],
-      "repo": "action",
-      "selector": "0x24fbf4de",
-      "signature": "InvalidMaxJoinAmount(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
         "action/src/interfaces/IGroupActionExecutor.sol"
       ],
       "interfaces": [
@@ -437,18 +355,6 @@
       "repo": "action",
       "selector": "0x1b42d872",
       "signature": "InvalidMaxJoinAmountRatio(uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/ILpExecutor.sol"
-      ],
-      "interfaces": [
-        "ILpExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0x30a418eb",
-      "signature": "InvalidMinGovRatio(uint256)"
     },
     {
       "declarations": 1,
@@ -693,8 +599,8 @@
         "IGroupPartnersErrors"
       ],
       "repo": "action",
-      "selector": "0xe12cb040",
-      "signature": "PartnerArrayLengthMismatch(uint256,uint256,uint256)"
+      "selector": "0x6c65664f",
+      "signature": "PartnerArrayLengthMismatch(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -815,18 +721,6 @@
       "repo": "action",
       "selector": "0x6ce01173",
       "signature": "QuotaNotGranted(uint256,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupPartners.sol"
-      ],
-      "interfaces": [
-        "IGroupPartnersErrors"
-      ],
-      "repo": "action",
-      "selector": "0x56fa372b",
-      "signature": "RemarkTooLong(uint256,uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -1045,18 +939,6 @@
       "repo": "action",
       "selector": "0x6ea46b42",
       "signature": "UnknownSourceAction(address,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionVerify.sol"
-      ],
-      "interfaces": [
-        "IGroupActionVerifyErrors"
-      ],
-      "repo": "action",
-      "selector": "0x3b91a8c8",
-      "signature": "VerificationBatchTooLarge(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -1305,10 +1187,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupActionExecutor.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupActionExecutorErrors"
       ],
       "repo": "action",
       "selector": "0x155083e4",
@@ -1411,30 +1293,6 @@
       "repo": "action",
       "selector": "0x7a448f07",
       "signature": "ZeroRewardWeight(address,uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
-      ],
-      "interfaces": [
-        "IGroupActionManagerErrors"
-      ],
-      "repo": "action",
-      "selector": "0xff732877",
-      "signature": "ZeroTotalGovPower(address)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionVerify.sol"
-      ],
-      "interfaces": [
-        "IGroupActionVerifyErrors"
-      ],
-      "repo": "action",
-      "selector": "0x113ea934",
-      "signature": "ZeroVerifierGovPower(address,uint256)"
     },
     {
       "declarations": 1,
@@ -2065,8 +1923,8 @@
         "IMintErrors"
       ],
       "repo": "core",
-      "selector": "0x9e185f69",
-      "signature": "ProposalRewardAlreadyBurned(address,uint256,uint256)"
+      "selector": "0x27d80902",
+      "signature": "ProposalRewardAlreadyCancelled(address,uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -3633,26 +3491,19 @@
         "periphery:ILOVE20HubErrors"
       ],
       "signature": "ZeroRecipientAddress()"
-    },
-    {
-      "declarations": [
-        "action:IGroupActionManagerErrors",
-        "core:ISubmitErrors"
-      ],
-      "signature": "ZeroTotalGovPower(address)"
     }
   ],
   "summary": {
-    "declarations": 318,
+    "declarations": 307,
     "repos": {
-      "action": 128,
+      "action": 117,
       "core": 104,
       "group-chat": 45,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 288,
-    "unique_signatures": 269
+    "signatures": 276,
+    "unique_signatures": 258
   }
 }

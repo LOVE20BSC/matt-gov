@@ -25,7 +25,7 @@
 | `<Subject><State>` | `GroupNotActive(groupId)`、`ProposalNotFound(tokenAddress, proposalId)` | 身份/记录/生命周期 |
 | `Zero<Field>` | `ZeroTokenAmount()`、`ZeroRecipientAddress()` | 非合约参数的零值（金额/计数/ID/recipient/target）；必填合约依赖用 `*NotContract` |
 | `Invalid<Field>` | `InvalidFeeSettlementRatio(value)`、`InvalidTokenSymbolLength(length, expected)` | 值/格式/范围非法 |
-| `<Subject>Exceeded` | `MaxSupplyExceeded(requested, remaining)`、`GroupCapacityExceeded(groupId, actual, limit)`、`LaunchCountLimitExceeded(tokenAddress, requested, remaining)` | 数值/额度/数量上限 |
+| `<Subject>Exceeded` | `MaxSupplyExceeded(requested, remaining)`、`ActionMaxJoinAmountExceeded(memberId, actual, limit)`、`LaunchCountLimitExceeded(tokenAddress, requested, remaining)` | 数值/额度/数量上限 |
 | `Too<Size>` | `ContentTooLong(length, maxLength)`、`TooManyPartners(count, maxCount)` | 长度/基数等尺寸语义 |
 | `Not<Role>Owner/Operator` | `NotMemberOwner(memberId)`、`NotGroupOperator(groupId, operatorId)` | 角色鉴权 |
 | `Already<State>` | `AlreadyInOtherGroup(memberId, existingGroupId, requestedGroupId)`、`ChatAlreadyActivated(groupId)` | 重复状态/操作 |

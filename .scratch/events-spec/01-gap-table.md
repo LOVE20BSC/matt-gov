@@ -79,7 +79,7 @@
 | 19 | `ServiceRewardDistributed` `IGroupServiceExecutor:17` | `ServiceRewardsDistributed` | 改名 | 不变 | `cacheDenominator` 为派生缓存（§7） |
 | 20 | `Joined` `IGroupServiceExecutor:29` | `ServiceJoined` | 改名 | 不变 | — |
 | 21 | `Exited` `IGroupServiceExecutor:35` | `ServiceExited` | 改名 | 不变 | 与 LP 的 `Exited` topic0 冲突随改名消除 |
-| 22 | `OriginScoresSubmitted` `IGroupActionVerify:13` | `OriginScoresSubmitted` | 改形 | 增 `totalFinalScore`、`verifiedGroupCount`、`roundVerified`（后置累计）与 `groupVerified`（本批是否收尾该群） | 逐成员 finalScore 由 raw scores + `GroupActionJoined.amount` 推导；见 O10 |
+| 22 | `OriginScoresSubmitted` `IGroupActionVerify:13` | `OriginScoresSubmitted` | 改形 | 增 `totalActionFinalScore`、`verifiedGroupCount`、`roundVerified`（后置累计）与 `groupVerified`（本批是否收尾该群）；本批人数改为 `submittedMemberCount`，不再带逐项 `scores` | 逐项原始分与逐成员 finalScore 不承诺由事件流重建，查 `originScore` / `finalScore`；见 O10 |
 | 23 | `VerifierApplicationSubmitted` `IGroupActionVerify:22` | `VerifierApplicationSubmitted` | 改形 | 增 `description`（≤1024B）、`previousApplicationId`（被替换的旧申请）与 `hasPreviousApplication` | 覆盖替换动作静默写 |
 | 24 | `VerifierApplicationCancelled` `IGroupActionVerify:29` | `VerifierApplicationCancelled` | 保留 | 不变 | — |
 | 25 | `VerifierStakeDeposited` `IGroupActionVerify:36` | `VerifierStakeDeposited` | 保留 | 不变 | — |
@@ -213,7 +213,7 @@
 | O7 | `RecipientTableChanged` 旧+新三数组 + `GroupConfigChanged` 旧+新五字段 | 按 Q29(b)/Q32(a) 执行 | 低频配置事件体积翻倍；需给 remarks 加单串上限（建议 256B） |
 | O8 | `LpExecutor.withdraw` 全额提取是否补发 `LpExited`？ | 已确认：只要 `_clearJoinState` 执行（全额 withdraw 或 exit），统一发 `LpWithdrawn` + `LpExited`；`exit()` 补 `LpWithdrawn` | 两处 emit + 测试；纳入事件重构 |
 | O9 | `forceExit` 的语义与命名 | 已改判：executor 故障时的兜底，只清 ActionTarget 注册表并发 `JoinStateCleared(forced=true)`；**不回调 executor**、不结算资金、不发 `*Exited`；重命名 `forceClearJoinState`（现有 `clearJoinState` 是 executor 回调，不能复用） | 防止有问题的 executor 永久污染成员行动清单；不新增失败事件；实现仅为改名与文档 |
-| O10 | `OriginScoresSubmitted` 的逐成员 finalScore / LP 的 `_govRatioAtMint` 是否补字段？ | 先按派生缓存；若要求绝对自足再补 | 事件体积 vs 折叠复杂度 |
+| O10 | `OriginScoresSubmitted` 的逐成员 finalScore / LP 的 `_govRatioAtMint` 是否补字段？ | 2026-12-16：`OriginScoresSubmitted` 不再带逐项 `scores`；逐项原始分与 finalScore 不承诺由事件流重建，通过 `originScore` / `finalScore` 查询（§6.9 窄名单）。其余保持派生缓存 | 事件体积 vs 折叠复杂度 |
 | O11 | `GovRewardMinted.burnReward` 是否删除？ | **2026-10-28 改判：保留**。`RewardBurned` 不带 `memberId`，成员归属只能由 `GovRewardMinted` 给出；且 `voteReward + boostReward == 0 && burnReward > 0` 可达，事件名 `Minted` 会失真 | 多一个与 `RewardBurned` 同值的字段，属有意冗余（§3.1） |
 | O12 | 需新增的链上上限：`TokenLaunched.name/symbol`（init 路径）、`ProposalCreated.title/details`、`verificationKeys/Descriptions`、`verificationValues`、`remarks`、`targetData` | 全部加上限并写入规范；具体数值见 O4–O7 | 接口级校验变更 |
 | O13 | `PostMessage` indexed 是否改为 `groupId, messageId, senderId`？ | 是；`senderAddress` 入 payload | 提高按消息 id 过滤能力；地址过滤需后置 |

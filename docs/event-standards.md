@@ -47,7 +47,7 @@
 - 一个聚合量被多个事件改变时（例如 `Stake` 的治理权总量、加速份额总量），**每个改变点都应当携带后置总量**；只在一部分改变点携带属于族内漂移，消费方无法判断字段缺失是「没变」还是「没记」。只在单个事件上变化的聚合量（如 `Stake.totalBurnedToken`）同样在改变它的事件上携带总量，使该维度有可直接对账的锚点。
 - `PromisedWaitingPhasesIncreased` 沿用增量载荷。按日志顺序将 `govPowerAdded` 加到上一个社区总治理权即可对账。 [Stake 事件](https://github.com/LOVE20BSC/core/blob/main/docs/specs/04-stake.md#事件)
 - **族内漂移按槽位语义判定**。同一族的事实若需要不同的角色或旧值，允许在族表给定的槽位序列内增减字段。`LiquidityStaked` 和 `BoostStaked` 支持代付，用 `caller` 与 `memberOwner` 记录发起者和仓位持有人，用 `prevPromisedWaitingPhases` 记录旧等待期。独立提高等待期的操作要求持有人发起，`PromisedWaitingPhasesIncreased` 用 `previous` 记录旧等待期。
-- 同一金额出现在两条事件中不构成重复表达，前提是两条事件描述的是不同事实、且各自需要该金额：`GovRewardMinted.burnReward` 与同笔 `RewardBurned(BoostOverflow).amount` 同值，前者给出成员归属（`RewardBurned` 不带 `memberId`），后者记全局销毁账本。此类跨事件冗余必须在模块规格中登记理由。
+- 同一金额出现在两条事件中不构成重复表达，前提是两条事件描述的是不同事实、且各自需要该金额：`GovRewardMinted.burnReward` 与同笔 `RewardCancelled(BoostPoolCancelled).amount` 同值，前者给出成员归属（`RewardCancelled` 不带 `memberId`），后者记全局销毁账本。此类跨事件冗余必须在模块规格中登记理由。
 - 父事件可以携带其子事实的**条数锚点**（`MessagePosted.mentionedSenderCount` = 紧随其后、同 `messageId` 的 `SenderMentioned` 条数）：消费者无须依赖「下一条同类父事件之前」的区间约定即可确定子事实清单长度。该值必须等于按日志顺序折叠出的条数，属有意冗余，须在模块规格与 §8.1 恒等对清单登记。
 - 同一事实不得由多条事件重复表达；同一状态维度的不同迁移可以拆成不同事件类（例如 `Activated` 与 `Deactivated`）。
 
@@ -345,7 +345,6 @@ v1 基线：
 | `GroupActionCreated.verificationKeys` / `verificationDescriptions` | ≤16 项，每项 ≤1024 字节 |
 | `ServiceActionCreated.providerIncentiveRatios` | ≤`MAX_PROVIDER_LAYERS` 项 |
 | `GroupActionJoined.verificationValues` | ≤16 项，每项 ≤1024 字节 |
-| `OriginScoresSubmitted.scores` | ≤`MAX_VERIFICATION_BATCH`（100） |
 | `VerifierCandidateJoined.description` / `VerifierCandidateDescriptionUpdated.description` | 各 ≤1024 字节 |
 | `VerifierStakeWithdrawn.failedRounds` | ≤3 项 |
 | `AirdropSnapshotUriUpdated.snapshotUri` / `prevSnapshotUri` | 各 ≤256 字节（`MAX_SNAPSHOT_URI_BYTES = 256`） |
@@ -353,6 +352,8 @@ v1 基线：
 新值在 `updateSnapshotUri` 写入/emit 前按 `bytes(snapshotUri).length` 校验，旧值为上一次同样受该上限约束的存储值，两个 `string` 字段同界。
 
 无界字段不得进入事件。确实无法加上限的文本属于元数据，必须列入「不承诺重建」的窄名单，不得静默遗漏。
+
+`OriginScoresSubmitted` 只记录本批人数 `submittedMemberCount`，不携带逐项 `scores`；单批人数不设协议级上限，由调用者根据剩余成员与可用 gas 自行决定。逐项原始分通过 `originScore` 查询。
 
 `GroupActionCreated.verificationKeys` 与 `verificationDescriptions` 各有 16 项、每项 1024 字节的上限。它们随 `GroupActionCreationParams` 编入 `creationData`，创建交易还须满足整个 `creationData` 的 16 KiB 上限。
 
@@ -368,7 +369,7 @@ v1 基线：
 
 当前派生缓存清单与推导来源见 `.scratch/events-spec/01-gap-table.md` §7，包括 Launch credit、Stake LP 基准、pair 地址、Phase 观测、holder 集合、手续费结算除数、`govRatioAtMint`、验证排名、provider 索引、join block/amount、mint nonce、ban operator 状态、admin 有效性与消息索引。
 
-以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`OriginScoresSubmitted.scores[]` 与 `memberId` 的逐项绑定（只保证同批同轮）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按来源行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减。
+以下字段**不承诺**由事件流重建，已登记为窄名单，不得视为遗漏：`OriginScoresSubmitted` 的逐项原始分与逐成员加权分（事件只记录本批 `submittedMemberCount`，逐项值通过 `originScore` / `finalScore` 查询）、`ProviderQuotaRemoved` 的已用额度没有后置锚点（由 `ProviderQuotaAdded` 增量折叠）、`ServiceRewardsDistributed.ownerRemaining` 不能按来源行动拆分（只在服务级聚合）、`LpWithdrawn` 的部分提取扣减项、`LpExecutor` 时间权重的逐项扣减。
 
 **同 payload 内的恒等冗余优先删除，不登记为派生缓存**：若某字段恒等于同一事件 payload 中另外两个字段的乘积或比值，它不构成独立事实，携带即冗余，删除后折叠能力不下降。`LiquidityStaked` 的成员后置治理权即属此类——它恒等于同事件的 `liquidityShares × promisedWaitingPhases`（`Stake._govPowerOf` 的实现），因此不设 `govPower` 字段；`BoostStaked` 的 payload 里没有 `liquidityShares`，同名字段不可由本事件推导，故保留。这与 §6.7「旧值由新值恒等可推时可以省略」同源，区别只在省略的是同 payload 内的派生量而非旧值。
 
@@ -438,6 +439,8 @@ v1 基线：
 `GroupActionCreated` / `ServiceActionCreated` / `LpActionCreated` 只承载初始配置。创建轮由 Core `ProposalCreated.round` 与各 Executor 的持久创建记录共同确定；不存在独立的 action 注册事件。
 
 `GroupActionRewardStatsPrepared` 在本次实际推进后发出，以 `tokenAddress`、`groupId`、`round` 为索引。`providerId` 在轮次之后，标识本次准备的归属身份。`processedActionCount` 是该 Provider 的累计处理数，`totalActionCount` 是该轮链群的候选行动总数。两者相等时，该 Provider 的准备工作完成。
+
+`OriginScoresSubmitted` 记录本批 `submittedMemberCount` 和验证进度，不携带逐项原始分；逐项原始分与逐成员加权分不在事件投影中，通过 `originScore` / `finalScore` 查询（§6.9 窄名单）。
 
 
 ### 7.3 Group-chat

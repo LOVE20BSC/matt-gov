@@ -68,7 +68,7 @@
 | ProviderQuota | 退出恢复 | `ProviderQuotaRestored`（新增） | provider、member、amount | 替代 `Withdrawn` 复用；只恢复可用额度、不转账 |
 | Verification | 申请/取消/替换 | `VerifierApplicationSubmitted` / `VerifierApplicationCancelled` | application、description、previousApplication、hasPreviousApplication | 增 description/previousApplicationId/hasPreviousApplication |
 | Verification | 质押/退款 | `VerifierStakeDeposited` / `VerifierStakeRefunded` | stake、member | — |
-| Verification | 提交原始分 | `OriginScoresSubmitted` | scores、锁定 verifier、累计 final/total/verifiedGroupCount、roundVerified、groupVerified | 增累计字段；逐成员 finalScore 可折叠；`groupVerified` 只标本批是否收尾该群，与整轮 `roundVerified` 分开 |
+| Verification | 提交原始分 | `OriginScoresSubmitted` | `submittedMemberCount`、锁定 verifier、累计 `totalActionFinalScore`/`verifiedGroupCount`、`roundVerified`、`groupVerified` | 逐项原始分与逐成员 `finalScore` 不承诺由事件重建（查 `originScore` / `finalScore`）；`groupVerified` 只标本批是否收尾该群，与整轮 `roundVerified` 分开 |
 | Verification | 投票（提案对验证者） | `ApplicationVoteRecorded`（新增） | voter、application、verifier、votesAdded、totalVotes | 排名与投票名册都由票数折叠 |
 | Verification | 锁定 | `VerifierLocked` | verifierId | indexed 对齐 |
 | RecipientTable | 设置表 | `RecipientTableChanged` | 旧/新 recipientIds、ratios、remarks | 旧+新；三数组加限 |
@@ -116,7 +116,7 @@
 7. **奖励**：`RewardPrepared`/`GovRewardMinted`/`ProposalRewardMinted`/`RewardBurned` 折叠 = 奖池、minted、burned、成员 entitlement；`_launchCredit` 按 §7 派生。
 8. **Action 配置**：`ActionRegistered` + 三个 `*ActionCreated` 折叠 = executor 的 action 配置全量；`MemberRewardMinted`/`ServiceRewardsDistributed`/`RecipientPaid` 折叠 = 成员实收与分发。
 9. **票据**：`GroupActionJoined`/`Withdrawn`/`Exited` + `JoinStateRegistered/Cleared` + `ProviderQuota*` 折叠 = 加入状态、金额、配额（授权额度取 `quotaTotal`，已用额度 = 成员当前所属链群视角的投资额）、退出轮。
-10. **验证**：`OriginScoresSubmitted` + `ApplicationVoteRecorded` + `Verifier*` 折叠 = 原始分、加权分、排名、锁定、申请与质押。
+10. **验证**：`OriginScoresSubmitted` + `ApplicationVoteRecorded` + `Verifier*` 折叠 = 验证进度、累计加权分、排名、锁定、申请与质押；逐项原始分与逐成员加权分查 view（§6.9 窄名单）。
 11. **兜底清理**：`JoinStateCleared(forced=true)` 只代表 ActionTarget 注册表清理；不得回调 executor，不要求 executor 事件；executor 仓位由自身退出路径处理。
 
 ---
@@ -130,7 +130,7 @@
 | `GroupServiceExecutor._mintMemberReward` 的 `mintAmount` ≠ 实收 | 语义需定义 | `mintAmount` = entitlement；实收拆分在 `ServiceRewardsDistributed`（O3） |
 | `GroupChatBanList` 解禁时 operator 字段语义 | 旧 operator 状态已删，事件 actor 是执行者 | 规范明确 operator = 本次执行者 |
 | NFT 转移导致 admin 失效 | 跨合约派生 | core `Transfer` 折叠；不新增 group-chat 事件 |
-| `originScoreDeduction=0` 满分/未提交歧义 | 存储哨兵 | 以 `OriginScoresSubmitted` 是否覆盖该成员/批次区分 |
+| `originScoreDeduction=0` 满分/未提交歧义 | 存储哨兵 | 以 `OriginScoresSubmitted` 的 `startIndex + submittedMemberCount` 覆盖范围区分 |
 | LP 基准、`cacheDenominator`、`_govRatioAtMint`、pair 地址、观测历史、`_mintNonce` | 派生缓存 | 默认不进事件；`FeeReclassified.sqrtKOfLp` 为唯一已登记例外，§01 §7 给出推导来源 |
 | 不可变部署参数（constructor/init） | 非可变状态 | 不进事件；由部署清单/脚本承担来源 |
 | 无界存储集合（memberIds、ban 集合、白名单） | 存储无界但事件逐条 | 事件侧无数组，不违反动态字段上限 |
