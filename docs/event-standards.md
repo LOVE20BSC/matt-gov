@@ -230,7 +230,7 @@ ERC-20 / ERC-721 标准事件保持不变，不进入本规范正文。`AddHolde
 | core.proposal | 根键 → round → 对象/actor id 链（1–2 个）→ 地址 → 枚举 → bytes → 文本 | `ProposalCreated`、`ProposalSubmitted`、`VoteCast` |
 | core.distributor | 根键 → 对象/角色地址或配置值 → 数值 | `AirdropConfigured`、`AirdropClaimed`、`AirdropSnapshotUriUpdated` |
 | action.config | 根键 → actionId → 配置地址 → 配置数值 → 数值或文本数组 | `GroupActionCreated`、`ServiceActionCreated`、`LpActionCreated` |
-| action.group | 根键 → actionId → round → groupId → actor → 配置值 → 旧值 → bytes | `GroupActivated`、`GroupDeactivated`、`GroupConfigChanged`、`GroupDeactivationCallbackFailed` |
+| action.group | 根键 → actionId → phase → groupId → actor → 配置值 → 旧值 → bytes | `GroupActivated`、`GroupDeactivated`、`GroupDescriptionChanged`、`GroupDeactivationCallbackFailed` |
 | action.relation | 根键 `groupId` → memberId → parentId → joinRound → actor | `ParentSet` |
 | action.participation | 根键 → actionId → memberId → round → groupId → providerId → 数值/布尔 → 文本数组 | `GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited`、`LpJoined`、`LpWithdrawn`、`LpExited`、`MemberRewardMinted` |
 | action.quota | 根键 → actionId → groupId → providerId → memberId → 数值 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
@@ -421,7 +421,7 @@ v1 基线：
 |---|---|---|
 | ActionConfig | GroupAction / Service / LP 初始化 | `GroupActionCreated`、`ServiceActionCreated`、`LpActionCreated` |
 | GroupActivation | 链群激活、停用及停用回调失败 | `GroupManager.GroupActivated`、`GroupManager.GroupDeactivated`、`GroupDeactivationCallbackFailed` |
-| GroupConfig | Executor 解析激活配置、配置变更 | `GroupActionExecutor.GroupActivated`、`GroupConfigChanged` |
+| GroupDescription | 链群说明变更 | `GroupManager.GroupDescriptionChanged` |
 | GroupMemberRelation | 首次设置成员父级 | `ParentSet` |
 | Participation | LP / GroupAction 的加入、提取与退出 | `LpJoined`、`LpWithdrawn`、`LpExited`、`GroupActionJoined`、`GroupActionWithdrawn`、`GroupActionExited` |
 | ProviderQuota | 配额增加、移除、退出恢复 | `ProviderQuotaAdded`、`ProviderQuotaRemoved`、`ProviderQuotaRestored` |
@@ -432,7 +432,7 @@ v1 基线：
 
 `LpExecutor` 的清仓必须统一。只要本地加入状态被清除（全额 `withdraw` 或 `exit`），必须同时产出 `LpWithdrawn`（金额事实）与 `LpExited`（生命周期事实），顺序按 §4.4。GroupAction 的 `exit` 同样必须先发全部金额或额度恢复事实，再发 `GroupActionExited`。`removeProviderQuota` 先按输入顺序发已用额度的 `GroupActionWithdrawn` 与 `ProviderQuotaRemoved`，更新本批真实归零成员的行动索引项与关系计数，完成一次汇总退款后，才为本批真正归零的成员按输入顺序发 `GroupActionExited`。
 
-`GroupManager.GroupDeactivated` 是**可逆**的 active→inactive 状态迁移：`activateGroup` 允许对已停用的群重新激活并把 `deactivatedRound` 重置为 0。它不是终态，不适用 E4 的 `*Exited` 规则；索引器按最后一次 `GroupManager.GroupActivated` / `GroupManager.GroupDeactivated` 折叠 `active`，不得把停用当永久关闭。`deactivatedRound` 的折叠规则：取最后一条 `GroupManager.GroupDeactivated.round`；若其后还有 `GroupManager.GroupActivated`，按该事件隐含的清零语义取 0。`GroupActionExecutor.GroupActivated` 表示 Executor 已解析并保存行动配置。
+`GroupManager.GroupDeactivated` 是**可逆**的 active→inactive 状态迁移，`activateGroup` 允许对已停用的群重新激活并把 `deactivatedPhase` 重置为 0。索引器按最后一次 `GroupManager.GroupActivated` / `GroupManager.GroupDeactivated` 折叠 `active`，不得把停用当永久关闭。`deactivatedPhase` 取最后一条 `GroupManager.GroupDeactivated.phase`，若其后还有 `GroupManager.GroupActivated`，按该事件隐含的清零语义取 0。激活、停用和说明变更事件中的 `phase` 均为操作发生的协议阶段编号，与管理器中的历史记录同轴。按行动加入轮汇总质押时，由行动层将加入轮换算为阶段后读取管理器历史。
 
 `GroupManager.GroupActivated` / `GroupManager.GroupDeactivated` 只携带本次增减的 `stakeAmount`。因果链上的三个聚合量（`activationStakeByActionId`、`totalActivationStake`、`activationStakeByGroupId`）按增量折叠，不设后置锚点：这是「每群一次写入 + 低频停用/重启」的两点族，不是每轮高频聚合，增量不会因配置变更失配。
 
