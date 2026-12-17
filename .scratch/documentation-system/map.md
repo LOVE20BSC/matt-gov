@@ -43,6 +43,8 @@
 
 ## 当前进度
 
+- 2026-12-17，Group Chat 00–05 已读完并收到反馈，06 未审阅。按 `c02491e` 核对消息阶段、执行器绑定与批量刷新，补充合约关系图、发言时序图和接口分工，工作区移除重复的 06。仅本轮修订待确认。见 [Group Chat 规格整理记录](group-chat-specification-review.md)。
+
 - 2026-12-17，设计者确认 Group Chat 整体流程及修订，要求正式规格独立重写，完整初稿后再对照旧规格查缺补漏。已重新组织为模型、GroupChat、权限名单、来源插件、自治群聊 Manager、治理禁言六篇，所有生产合约和抽象基座均有索引映射。旧规格仅在初稿完成后作完整性对照，ABI 声明及工程测试清单不重复写入正文。正式模块稿待审，不重复要求审阅 Core 或 Action。详细范围和验证结果见 [Group Chat 规格整理记录](group-chat-specification-review.md)。
 
 - 2026-12-17，设计者已审阅 Group Chat 整体稿，除管理员 NFT 转移与措辞反馈外，其余内容确认。核对最新提交 `c4447cda2e1c830d4288069c445b5d200cc83eb0` 后修正行为稿，管理员身份编号转移后保留资格，新持有人行权；群聊 NFT 转移不清空名单。建议名称“去中心化自治群聊”暂用于行为稿，尚未扩散到正式术语表。“已登记的代币社区”改为首币或子币对应的社区，并解释 Launch 登记为链上识别。最新 Group Chat 全量 14 套件 197 项通过。未改代码、正式规格或依赖指针。
@@ -92,7 +94,7 @@
 - [最小文档体系](authority-matrix.md)（三类必需文档及优先顺序，已获同意，按此推进 Group Chat）
 - [未决问题与设计差异](open-questions.md)
 - [Group Chat 整体流程与权限边界](group-chat-lifecycle-behavior.md)（已确认，保留为过程资料）
-- [Group Chat 规格整理记录](group-chat-specification-review.md)（独立重写完成，六篇正式模块稿待审）
+- [Group Chat 规格整理记录](group-chat-specification-review.md)（00–05 已审阅，本轮修订待确认）
 - [Core 生命周期当前实现行为草稿](core-lifecycle-behavior.md)（总览已审阅）
 - [Action 生命周期当前实现行为草稿](action-lifecycle-behavior.md)（已确认）
 - [LP Executor 当前实现行为草稿](action-lp-behavior.md)（已确认）
@@ -118,7 +120,7 @@
 
 ## 跨会话恢复摘要
 
-**最新状态** Core 和 Action 规格已完成逐篇审阅，后续有增量实现及文档更新。Group Chat 整体流程及命名已经确认，六篇模块规格已独立重写并对照旧规格检查遗漏，待设计者审阅，入口为 `group-chat/docs/specs/README.md`。14 套件 197 项测试、事件检查及 121 条本地链接检查通过。工作期间发现 Action 依赖已同步更新，保留该变更并按实际依赖复核，具体基线见整理记录。正式稿未提交、未推送。三类最小文档体系已获同意，其他支持仓尚未完成整理。`group-chat-vote-derivation` 由用户删除，退出规划。公开站点 Jekyll 重建因临时依赖不全尚未完成。
+**最新状态** Core 和 Action 规格已完成逐篇审阅。Group Chat 00–05 已审阅，本轮修订及删除 06 的建议待确认。入口为 `group-chat/docs/specs/README.md`。本轮 Group Chat 14 套件 202 项、事件检查及 69 条链接检查通过。已有初稿提交，本轮正式修订未提交、未推送。三类最小文档体系已获同意，其他支持仓尚未完成整理。`group-chat-vote-derivation` 由用户删除，退出规划。公开站点 Jekyll 重建因临时依赖不全尚未完成。
 
 早期讨论阶段已结束：整体架构和关键原则已经逐项确认，详见本地图与 `open-questions.md`，不再等待此前 A-D 问题集。
 
