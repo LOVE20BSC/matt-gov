@@ -42,5 +42,5 @@
 - **核心治理层**：`core` 提供 `Stake`、`Submit`、`Vote`、`Mint`、`MemberNFT`、`Phase` 和基础子币发射能力（包括发射次数账本、次数融合/消耗和子币创建）等通用能力。核心治理激励不依赖具体提案扩展的业务结果。
 - **提案扩展层**。`action` 维护 LP、GroupAction 和 GroupService 三类内置 Executor，以及共享的 `GroupManager` 和 `GroupMemberRelation`。其他应用通过 Core 的 Proposal Executor 接口接入。
 - **发射分配层**：公平发射后的复杂分配机制本阶段不创建 `launch` 代码库；未来需求明确后再作为独立扩展建立，不影响 `core` 的发射基础能力。
-- **群聊边界**。代表成员身份发言和管理时检查 NFT 当前持有人。四个 Manager 分别创建代币社区主群（`tm`）、社区治理群（`tg`）、行动主群（`am`）与行动治理群（`ag`），共同构成去中心化自治群聊。两个行动群各自绑定具体 GroupAction Executor。`am` 接受近期投票者或当前参与者，`ag` 只接受近期投票者。[自治群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/04-autonomous-chat-managers.md)
+- **群聊边界**。代表成员身份发言和管理时检查 NFT 当前持有人。四个 Manager 分别创建代币社区主群（`tm`）、社区治理群（`tg`）、行动主群（`am`）与行动治理群（`ag`），共同构成去中心化自治群聊。两个行动 Manager 在激活 action 时从该提案的 `proposalExecutor` 解析并记录 executor。`am` 接受近期投票者或当前参与者，`ag` 只接受近期投票者。[自治群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/04-autonomous-chat-managers.md)
 - **配套仓库**。`compatibility` 复核外部 DEX 依赖，`anvil` 编排本地集成，`interface-dev` 维护前端源码并向发布仓同步。各仓的职责与依赖见[仓库清单](docs/repositories.md)。
