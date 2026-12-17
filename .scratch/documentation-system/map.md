@@ -5,9 +5,10 @@
 **从这里接续。** 先读[最小文档体系与公开阅读路径](authority-matrix.md)，再看下面的阶段路线。架构与取舍在前者维护，当前进度只在本节更新。历史记录中的“待审”“下一步”仅指当时。
 
 - **已完成**　Core、Action、Group Chat 开发规格均已逐篇确认并本地提交。底稿留作追溯。后续代码有变化时只核对受影响的部分。
-- **当前阶段**　回到[最小文档体系](authority-matrix.md)。首页已按导读、参与规则、设计与实践、开发与核验重排。先审阅 `docs/index.md`，再核对 `docs/about.md` 中「一项行动如何孵化出新的社群？」和 `docs/protocol-philosophy.md` 中「社群的生长与传承」。首页与导读的分工及「先有社群，再有自己的代币」的写法已获认可，最新文案仍待审阅。
+- **当前阶段**　[最小文档体系](authority-matrix.md)的首页结构已获初步认可。根据反馈，`docs/index.md` 的导读入口改为成员与社群如何成长，步行例子留在导读。移除底部混排链接，白皮书归入「设计与实践」，维护资料与机器索引从 `docs/README.md` 进入。接下来核对 `docs/about.md` 中「一项行动如何孵化出新的社群？」和 `docs/protocol-philosophy.md` 中「社群的生长与传承」。
 - **Core 公开规则**　`docs/core/index.md` 补充质押融合，厘清身份转让、治理激励铸造、加速权快照和发射次数。`docs/GLOSSARY.md` 补充相关术语。`core/docs/specs/05-submit.md` 的验收段落移除过时的 1,000 次，推举上限只在规则正文维护。`08-launch.md` 按 `Mint._updateLaunchCredit` 和 `testLaunchCreditMustUseActualPreMintSupply` 统一为按铸造前供应量计算门槛。以上改动待审阅。已确认的开发规格无需整批重审。
-- **本次核对**　`docs` `570851b`、`core` `96ce37c` 工作区。Jekyll 以 `/docs` 为路径构建 14 页。首页正文直达其余 13 页，`llms.txt` 覆盖全部 14 页。183 个站内链接（含 51 个片段链接）和 17 个当前分支的跨仓目标通过本地核对。Core 的 MemberNFT、Phase、Stake、StakeProtocolFee、Vote、Submit、Mint、Launch、LOVE20Token、AirdropDistributor、AirdropDistributorEdgeCases 共 11 个测试文件，541 项通过。未验证远端发布状态。`docs` 和 `core` 正式文档未提交，未推送。
+- **白皮书局部纠错**　`core/docs/whitepaper-core.md` 第 6、10 节仍写每轮一千个提案。按 `Submit.SUBMIT_ROUND_LIMIT` 改为每个社区每轮 200 次推举，仅在第 6 节保留次数。复测 `testSubmissionLimitPerTokenAndRound` 通过。其余白皮书内容按阶段路线另行复核。
+- **本次核对**　`docs` `570851b`、`core` `96ce37c` 工作区。Jekyll 以 `/docs` 为路径构建 14 页。首页正文直达其余 13 页，`llms.txt` 覆盖全部 14 页。182 个站内链接（含 51 个片段链接）和站点 HTML 中的 14 个跨仓目标通过本地核对。原首页末行四个线上链接均返回 HTTP 200。此前 Core 的 MemberNFT、Phase、Stake、StakeProtocolFee、Vote、Submit、Mint、Launch、LOVE20Token、AirdropDistributor、AirdropDistributorEdgeCases 共 11 个测试文件，541 项通过。`docs` 和 `core` 正式文档未提交，未推送。
 - **搁置**　设计者决定先放下 `docs/_drafts/can-a-community-go-public.md`。保留本地草稿，不加入本阶段的审阅清单、站点或正式提交。
 
 ## 阶段路线
