@@ -43,7 +43,7 @@
 
 ## 当前进度
 
-- 2026-12-18，Group Chat 00–05 已审阅，`f3a2666` 已提交关系图、时序图和 06 的删除。按 `30dfdb5` 复核执行器查询、名称和批量禁言刷新，精简首页及 00、03、04，详见 [Group Chat 规格整理记录](group-chat-specification-review.md)。
+- 2026-12-18，Group Chat 00–05 已全部确认。`f3a2666` 已提交关系图、时序图和 06 的删除。按 `30dfdb5` 复核执行器查询、名称和批量禁言刷新，精简首页及 00、03、04 后本地提交 `737719f`，详见 [Group Chat 规格整理记录](group-chat-specification-review.md)。
 
 - 2026-12-17，Group Chat 00–05 已读完并收到反馈，06 未审阅。按 `c02491e` 核对消息阶段、执行器绑定与批量刷新，补充合约关系图、发言时序图和接口分工，工作区移除重复的 06。仅本轮修订待确认。见 [Group Chat 规格整理记录](group-chat-specification-review.md)。
 
@@ -122,7 +122,7 @@
 
 ## 跨会话恢复摘要
 
-**最新状态** Core、Action 和 Group Chat 规格已完成逐篇审阅。Group Chat 正式规格为 00–05，入口为 `group-chat/docs/specs/README.md`。本次文字精简尚未提交或推送。三类最小文档体系已获同意，其他支持仓尚未完成整理。`group-chat-vote-derivation` 由用户删除，退出规划。公开站点 Jekyll 重建因临时依赖不全尚未完成。
+**最新状态** Core、Action 和 Group Chat 规格已完成逐篇审阅和本地提交。Group Chat 正式规格为 00–05，入口为 `group-chat/docs/specs/README.md`。本次文档提交 `737719f` 未推送。三类最小文档体系已获同意，其他支持仓尚未完成整理。`group-chat-vote-derivation` 由用户删除，退出规划。公开站点 Jekyll 重建因临时依赖不全尚未完成。
 
 早期讨论阶段已结束：整体架构和关键原则已经逐项确认，详见本地图与 `open-questions.md`，不再等待此前 A-D 问题集。
 
