@@ -222,7 +222,7 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] Group Action 当前归属、GroupService 角色和 Group Chat 发言资格是三套不同事实；GroupService 角色不创建群聊参与关系
 - [ ] 四个 Manager 都公开 `VOTE_ADDRESS()`；两个 GroupAction Manager 公开 `SUBMIT_ADDRESS()`，且 Submit 从 Vote 派生而不是从 Executor 推断
 - [ ] 部署配置分别使用 `GROUP_ACTION_MAIN_MANAGER_ADDRESS` 与 `GROUP_ACTION_GOV_MANAGER_ADDRESS`
-- [ ] `GroupActionMainManager` 与 `GroupActionGovManager` 对无效、非行动、错 Executor、错模式或未初始化行动统一回 `ActionNotExist`；重复激活在各自 Manager 内回 `AlreadyManaged(existingGroupId)`
+- [ ] `GroupActionMainManager` 与 `GroupActionGovManager` 对无效、越过 Proposal 总数或 `NoCallback` 的 action 统一回 `ActionNotExist`；激活时从 `Submit.proposalExecutor` 解析并按 group 记录 executor；重复激活在各自 Manager 内回 `AlreadyManaged(existingGroupId)`
 - [ ] `GroupActionChatActivated` 可由两个 GroupAction Manager 发射，索引器保留 emitter 并按 `am` / `ag` 区分行动主群与治理群
 - [ ] 黑名单双阈值、撤票、刷新和权重快照可复现
 

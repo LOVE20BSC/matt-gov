@@ -1,6 +1,6 @@
 # Group Chat 迁移差异
 
-> 架构状态更新于 2026-12-10。本文中的 `actionTargetAddress` 与旧 Manager 名称记录迁移当时的接线方式。当前群聊精确绑定具体 GroupAction Executor，入口见[当前群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/README.md)与 [ADR-007](../adr/007-direct-proposal-executor.md)。
+> 架构状态更新于 2026-12-17。本文中的 `actionTargetAddress` 与旧 Manager 名称记录迁移当时的接线方式。两个行动 Manager 在激活 action 时按该提案的 `proposalExecutor` 解析并记录 executor；`GroupJoinScopeSource` 仍固定绑定构造时的执行器。入口见[当前群聊规格](https://github.com/LOVE20BSC/group-chat/blob/main/docs/specs/README.md)与 [ADR-007](../adr/007-direct-proposal-executor.md)。
 
 用户确认：群聊几乎原样迁移，功能、流程、查询和失败行为保持；业务身份统一为 MemberNFT，删除地址主体平行路径。群内 NFT 委托已整体移除（2026-10-31），见下节与 [ADR-005](../adr/005-remove-group-chat-delegation.md)；消息正文与提及上限已改为协议常量（2026-11-02），见下节与 [ADR-006](../adr/006-group-chat-limits-as-protocol-constants.md)。
 
