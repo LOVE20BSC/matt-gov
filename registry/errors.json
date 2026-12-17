@@ -2583,14 +2583,16 @@
       "signature": "ContentTooLong(uint256,uint256)"
     },
     {
-      "declarations": 4,
+      "declarations": 5,
       "files": [
         "group-chat/src/interfaces/IGroupAdmin.sol",
         "group-chat/src/interfaces/IGroupChat.sol",
         "group-chat/src/interfaces/IGroupChatBanList.sol",
-        "group-chat/src/interfaces/IGroupMember.sol"
+        "group-chat/src/interfaces/IGroupMember.sol",
+        "group-chat/src/interfaces/sources/ban/IGovVotedBanSource.sol"
       ],
       "interfaces": [
+        "IGovVotedBanSourceErrors",
         "IGroupAdminErrors",
         "IGroupChatBanListErrors",
         "IGroupChatErrors",
@@ -3388,7 +3390,7 @@
     {
       "declarations": [
         "action:IGroupPartnersErrors",
-        "group-chat:IGroupAdminErrors,IGroupChatBanListErrors,IGroupChatErrors,IGroupMemberErrors"
+        "group-chat:IGovVotedBanSourceErrors,IGroupAdminErrors,IGroupChatBanListErrors,IGroupChatErrors,IGroupMemberErrors"
       ],
       "signature": "DuplicateMemberId(uint256)"
     },
@@ -3500,11 +3502,11 @@
     }
   ],
   "summary": {
-    "declarations": 307,
+    "declarations": 308,
     "repos": {
       "action": 117,
       "core": 104,
-      "group-chat": 45,
+      "group-chat": 46,
       "libs": 1,
       "periphery": 26,
       "tools": 14
