@@ -5,14 +5,15 @@
 **从这里接续。** 先读[最小文档体系与公开阅读路径](authority-matrix.md)，再看下面的阶段路线。架构与取舍在前者维护，当前进度只在本节更新。历史记录中的“待审”“下一步”仅指当时。
 
 - **已完成**　Core、Action、Group Chat 开发规格均已逐篇确认并本地提交。底稿留作追溯。后续代码有变化时只核对受影响的部分。
-- **当前阶段**　设计者认可[首页与导读的分工](authority-matrix.md)及「先有社群，再有自己的代币」的写法。`docs/about.md` 补写了步行伙伴如何一起组织运动、商量长期支持哪些活动，再决定发射子币。导读不引入「上市」类比。待确认导读相关段落及 `docs/protocol-philosophy.md` 的「社群的生长与传承」一节，随后重排首页。
-- **独立讨论稿**　`docs/_drafts/can-a-community-go-public.md`《一个社群也可以“上市”吗？》已按反馈重写，待审阅。删去维护徒步路线的任务设定。从读书的「第二十一分钟」和每天走八千步写起，讨论行动给自己带来的长期价值、伙伴之间逐渐形成的共识，以及社群为何想有自己的代币。社群影响商业平台的推演留待另议，背景见[讨论记录](open-questions.md)。草稿不列入核心文档或公开导航。
-- **本次核对**　`docs` `570851b` 工作区、`core` `96ce37c`。重写后以 `/docs` 为站点路径重新构建 Jekyll 默认版和 `--drafts` 预览版。默认版 14 页、193 个站内链接，预览版 15 页、201 个站内链接。链接和锚点均通过检查，新稿只在预览中出现。`docs` 的改动和文章尚未提交，未发布。
+- **当前阶段**　回到[最小文档体系](authority-matrix.md)。首页已按导读、参与规则、设计与实践、开发与核验重排。先审阅 `docs/index.md`，再核对 `docs/about.md` 中「一项行动如何孵化出新的社群？」和 `docs/protocol-philosophy.md` 中「社群的生长与传承」。首页与导读的分工及「先有社群，再有自己的代币」的写法已获认可，最新文案仍待审阅。
+- **Core 公开规则**　`docs/core/index.md` 补充质押融合，厘清身份转让、治理激励铸造、加速权快照和发射次数。`docs/GLOSSARY.md` 补充相关术语。`core/docs/specs/05-submit.md` 的验收段落移除过时的 1,000 次，推举上限只在规则正文维护。`08-launch.md` 按 `Mint._updateLaunchCredit` 和 `testLaunchCreditMustUseActualPreMintSupply` 统一为按铸造前供应量计算门槛。以上改动待审阅。已确认的开发规格无需整批重审。
+- **本次核对**　`docs` `570851b`、`core` `96ce37c` 工作区。Jekyll 以 `/docs` 为路径构建 14 页。首页正文直达其余 13 页，`llms.txt` 覆盖全部 14 页。183 个站内链接（含 51 个片段链接）和 17 个当前分支的跨仓目标通过本地核对。Core 的 MemberNFT、Phase、Stake、StakeProtocolFee、Vote、Submit、Mint、Launch、LOVE20Token、AirdropDistributor、AirdropDistributorEdgeCases 共 11 个测试文件，541 项通过。未验证远端发布状态。`docs` 和 `core` 正式文档未提交，未推送。
+- **搁置**　设计者决定先放下 `docs/_drafts/can-a-community-go-public.md`。保留本地草稿，不加入本阶段的审阅清单、站点或正式提交。
 
 ## 阶段路线
 
-1. 公开文档的信息架构与首页。先说明读者如何理解整个协议，再确定页面分工。
-2. 复核 Core 公开规则。对照当前实现、已确认规格和术语，包括治理激励的铸造表述。核对推举上限时一并处理 `core/docs/specs/05-submit.md` 末段遗留的 1,000 次，正文、`Submit.sol` 和 `Submit.t.sol` 均为每社区每轮 200 次。
+1. 确认公开文档首页、导读和协议哲学中有关社群成长的表述。
+2. 完成 Core 公开规则复核。对照当前实现、已确认规格和术语。推举上限按每个社区每轮 200 次核对，`Submit.sol` 和 `Submit.t.sol` 已验证。
 3. 梳理 Core 白皮书中独立的设计论证、假设与证据，处理与公开说明、规格的重复。
 4. 整理各代码仓 README 和必要的开发指南。
 5. 按实际缺口处理前端及支持仓。
