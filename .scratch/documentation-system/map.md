@@ -9,6 +9,7 @@
 - **导读**　`docs/about.md` 描述运动社群和跑步社群在共同实践后决定是否发射自己的代币。结尾从成员参与制定规则过渡到自主选择合约。设计者已确认导读及 `docs/protocol-philosophy.md` 中的「社群的生长与传承」。
 - **Core 公开规则**　`docs/core/index.md` 和 `docs/GLOSSARY.md` 待审阅。本轮按源码及已确认规格复核成员身份、质押、阶段、治理激励与发射规则。明确质押融合后，过去轮次治理激励、发射额度和发射次数仍归来源身份；阶段校准依靠任何人可触发的同步；治理激励取投票时最高加速权；发射门槛按本次铸造前供应量计算。此前 `core/docs/specs/05-submit.md` 验收段移除过时的 1,000 次，`08-launch.md` 澄清铸造前供应量。已确认的开发规格无需整批重审。
 - **白皮书局部纠错**　`core/docs/whitepaper-core.md` 第 6、10 节仍写每轮一千个提案。按 `Submit.SUBMIT_ROUND_LIMIT` 改为每个社区每轮 200 次推举，仅在第 6 节保留次数。复测 `testSubmissionLimitPerTokenAndRound` 通过。其余白皮书内容按阶段路线另行复核。
+- **融合说明反馈**　设计者质疑质押融合后的激励、额度和次数归属。复核 `Stake._mergeIntoTarget`、`Mint._govRewardCalculation`、`Mint._updateLaunchCredit` 和 `Launch.mergeLaunchCount`，当前实现将过去轮次的投票激励资格、未换算的发射额度和剩余次数保留在来源身份。公开文案改为说明原身份持有人仍可铸造历史治理激励，将“单独转移”明确为另行发起发射次数融合。相关 3 项测试、站点构建和 183 个站内链接检查通过，待设计者继续审阅。
 - **本次核对**　`docs` `570851b`、`core` `96ce37c` 工作区。Jekyll 以 `/docs` 为路径构建 14 页。首页正文直达其余 13 页，`llms.txt` 覆盖全部 14 页。183 个站内链接（含 52 个片段链接）和站点 HTML 中的 15 个跨仓目标通过本地核对。原首页末行四个线上链接均返回 HTTP 200。本轮重新运行 Core 的 MemberNFT、Phase、Stake、StakeProtocolFee、Vote、Submit、Mint、Launch、LOVE20Token、AirdropDistributor、AirdropDistributorEdgeCases 共 11 个测试文件，541 项通过。`docs` 和 `core` 正式文档未提交，未推送。
 - **搁置**　设计者决定先放下 `docs/_drafts/can-a-community-go-public.md`。保留本地草稿，不加入本阶段的审阅清单、站点或正式提交。
 
