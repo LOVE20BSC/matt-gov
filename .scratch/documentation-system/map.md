@@ -5,9 +5,10 @@
 **从这里接续。** 先读[最小文档体系与公开阅读路径](authority-matrix.md)，再看下面的阶段路线。架构与取舍在前者维护，当前进度只在本节更新。历史记录中的“待审”“下一步”仅指当时。
 
 - **已完成**　[最小文档体系](authority-matrix.md)的公开入口、Core 参与规则、术语、白皮书，以及 Core、Action、Group Chat 的开发规格和仓库首页均已确认并推送。后续代码有变化时只复核受影响的部分。
-- **当前阶段**　Core 测试说明和 Uniswap V2 接口说明已整理，等待设计者审阅。新稿只在 Core 工作区内，尚未提交。没有改动合约或测试代码。
-- **Core 开发资料**　将集成测试的依赖说明并入 `core/test/integration/README.md`，删除过时的 `DEPENDENCIES.md`。测试源码仍引用 `TEST_MATH_MODEL.md`，保留此文件并改用实际测试的两组算例。修正 `core/src/interfaces/UniswapV2/README.md` 对接口范围和分叉兼容性的描述。三篇文档的 16 处链接已核对，相关 Forge 测试 59 项通过，算例与铸造事件一致。
-- **测试核对**　`testRealIntegration_ProposalThresholdBoundaries` 里 24、10、446 票分属两轮。总票数分别为 34 和 446，三个提案均达标。该用例中的旧注释及提案标题仍按同轮 480 票设想描述，未在文档整理时修改测试。5% 上下各一票的覆盖在 `testIntegration_ProposalThresholdEdgeCase`。
+- **当前阶段**　用户授权由独立子 Agent 代为审阅本批 Core 测试设计、实现与文档一致性，无阻断问题后提交。独立审阅及修订后复核已完成，Core 本地提交 `9bd2bb1`，尚未推送。生产合约未改；下一批按实际缺口核对 Action 新行动开发指南与 Group Chat 接口入口。
+- **Core 开发资料**　将集成测试的依赖说明并入 `core/test/integration/README.md`，删除过时的 `DEPENDENCIES.md`。保留 `TEST_MATH_MODEL.md` 并改用实际测试的两组算例。修正 `core/src/interfaces/UniswapV2/README.md` 对接口范围和分叉兼容性的描述。三篇文档的 16 处链接均能映射到本地实际文件，生产调用路径和部署边界经独立复核一致。
+- **独立审阅与修订**　基线 `b08d0eb`。独立子 Agent 发现零加速分支只核对激励比例、跨轮提案缺少独立金额断言，以及 README 过度声称验证回调顺序。已从首票前供应空间和未结预留独立计算两轮池，逐人及逐提案精确核对预览、铸造返回值与真实余额，README 改为验证回调参数。跨轮用例更名为 `testRealIntegration_ProposalRewardsAcrossRounds`，同步清理错误的门槛描述。该用例票数分别为 24/34、10/34 和 446/446，三个提案均达标；真实 5% 上下各一票的覆盖仍在 `testIntegration_ProposalThresholdEdgeCase`。
+- **本批回归**　根 Agent 运行 Core 全量 `forge test --offline --summary`，27 个套件共 745 项通过，0 失败、0 跳过。独立 Agent 使用隔离输出与缓存目录复跑相关 59 项，全部通过，含 8 项各 256 轮 fuzz。`git diff --check` 通过。Foundry Solar 预处理器仍有既存重复符号诊断，Solc 0.8.37 编译成功且测试退出码为 0。本结论覆盖本批变更及相关调用路径，不构成全协议安全审计或实际交易所兼容性验证。
 - **开发入口**　按开发任务链接规则、规格、源码、接口、测试和部署说明。Core 另列提案执行器与首批代币分发两类扩展，Action 沿用已确认的新行动指南，Group Chat 直达合约关系图、发言扩展和治理禁言。构建与测试命令以各仓 CI 和编译配置为依据，测试数量只在本工作台记录。
 - **开发入口验证**　使用本地已锁定的子模块、Foundry 1.8.1 和 Solidity 0.8.37 离线构建并执行 Forge 测试。Core `8d35c0c` 通过 745 项，Action `8ab683b` 通过 602 项，Group Chat `737719f` 通过 198 项，均无失败或跳过。Action 和 Group Chat 的合约大小检查通过。Foundry 报告 Solar 预处理和全局签名缓存写入警告，Solidity 编译成功。
 - **推送与验证**　用户明确授权后三仓共 49 个提交快进推送至 `main`。Core `b08d0eb`、Action `eeeeb7d`、Group Chat `84137fa` 和公开文档 `8b2d27f` 均已核对 GitHub 分支。三个合约仓 CI 及 Core、docs 的 Pages 工作流均成功。三份 README 共 57 处链接的远端目标与本地提交一致，6 个不同的跨仓目标均可读取，包括此前返回 404 的提案说明和开发新行动指南。工作台保持本地。
@@ -24,7 +25,7 @@
 ## 阶段路线
 
 1. 已完成公开文档入口、Core 规则与白皮书审阅，三个主要合约仓的开发规格已确认。
-2. Core 测试和接口说明待确认。随后按实际缺口核对 Action 的新行动开发指南与 Group Chat 接口目录，复用已有规格和图示。
+2. Core 测试和接口说明已完成独立复核并本地提交。随后按实际缺口核对 Action 的新行动开发指南与 Group Chat 接口目录，复用已有规格和图示。
 3. 按实际缺口处理前端及支持仓，随后全体系验收。
 
 ## 续作指引
