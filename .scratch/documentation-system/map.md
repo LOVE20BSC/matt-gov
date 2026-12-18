@@ -5,17 +5,17 @@
 **从这里接续。** 先读[最小文档体系与公开阅读路径](authority-matrix.md)，再看下面的阶段路线。架构与取舍在前者维护，当前进度只在本节更新。历史记录中的“待审”“下一步”仅指当时。
 
 - **已完成**　Core、Action、Group Chat 开发规格均已逐篇确认并本地提交。底稿留作追溯。后续代码有变化时只核对受影响的部分。
-- **当前阶段**　[最小文档体系](authority-matrix.md)的首页其余内容已获认可。`docs` 已移除对 `matt-gov` 的直接引用，包括仓库 README、机器索引和维护指引。公开说明与开发协作记录分开维护。
-- **导读**　设计者已完成对 `docs/about.md` 的反馈。运动社群和跑步社群都先形成社群，再决定是否发射自己的代币。结尾删去自动核对步数的例子，从成员参与制定规则自然过渡到自主选择合约。下一项审阅 `docs/protocol-philosophy.md` 中的「社群的生长与传承」。
-- **Core 公开规则**　`docs/core/index.md` 补充质押融合，厘清身份转让、治理激励铸造、加速权快照和发射次数。`docs/GLOSSARY.md` 补充相关术语。`core/docs/specs/05-submit.md` 的验收段落移除过时的 1,000 次，推举上限只在规则正文维护。`08-launch.md` 按 `Mint._updateLaunchCredit` 和 `testLaunchCreditMustUseActualPreMintSupply` 统一为按铸造前供应量计算门槛。以上改动待审阅。已确认的开发规格无需整批重审。
+- **当前阶段**　[最小文档体系](authority-matrix.md)的首页、导读和协议哲学新增章节均已确认。`docs` 已移除对 `matt-gov` 的直接引用，包括仓库 README、机器索引和维护指引。下一项审阅 Core 公开规则。
+- **导读**　`docs/about.md` 描述运动社群和跑步社群在共同实践后决定是否发射自己的代币。结尾从成员参与制定规则过渡到自主选择合约。设计者已确认导读及 `docs/protocol-philosophy.md` 中的「社群的生长与传承」。
+- **Core 公开规则**　`docs/core/index.md` 和 `docs/GLOSSARY.md` 待审阅。本轮按源码及已确认规格复核成员身份、质押、阶段、治理激励与发射规则。明确质押融合后，过去轮次治理激励、发射额度和发射次数仍归来源身份；阶段校准依靠任何人可触发的同步；治理激励取投票时最高加速权；发射门槛按本次铸造前供应量计算。此前 `core/docs/specs/05-submit.md` 验收段移除过时的 1,000 次，`08-launch.md` 澄清铸造前供应量。已确认的开发规格无需整批重审。
 - **白皮书局部纠错**　`core/docs/whitepaper-core.md` 第 6、10 节仍写每轮一千个提案。按 `Submit.SUBMIT_ROUND_LIMIT` 改为每个社区每轮 200 次推举，仅在第 6 节保留次数。复测 `testSubmissionLimitPerTokenAndRound` 通过。其余白皮书内容按阶段路线另行复核。
-- **本次核对**　`docs` `570851b`、`core` `96ce37c` 工作区。Jekyll 以 `/docs` 为路径构建 14 页。首页正文直达其余 13 页，`llms.txt` 覆盖全部 14 页。182 个站内链接（含 51 个片段链接）和站点 HTML 中的 14 个跨仓目标通过本地核对。原首页末行四个线上链接均返回 HTTP 200。此前 Core 的 MemberNFT、Phase、Stake、StakeProtocolFee、Vote、Submit、Mint、Launch、LOVE20Token、AirdropDistributor、AirdropDistributorEdgeCases 共 11 个测试文件，541 项通过。`docs` 和 `core` 正式文档未提交，未推送。
+- **本次核对**　`docs` `570851b`、`core` `96ce37c` 工作区。Jekyll 以 `/docs` 为路径构建 14 页。首页正文直达其余 13 页，`llms.txt` 覆盖全部 14 页。183 个站内链接（含 52 个片段链接）和站点 HTML 中的 15 个跨仓目标通过本地核对。原首页末行四个线上链接均返回 HTTP 200。本轮重新运行 Core 的 MemberNFT、Phase、Stake、StakeProtocolFee、Vote、Submit、Mint、Launch、LOVE20Token、AirdropDistributor、AirdropDistributorEdgeCases 共 11 个测试文件，541 项通过。`docs` 和 `core` 正式文档未提交，未推送。
 - **搁置**　设计者决定先放下 `docs/_drafts/can-a-community-go-public.md`。保留本地草稿，不加入本阶段的审阅清单、站点或正式提交。
 
 ## 阶段路线
 
-1. 确认公开文档首页、导读和协议哲学中有关社群成长的表述。
-2. 完成 Core 公开规则复核。对照当前实现、已确认规格和术语。推举上限按每个社区每轮 200 次核对，`Submit.sol` 和 `Submit.t.sol` 已验证。
+1. 公开文档首页、导读和协议哲学中有关社群成长的表述已确认。
+2. 审阅 Core 公开规则和术语补充。源码核对与测试已完成。
 3. 梳理 Core 白皮书中独立的设计论证、假设与证据，处理与公开说明、规格的重复。
 4. 整理各代码仓 README 和必要的开发指南。
 5. 按实际缺口处理前端及支持仓。
