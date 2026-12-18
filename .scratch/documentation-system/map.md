@@ -5,22 +5,23 @@
 **从这里接续。** 先读[最小文档体系与公开阅读路径](authority-matrix.md)，再看下面的阶段路线。架构与取舍在前者维护，当前进度只在本节更新。历史记录中的“待审”“下一步”仅指当时。
 
 - **已完成**　Core、Action、Group Chat 开发规格均已逐篇确认并本地提交。底稿留作追溯。后续代码有变化时只核对受影响的部分。
-- **当前阶段**　[最小文档体系](authority-matrix.md)的首页、导读和协议哲学新增章节均已确认。`docs` 已移除对 `matt-gov` 的直接引用，包括仓库 README、机器索引和维护指引。下一项审阅 Core 公开规则。
+- **当前阶段**　[最小文档体系](authority-matrix.md)的首页、导读和协议哲学新增章节均已确认。`docs` 已移除对 `matt-gov` 的直接引用，包括仓库 README、机器索引和维护指引。Core 公开规则及术语按源码完成第一轮核对，Core 设计白皮书已重写为独立的设计论证，待设计者审阅。
 - **导读**　`docs/about.md` 描述运动社群和跑步社群在共同实践后决定是否发射自己的代币。结尾从成员参与制定规则过渡到自主选择合约。设计者已确认导读及 `docs/protocol-philosophy.md` 中的「社群的生长与传承」。
-- **Core 公开规则**　`docs/core/index.md` 和 `docs/GLOSSARY.md` 待审阅。本轮按源码及已确认规格复核成员身份、质押、阶段、治理激励与发射规则。明确质押融合后，过去轮次治理激励、发射额度和发射次数仍归来源身份；阶段校准依靠任何人可触发的同步；治理激励取投票时最高加速权；发射门槛按本次铸造前供应量计算。此前 `core/docs/specs/05-submit.md` 验收段移除过时的 1,000 次，`08-launch.md` 澄清铸造前供应量。已确认的开发规格无需整批重审。
-- **白皮书局部纠错**　`core/docs/whitepaper-core.md` 第 6、10 节仍写每轮一千个提案。按 `Submit.SUBMIT_ROUND_LIMIT` 改为每个社区每轮 200 次推举，仅在第 6 节保留次数。复测 `testSubmissionLimitPerTokenAndRound` 通过。其余白皮书内容按阶段路线另行复核。
-- **融合说明反馈**　设计者质疑质押融合后的激励、额度和次数归属。复核 `Stake._mergeIntoTarget`、`Mint._govRewardCalculation`、`Mint._updateLaunchCredit` 和 `Launch.mergeLaunchCount`，当前实现将过去轮次的投票激励资格、未换算的发射额度和剩余次数保留在来源身份。公开文案改为说明原身份持有人仍可铸造历史治理激励，将“单独转移”明确为另行发起发射次数融合。相关 3 项测试、站点构建和 183 个站内链接检查通过，待设计者继续审阅。
-- **本次核对**　`docs` `570851b`、`core` `96ce37c` 工作区。Jekyll 以 `/docs` 为路径构建 14 页。首页正文直达其余 13 页，`llms.txt` 覆盖全部 14 页。183 个站内链接（含 52 个片段链接）和站点 HTML 中的 15 个跨仓目标通过本地核对。原首页末行四个线上链接均返回 HTTP 200。本轮重新运行 Core 的 MemberNFT、Phase、Stake、StakeProtocolFee、Vote、Submit、Mint、Launch、LOVE20Token、AirdropDistributor、AirdropDistributorEdgeCases 共 11 个测试文件，541 项通过。`docs` 和 `core` 正式文档未提交，未推送。
+- **Core 公开规则**　`docs/core/index.md` 和 `docs/GLOSSARY.md` 已按源码及已确认规格完成第一轮核对，尚待设计者统一审阅。本轮复核成员身份、质押、阶段、治理激励与发射规则。明确质押融合后，历史治理激励、未换算发射额度和发射次数仍各自归来源身份；只有发射次数可融合到另一身份。阶段校准依靠任何人可触发的同步；治理激励使用投票时记录的最高加速权；发射门槛按本次铸造前供应量计算。
+- **Core 白皮书**　`core/docs/whitepaper-core.md` 已从头重写为设计动机、经济关系与制度边界说明，减少规格复述和部署参数细节。依源码及已确认规格复核治理激励、提案入口、流动性、发射次数及身份转让等关键表述。旧的工作台 ADR 引用已改指向当前 Launch 规格。
+- **Core 公开说明修订**　`docs/core/index.md` 明确区分身份转让、质押融合和发射次数融合。只有已生成的发射次数可以融合到其他身份；未换算发射额度及历史投票和激励资格仍留在原身份。Core 规格中修正两处过时或含混表述。
+- **规格同步纠错**　`core/docs/specs/05-submit.md` 验收段移除过时的 1,000 次上限文字；`08-launch.md` 澄清以铸造前供应量计算发射门槛。两个修改均已与实现核对。
+- **本次验证**　Core 相关 11 个测试文件、541 项通过；覆盖 `MemberNFT`、`Phase`、`Stake`、`StakeProtocolFee`、`Vote`、`Submit`、`Mint`、`Launch`、`LOVE20Token`、`AirdropDistributor` 和 `AirdropDistributorEdgeCases`。网站上次构建的 183 个站内链接及首页入口通过；本轮改动后需重建并复核。`docs` 和 `core` 正式文档仍未提交，未推送。
 - **搁置**　设计者决定先放下 `docs/_drafts/can-a-community-go-public.md`。保留本地草稿，不加入本阶段的审阅清单、站点或正式提交。
 
 ## 阶段路线
 
 1. 公开文档首页、导读和协议哲学中有关社群成长的表述已确认。
 2. 审阅 Core 公开规则和术语补充。源码核对与测试已完成。
-3. 梳理 Core 白皮书中独立的设计论证、假设与证据，处理与公开说明、规格的重复。
-4. 整理各代码仓 README 和必要的开发指南。
-5. 按实际缺口处理前端及支持仓。
-6. 全体系验收，检查规则、术语、阅读路径、跨仓链接和公开站点构建。
+3. 审阅 Core 公开规则、术语表与重写后的设计白皮书。
+4. 梳理 Core 白皮书的论证边界与可支持的事实。
+5. 整理各代码仓 README 和必要的开发指南。
+6. 按实际缺口处理前端及支持仓，随后全体系验收。
 
 ## 续作指引
 
