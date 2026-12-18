@@ -283,7 +283,7 @@
 | 接收人（铸造/转账的收款地址） | `recipientId` / `recipient` | `to`、`receiver` |
 | 合伙人（链群 owner 的服务分账对象） | `partnerId` | `recipientId` |
 | 验证人 | `verifierId` | `validator` |
-| 代币提供者（把参与代币存入行动并划给指定成员使用的身份；首次归属由此建立） | `providerId` | — |
+| 代币提供者（把参与代币存入行动并划给指定成员使用的身份） | `providerId` | — |
 
 `address` 类型的**实体**参数/字段必须带 `Address` 后缀（`tokenAddress`、`pairAddress`）；角色与流向地址保留角色名（`recipient`、`distributor`、`owner`、`from`、`to`）。`address token`、`uint256 member` 一律不合格；`uint256` 身份必须带 `Id` 后缀。
 
