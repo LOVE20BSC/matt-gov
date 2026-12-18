@@ -11,7 +11,7 @@
 - **Core 白皮书**　`core/docs/whitepaper-core.md` 已从头重写为设计动机、经济关系与制度边界说明，减少规格复述和部署参数细节。依源码及已确认规格复核治理激励、提案入口、流动性、发射次数及身份转让等关键表述。旧的工作台 ADR 引用已改指向当前 Launch 规格。
 - **Core 公开说明修订**　`docs/core/index.md` 明确区分身份转让、质押融合和发射次数融合。只有已生成的发射次数可以融合到其他身份；未换算发射额度及历史投票和激励资格仍留在原身份。Core 规格中修正两处过时或含混表述。
 - **规格同步纠错**　`core/docs/specs/05-submit.md` 验收段移除过时的 1,000 次上限文字；`08-launch.md` 澄清以铸造前供应量计算发射门槛。两个修改均已与实现核对。
-- **本次验证**　Core 相关 11 个测试文件、541 项通过；覆盖 `MemberNFT`、`Phase`、`Stake`、`StakeProtocolFee`、`Vote`、`Submit`、`Mint`、`Launch`、`LOVE20Token`、`AirdropDistributor` 和 `AirdropDistributorEdgeCases`。网站上次构建的 183 个站内链接及首页入口通过；本轮改动后需重建并复核。`docs` 和 `core` 正式文档仍未提交，未推送。
+- **本次验证**　Core 相关 11 个测试文件、541 项通过；覆盖 `MemberNFT`、`Phase`、`Stake`、`StakeProtocolFee`、`Vote`、`Submit`、`Mint`、`Launch`、`LOVE20Token`、`AirdropDistributor` 和 `AirdropDistributorEdgeCases`。本轮 Jekyll 成功构建 14 页，核验生成站点的 197 个本地链接及片段，零失效。`docs` 和 `core` 正式文档仍未提交，未推送。
 - **搁置**　设计者决定先放下 `docs/_drafts/can-a-community-go-public.md`。保留本地草稿，不加入本阶段的审阅清单、站点或正式提交。
 
 ## 阶段路线
