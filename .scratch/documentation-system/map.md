@@ -6,7 +6,7 @@
 
 - **已完成**　[最小文档体系](authority-matrix.md)的公开入口、Core 参与规则、术语、白皮书，以及 Core、Action、Group Chat 的开发规格和仓库首页均已确认并推送。后续代码有变化时只复核受影响的部分。
 - **当前阶段**　最小文档体系已发布。[协议文档](https://love20bsc.github.io/docs/)发布 14 篇公开说明，[Core](https://love20bsc.github.io/core/)、[Action](https://love20bsc.github.io/action/)、[Group Chat](https://love20bsc.github.io/group-chat/) 各自发布 14、11、9 页开发文档。Compatibility 的验证资料、Anvil 的本地链操作留在各自 GitHub 仓，不另建站，不加入公开首页或机器索引。
-- **首页收敛**　设计者确认只保留 `/docs/` 作为首页。根站 `love20bsc.github.io` 的 `index.html` 已在本地改为自动跳转并同步 README，尚未提交、发布。5 种根路径及查询参数、片段组合的脚本测试通过。已核对禁用脚本时的跳转、手动链接和规范网址，原有 48 个内容页在本地仍可从根入口到达。以下首次上线的 49 页统计包含原独立入口。
+- **首页收敛**　根站 `love20bsc.github.io` 已推送 `4f86dfc`，[Pages 发布成功](https://github.com/LOVE20BSC/love20bsc.github.io/actions/runs/50519613582)。[根网址](https://love20bsc.github.io/)自动跳转到唯一的[协议首页](https://love20bsc.github.io/docs/)。5 种本地跳转用例通过，脚本保留查询参数和片段，禁用脚本时使用 HTML 跳转。线上根网址带或不带查询参数均与已测提交逐字节一致，目标页均返回 HTTP 200，开发文档锚点存在，无循环跳转。原有 48 个内容页在本地均可从根入口到达。以下首次上线的 49 页统计包含原独立入口。
 - **发布来源**　各文档仓推送 `main` 时独立发布，也支持手动触发。合约仓使用 `docs/_tools` 的复合 Action 和布局，只从当前仓库生成页面，页脚链接到原文提交。四个文档站共用 `/docs/assets/css/protocol.css`，顶栏依次为首页、协议基础、社群行动、链上群聊、术语表、开发文档。无定时拉取、内容镜像或 `docs/develop/`。
 - **审查与修正**　独立核对规范与需求。三仓共用 `.account` 跟踪检查、`git archive HEAD` 归档与符号链接排除，网络文件保留原路径。仓库 README 的规格目录链接保留相对路径，网页自动转换到本站。前端改正现行规格归属及群聊名称。DEX 的 `upstream-baseline` 标签在本地不存在，初始基线与现用 solidity-lib 版本不同，依赖核对命令改用实际锁定版本的 `f0e1693`。
 - **本地验收**　从已提交版本重建，三仓在独立本地检出中运行复合 Action 的 shell 步骤，使用本机 Node 与 Jekyll。合并组织入口共 49 页，866 处站内链接与资源（含 210 处片段）通过，逐页核对六个导航名称和目标。34 处开发原文、3 张 SVG、52 个 Pages 网址、285 处 Markdown 相对链接、128 个 GitHub 文件或目录已核对，GitHub 目标按本地 Git 对象检查。23 份网络文件逐一比对一致，Core 两个网络快照检查通过。错误页面、缺失锚点、不可达页面、根目录及嵌套 `.account` 的反向用例均能拦截。前端 Prettier、DEX 上游依赖检查和 18 项测试、Libs 155 项、Tools 30 项和 24 项隔离部署检查通过。
