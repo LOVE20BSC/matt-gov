@@ -91,22 +91,25 @@
 
 *增项开放*：非持有人可为任意已存在的 `memberId` 调用 `stakeLiquidity` / `stakeBoost`，只调 `ownerOf` 校验存在、不比较 `msg.sender`；通过 `safeTransferFrom` 从调用者转入资产；目标份额与治理权只增不减。`LiquidityStaked` / `BoostStaked` 的 `caller`（`msg.sender`）与 `memberOwner`（写入时点 `ownerOf` 快照）在「本人直接质押 / 本人经中间合约质押 / 第三方代付」三种形态下取值可区分。不存在（含 `0`）的 `memberId` 回滚 `ERC721NonexistentToken`，不落 `NotMemberOwner`。
 
-*减项仍收紧*：`unstake`、`withdraw`、`mergeStake` 源侧、投票、推举、铸造激励由非持有人调用时全部回滚 `NotMemberOwner`。
+*持有人权限*：申请解锁、取回质押、放弃加速质押或流动性质押、从该身份转出质押、投票、推举和铸造治理激励，均须由该身份 NFT 的当前持有人发起。非持有人调用时回滚 `NotMemberOwner`。
 
 *等待期约束*：`stakeLiquidity`、`stakeBoost` 和 `increasePromisedWaitingPhases` 是改变 `promisedWaitingPhases` 的三个入口。前两个增押入口允许任意地址为已存在的 `memberId` 增加质押；当已有质押且调用者不是 NFT 持有人时，入参必须精确沿用现有值，任何不等于现值的请求（包括上调和下调）先回滚 `PromisedWaitingPhasesRewritten`，任意调用者下调现有值再回滚 `PromisedWaitingPhasesDecreased`。空仓的 `stakeLiquidity` 可自由指定等待期（含 `MAX`），`stakeBoost` 因 `NoStakedLiquidity` 不接受空仓。独立入口 `increasePromisedWaitingPhases` 只允许 NFT 持有人调用，要求已有流动性质押；等值请求记录 `govPowerAdded = 0` 的事件。**只有 `LiquidityStaked` / `BoostStaked` 事件带 `prevPromisedWaitingPhases`**；`StakesMerged` 的目标前置值由恒等推导（空仓恒为 `0`、非空仓恒等于 `targetPromisedWaitingPhases`），不补字段。
 
 折算后的剩余资产留在调用者钱包。`Stake.stakeLiquidity` 按实际入池量记账，外围 `LOVE20Hub` 在调用 Stake 之后校验 `liquiditySharesAdded >= minLiquidityShares`，组 LP 路径校验实际铸得的 LP 数量 `>= minLiquidity`。未满足调用者的最小到账约束时整笔回滚。
 
-仓位全部融合转出或完成提款后，按 Stake 规则清理成员当前仓位和首次治理权轮次记录，保留社区历史。
+*放弃质押*：已申请解锁的仓位不得放弃。本轮已推举或投票不妨碍放弃，原推举、票数和投票时记录的加速权不变。放弃加速质押时销毁全部加速代币，保留治理权和融合等待期起点。加速份额归零后才可放弃流动性质押，将相应的可提取 LP 转为费用 LP，扣减流动性本金和治理权。两种操作都不向持有人返还资产。
+
+仓位全部融合转出、完成提款或放弃流动性质押后，清除成员在该社区的当前仓位和融合等待期起点，保留历轮记录。
 
 **测试方式**：
 - 单元测试：`core/test/Stake.t.sol` 的代质押、等待期沿用、不存在 `memberId`、折算剩余留在调用者、仓位清理五组场景
+- 单元测试：`core/test/StakeAbandon.t.sol` 核对放弃条件、资产去向、治理权与投票记录、费用结算和按社区或成员身份查询的放弃记录
 - 单元测试：`core/test/Stake.t.sol` 的事件载荷判别力用例，断言 `caller` 与 `memberOwner` 分叉、`prevPromisedWaitingPhases` 与 `promisedWaitingPhases` 取值可区分
 - 验收证据：测试日志显示第三方调用成功且目标份额只增、非持有人改等待期被拒的精确错误、`caller ≠ memberOwner` 的具体地址对
 
 **判定标准**：
 - 增项入口对任意已存在的 `memberId` 开放，且只增加目标状态
-- 减项入口对非持有人一律回滚 `NotMemberOwner`
+- 非持有人不能处分质押。持有人放弃后，资产、份额和治理权的变动符合[质押规格](https://love20bsc.github.io/core/specs/04-stake.html#放弃质押)
 - 已有仓位的等待期不会被非持有人改写，空仓位可自由指定
 - 折算剩余留在调用者手里，滑点容忍度（最多可接受的价格变化）由调用方指定的最小量承担，核心不再自行回滚
 - 事件同时提供 `caller`、`memberOwner`、`prevPromisedWaitingPhases`，链下不需 trace 即可还原调用链与代付关系
@@ -287,11 +290,13 @@
 
 **测试方式**：
 - 单元测试：`action/test/GroupActionExecutor.t.sol` 的 Round 历史、验证场景
+- 单元测试：`action/test/GroupActionJoin.t.sol` 核对不同资金来源的首次加入、追加、部分撤回和资助额度变更，`action/test/GroupActionInvariant.t.sol` 核对连续操作后的余额
 - 集成测试：多轮变更、当选者连续批次验证场景
 - 验收证据：Round 历史查询日志、验证激励分配日志
 
 **判定标准**：
 - Round 历史按加入阶段操作正确记录
+- 自有参与量、每位代币提供者的已用额度和每笔授权总额分别为零或达到最低参与量。未用额度可以低于最低参与量。加入和追加时按自有参与量与各笔已用额度之和检查单人上限
 - 停用链群的入选轮验证不被阻断
 - 未完成验证时行动分配查询为 `0`
 - 当选者未完成全部验证时行动激励为 0
@@ -344,25 +349,30 @@
 - 失败场景正确回滚
 
 ### GroupService 结算
-**覆盖要求**。验证完成的交易写入行动社区轮次总额和当选验证者权重。覆盖同币与父子币、行动社区的 GroupAction 按 `verifierId` 记录的候选人质押和当轮验证结果、零票候选人的质押、Owner 取消激活后领取已参与轮次的服务激励。行动社区的 GroupAction 若使用其他参与资产（例如 LP Pair），用行动社区 `tokenAddress + sourceActionId` 调用其 `joinTokenAddress` 查询。Owner 权重按各链群切片向下取整，治理上限使用该轮验证阶段（`round + 2`）的成员与社区治理权。
 
-Provider 激励覆盖 0 至 `MAX_PROVIDER_LAYERS` 层追溯和比例配置。检查各层预算和每项链群行动的份额分别向下取整，合计比例允许达到 100%。缺层份额回到该链群行动的 owner 分账基数，同一链群行动的多层份额合并领取并发出一条 `ProviderPaid`。验证实际铸造后按有预算的层分账、重复领取的 `ProviderRewardAlreadyMinted`、零额的 `ZeroProviderReward`、合伙人二次分配及其 100% 边界、服务合约中的取整尾差，以及转账和销毁事件对账。
+**覆盖要求**。按[链群服务规格](https://love20bsc.github.io/action/specs/06-group-service-executor.html)分别核对贡献来源、治理权上限和实际结算的代币。
 
-`totalGroupActionReward == 0` 时本轮没有结算路径：任意角色的领取请求都先回滚 `MemberRewardPoolEmpty`（服务预算为零先于角色权重判定）；分母非零但调用者没有任何角色权重时回滚 `ZeroRewardWeight`。达标服务 Proposal 的预留额度继续保留。Owner 治理上限造成的超额由 Executor 销毁已铸出的服务代币。
-
-Provider 与合伙人的候选链群行动分页须覆盖先按链群、再按链群行动，且领取后分页稳定。批量领取的 `sourceActionIds[]` 与 `groupIds[]` 必须等长、按下标配对，最多 32 项，超限回 `TooManyRewards(actual, 32)`。任一元素失败整批回滚，调用方可去重后重试。规模验收覆盖 10,000 人各参与 10 个行动，一层与全部层的领取 gas 对照，以及不同 Provider 大批首次写分后分小批续验。气耗超限时准备批次可缩到 1。A、C 已领时，准备扫过 A、B 后只支付 B。另一个服务提案可复用同一份链群行动统计。[链群服务结算](https://github.com/LOVE20BSC/action/blob/main/docs/specs/06-group-service-executor.md)
+- **社区选择**。行动社区可以是提案社区自身，也可以是同一 Launch 登记的父币、子币、孙币或其他分支的社区。分别测试零地址和未登记的代币。
+- **跨社区结算**。让链群主在两个社区的治理权占比不同。第 N 轮按行动社区的链群贡献计算预算，按该社区第 N+2 阶段结束时的治理权占比封顶。核对四类角色的激励和封顶销毁额均以提案社区的代币结算。链群停用后仍可结算已参与轮次。
+- **行动记录**。核对验证完成时登记的行动激励总额和公共验证者权重。按 `verifierId` 核对候选人质押与验证结果，含零票候选人。若参与资产为 LP 等其他代币，用行动社区代币地址和链群行动编号查询 `joinTokenAddress`。
+- **分账与取整**。覆盖 0 至 `MAX_PROVIDER_LAYERS` 层。逐层核对预算、各项行动的份额和缺少上游时归入链群主的贡献。合伙人按行动分别取整，链群主按层汇总贡献后取整。覆盖合伙人分账比例合计为 100% 时的余额和执行器中的取整尾差。
+- **铸造与去重**。同一链群、同一行动的多层代币提供者激励合并铸造，发出一条 `ProviderPaid`。指定明细重复铸造或金额为零时，分别回滚 `ProviderRewardAlreadyMinted`、`ZeroProviderReward`。汇总铸造只处理剩余份额。
+- **零值边界**。当轮未登记行动激励或服务激励为零时，成员铸造回滚 `MemberRewardPoolEmpty`，不消耗提案预留额度。预算为正但成员没有角色权重时回滚 `ZeroRewardWeight`。链群主只有封顶差额待销毁时仍可结算。
+- **分页与批量**。代币提供者与合伙人先按链群、再按链群行动分页，已结算项保留。批量铸造时，`sourceActionIds[]` 与 `groupIds[]` 等长并按下标配对，最多 32 项。超限回滚 `TooManyRewards(actual, 32)`，任一项失败整批回滚。
+- **规模与费用**。覆盖 10,000 人各参与 10 个行动，比较一层与全部层的铸造费用，检查首次批量写分后能否分小批继续验证。统计准备批次可缩至一项。若 A、C 已铸造，准备 A、B 的统计后只支付 B。其他服务提案可复用同一份链群行动统计。
 
 **测试方式**：
-- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限、零分母结算与精度边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（Provider 预算、32 项批量、逐笔领取与重复领取）、`action/test/GroupServiceProviderRewardPages.t.sol`（候选分页）和 `action/test/GroupServicePartners.t.sol`（二次分配）的服务结算场景
+- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限与零值边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（代币提供者预算、批量与去重）、`action/test/GroupServiceProviderRewardPages.t.sol`（候选分页）和 `action/test/GroupServicePartners.t.sol`（合伙人分账与取整）
 - 无加入面：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface`；无参与量查询：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoParticipationQuery`；错误用例：`action/test/GroupServicePartners.t.sol::testSetPartnersRejectsUnknownSourceAction`
+- 创建准入：`action/test/GroupServiceConstructor.t.sol::testOnProposalCreatedAcceptsAnyLaunchedToken` 与 `testOnProposalCreatedRejectsNonLOVE20Token`；跨社区部分封顶：`action/test/GroupServiceEdgeCases.t.sol::testSettlementServesACommunityWithoutADirectRelation`
 - 边界用例：`publicVerifierRatio == 0` 与 `== 1e18` 都在创建回调回滚 `InvalidRatioForPublicVerifier(value)`，保留两条回滚断言日志
 - 验收证据：结算金额分配日志、精度验证日志
 
 **判定标准**：
-- 服务代币关系校验正确
-- 公共验证者比例 `0` 与 `1e18` 两个边界均被拒绝；Provider 比例 `0` 与 `1e18` 合法，`> 1e18` 被拒绝
-- 没有服务成员登记；owner、验证者、Provider 与合伙人的资格和份额只由链群行动的按轮参与、验证与分账结果形成
-- 二次分配精度无损失
+- 行动社区代币须通过执行器绑定的 Launch 的 `isLOVE20Token` 校验。零地址回滚 `ZeroActionTokenAddress`，未登记的非零地址回滚 `ActionTokenNotLOVE20Token`
+- 公共验证者比例严格大于 0 且小于 100%。代币提供者各层比例可为零，合计不超过 100%
+- 四类角色无需另行加入链群服务。跨社区结算时不用提案社区的治理权替代行动社区的治理权
+- 各项激励按规格规定的顺序向下取整。四类角色应得激励与封顶销毁额之和不超过服务提案的当轮激励
 - 事件流与结算、销毁的资产变化一致
 
 ### 外部依赖兼容性
