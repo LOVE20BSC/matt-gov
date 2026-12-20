@@ -1,5 +1,7 @@
 # Core 迁移变更清单
 
+> 2026-12-21 解锁条件更新。`unstake` 不再要求该身份本轮未使用治理权；本轮已推举提案或投票的身份也可以申请解锁。下文「解锁要求本轮未使用质押权」的记载不再适用于当前实现，当前规则以 Core 规格《解锁与提取》为准。
+
 > 2026-12-16 空投配置更新。历史记录中的 `GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS` 已由 `GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND` 取代。子币回调的第二个字段也改为绝对起始轮。可通过 `claimableFromRound(tokenAddress)` 查询。
 
 > 架构状态更新于 2026-12-10。本文中的 `target`、`targetMode` 与 ActionTarget 描述保留迁移当时的命名和流程。当前 Proposal 使用 `executor` 与 `executorMode`，边界见 [ADR-007](../adr/007-direct-proposal-executor.md) 与[当前 Core 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/README.md)。
