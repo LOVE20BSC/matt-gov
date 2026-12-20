@@ -97,7 +97,7 @@
 
 折算后的剩余资产留在调用者钱包。`Stake.stakeLiquidity` 按实际入池量记账，外围 `LOVE20Hub` 在调用 Stake 之后校验 `liquiditySharesAdded >= minLiquidityShares`，组 LP 路径校验实际铸得的 LP 数量 `>= minLiquidity`。未满足调用者的最小到账约束时整笔回滚。
 
-*放弃质押*：已申请解锁的仓位不得放弃。本轮已推举或投票不妨碍放弃，原推举、票数和投票时记录的加速权不变。放弃加速质押时销毁全部加速代币，保留治理权和融合等待期起点。加速份额归零后才可放弃流动性质押，将相应的可提取 LP 转为费用 LP，扣减流动性本金和治理权。两种操作都不向持有人返还资产。
+*放弃质押*。按[质押规格](https://love20bsc.github.io/core/specs/04-stake.html#放弃质押)核对两类资产去向，覆盖已申请解锁的仓位拒绝、先清除加速份额、本轮推举和投票快照、融合等待期及历史记录。
 
 仓位全部融合转出、完成提款或放弃流动性质押后，清除成员在该社区的当前仓位和融合等待期起点，保留历轮记录。
 
@@ -350,30 +350,17 @@
 
 ### GroupService 结算
 
-**覆盖要求**。按[链群服务规格](https://love20bsc.github.io/action/specs/06-group-service-executor.html)分别核对贡献来源、治理权上限和实际结算的代币。
+按[链群服务规格](https://love20bsc.github.io/action/specs/06-group-service-executor.html)验收以下场景。
 
-- **社区选择**。行动社区可以是提案社区自身，也可以是同一 Launch 登记的父币、子币、孙币或其他分支的社区。分别测试零地址和未登记的代币。
-- **跨社区结算**。让链群主在两个社区的治理权占比不同。第 N 轮按行动社区的链群贡献计算预算，按该社区第 N+2 阶段结束时的治理权占比封顶。核对四类角色的激励和封顶销毁额均以提案社区的代币结算。链群停用后仍可结算已参与轮次。
-- **行动记录**。核对验证完成时登记的行动激励总额和公共验证者权重。按 `verifierId` 核对候选人质押与验证结果，含零票候选人。若参与资产为 LP 等其他代币，用行动社区代币地址和链群行动编号查询 `joinTokenAddress`。
-- **分账与取整**。覆盖 0 至 `MAX_PROVIDER_LAYERS` 层。逐层核对预算、各项行动的份额和缺少上游时归入链群主的贡献。合伙人按行动分别取整，链群主按层汇总贡献后取整。覆盖合伙人分账比例合计为 100% 时的余额和执行器中的取整尾差。
-- **铸造与去重**。同一链群、同一行动的多层代币提供者激励合并铸造，发出一条 `ProviderPaid`。指定明细重复铸造或金额为零时，分别回滚 `ProviderRewardAlreadyMinted`、`ZeroProviderReward`。汇总铸造只处理剩余份额。
-- **零值边界**。当轮未登记行动激励或服务激励为零时，成员铸造回滚 `MemberRewardPoolEmpty`，不消耗提案预留额度。预算为正但成员没有角色权重时回滚 `ZeroRewardWeight`。链群主只有封顶差额待销毁时仍可结算。
-- **分页与批量**。代币提供者与合伙人先按链群、再按链群行动分页，已结算项保留。批量铸造时，`sourceActionIds[]` 与 `groupIds[]` 等长并按下标配对，最多 32 项。超限回滚 `TooManyRewards(actual, 32)`，任一项失败整批回滚。
-- **规模与费用**。覆盖 10,000 人各参与 10 个行动，比较一层与全部层的铸造费用，检查首次批量写分后能否分小批继续验证。统计准备批次可缩至一项。若 A、C 已铸造，准备 A、B 的统计后只支付 B。其他服务提案可复用同一份链群行动统计。
+- 同社区、父币、子币、孙币及其他分支社区的选择，零地址与未登记代币拒绝。用两个社区不同的治理权占比触发部分封顶，核对贡献来源、验证阶段末治理权、支付和销毁币种，并覆盖停用后的历史结算和 LP 参与资产。
+- 验证完成时登记的行动总额与验证者权重、按 `verifierId` 记录的候选人质押和验证结果，含零票候选人。
+- 0 至最大层数、公共验证者比例上下界、代币提供者比例零值与总量上限、缺少上游、100% 合伙人分账、分项与汇总取整及尾差。覆盖无独立加入、四类角色结算、跨层合并、重复及零额拒绝、空预算、无角色权重、仅销毁和汇总铸造剩余份额。
+- 链群与行动两级分页及铸造后的列表稳定性，32 项批量上限、数组长度与配对、重复项和失败回滚。
+- 10,000 人各参与 10 项行动，比较一层与全层铸造费用。覆盖首次批量写分后的分批续验、统计准备批次缩至一项、A 和 C 已铸造后准备 A 和 B 时只续付 B，以及跨服务复用统计。
 
-**测试方式**：
-- 单元测试：`action/test/GroupServiceSettlement.t.sol`（治理上限与零值边界）、`action/test/GroupServiceEvents.t.sol`（事件还原）、`action/test/GroupServiceProviderIncentives.t.sol`（代币提供者预算、批量与去重）、`action/test/GroupServiceProviderRewardPages.t.sol`（候选分页）和 `action/test/GroupServicePartners.t.sol`（合伙人分账与取整）
-- 无加入面：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoJoinOrExitRegistrationSurface`；无参与量查询：`action/test/GroupServiceEdgeCases.t.sol::testServiceHasNoParticipationQuery`；错误用例：`action/test/GroupServicePartners.t.sol::testSetPartnersRejectsUnknownSourceAction`
-- 创建准入：`action/test/GroupServiceConstructor.t.sol::testOnProposalCreatedAcceptsAnyLaunchedToken` 与 `testOnProposalCreatedRejectsNonLOVE20Token`；跨社区部分封顶：`action/test/GroupServiceEdgeCases.t.sol::testSettlementServesACommunityWithoutADirectRelation`
-- 边界用例：`publicVerifierRatio == 0` 与 `== 1e18` 都在创建回调回滚 `InvalidRatioForPublicVerifier(value)`，保留两条回滚断言日志
-- 验收证据：结算金额分配日志、精度验证日志
+测试入口为 `action/test/` 下的 `GroupServiceConstructor.t.sol`、`GroupServiceSettlement.t.sol`、`GroupServiceEvents.t.sol`、`GroupServiceProviderIncentives.t.sol`、`GroupServiceProviderRewardPages.t.sol`、`GroupServicePartners.t.sol` 和 `GroupServiceEdgeCases.t.sol`。规模与费用测试见同目录 `stress/GroupService*.t.sol`。
 
-**判定标准**：
-- 行动社区代币须通过执行器绑定的 Launch 的 `isLOVE20Token` 校验。零地址回滚 `ZeroActionTokenAddress`，未登记的非零地址回滚 `ActionTokenNotLOVE20Token`
-- 公共验证者比例严格大于 0 且小于 100%。代币提供者各层比例可为零，合计不超过 100%
-- 四类角色无需另行加入链群服务。跨社区结算时不用提案社区的治理权替代行动社区的治理权
-- 各项激励按规格规定的顺序向下取整。四类角色应得激励与封顶销毁额之和不超过服务提案的当轮激励
-- 事件流与结算、销毁的资产变化一致
+以金额、状态、回滚和事件日志核对结果。四类角色应得激励与封顶销毁额之和不得超过服务提案当轮激励，事件与资产变化须一致。
 
 ### 外部依赖兼容性
 **覆盖要求**：`compatibility` 必须分别对本地 Uniswap V2/WETH9 参考实现和每个准备部署的目标网络 profile 的 WETH、Uniswap V2 兼容 DEX（如 PancakeSwap）的 Factory/Pair/Router 执行测试，覆盖接口返回值、Pair 创建和 LP 铸造/销毁、Swap 手续费与储备变化、Router 报价和实际输出、Token 顺序、失败回滚及协议计算所需的 `sqrt(k)` 数据；测试记录目标链、合约地址、区块高度和提交，任何未验证的外部地址不得进入对应 BSC 部署配置。
