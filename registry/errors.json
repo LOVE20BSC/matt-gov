@@ -629,6 +629,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IActionExecutor.sol"
+      ],
+      "interfaces": [
+        "IActionExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0x51db46f5",
+      "signature": "ProposalRewardStillClaimable(address,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
@@ -3550,16 +3562,16 @@
     }
   ],
   "summary": {
-    "declarations": 312,
+    "declarations": 313,
     "repos": {
-      "action": 119,
+      "action": 120,
       "core": 106,
       "group-chat": 46,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 280,
-    "unique_signatures": 262
+    "signatures": 281,
+    "unique_signatures": 263
   }
 }

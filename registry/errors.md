@@ -58,6 +58,7 @@
 | action | `PartnerIsGroupId(uint256,uint256)` | `0xd9060356` | `IGroupPartnersErrors` | 1 |
 | action | `PartnerRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0x2568cbf6` | `IGroupServiceExecutorErrors` | 1 |
 | action | `PhaseNotStarted(uint256,uint256)` | `0xbea26bb5` | `IGroupManagerErrors` | 1 |
+| action | `ProposalRewardStillClaimable(address,uint256,uint256)` | `0x51db46f5` | `IActionExecutorErrors` | 1 |
 | action | `ProviderIncentiveRatioExceeded(uint256,uint256,uint256)` | `0xb17f46ff` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ProviderNotInGroup(uint256,uint256,uint256)` | `0x6dde364d` | `IGroupActionJoinErrors` | 1 |
 | action | `ProviderRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0xdd14d516` | `IGroupServiceExecutorErrors` | 1 |
@@ -288,4 +289,4 @@
 | tools | `ZeroGasLimit()` | `0x3e267f95` | `IBatchTransferErrors` | 1 |
 | tools | `ZeroRecipient(uint256)` | `0xef28bd44` | `IBatchTransferErrors` | 1 |
 
-合计：312 条声明，262 个唯一签名。
+合计：313 条声明，263 个唯一签名。

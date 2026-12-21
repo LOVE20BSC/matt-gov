@@ -4,7 +4,9 @@
 
 已接受 (2026-10-16，2026-10-17 修订)；其中 ActionTarget 路由部分已被 [ADR-007](007-direct-proposal-executor.md) 取代，Mint 作为提案级铸造账本唯一所有者的原则仍有效
 
-> 错误模型 v3 注记（2026-10-24）：重复铸造现在回滚 Mint 的 `ProposalRewardAlreadyMinted(tokenAddress, round, proposalId)` 或 `MemberRewardAlreadyMinted(tokenAddress, round, memberId)`；零收款人回滚 `ZeroRecipientAddress()`。本文其余决策不变，正文中的旧错误名按历史记录保留。
+当前取消规则已重新确认。达标且有正数份额、尚未铸造的提案，允许绑定的 Executor 调用 Core `cancelProposalReward` 取消并释放份额。三个内置 Action Executor 提供公开触发入口，按各自已冻结的参与或验证数据核验无法分配条件。各项独立取整留下的尾差继续预留。本文以下记录当时接受永久预留的历史理由，现行行为见 [Mint 规格](https://love20bsc.github.io/core/specs/07-mint.html#取消未使用预留)与[执行器取消规则](https://love20bsc.github.io/action/specs/01-executor-base.html#取消无法分配的提案激励)。
+
+> 历史错误模型 v3 注记（2026-10-24）记载重复铸造改为回滚 Mint 的 `ProposalRewardAlreadyMinted(tokenAddress, round, proposalId)` 或 `MemberRewardAlreadyMinted(tokenAddress, round, memberId)`，零收款人回滚 `ZeroRecipientAddress()`。当次修订仅涉及错误模型，正文中的旧错误名按历史记录保留。
 
 ## 背景
 
