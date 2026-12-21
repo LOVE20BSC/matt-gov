@@ -18,7 +18,7 @@
 
 **级别**：必须
 
-`phaseInfo(phaseNumber)` 返回该阶段的起始区块与区块数。`phaseInfo(0)` 以 `PhaseNotStarted()` 回滚。查询未来阶段时，按当前已记录的阶段长度推算。校准的生效范围见 [TM-04](#TM-04)。
+`phaseInfo(phaseNumber)` 返回该阶段的起始区块与区块数。阶段编号从 1 开始，`phaseInfo(0)` 始终回滚。查询未来阶段时，按当前已记录的阶段长度推算。校准的生效范围见 [TM-04](#TM-04)。
 
 <a id="TM-03"></a>
 
@@ -26,7 +26,7 @@
 
 **级别**：必须
 
-任何地址都可调用 `Phase.sync()`。创世前调用以 `PhaseNotStarted()` 回滚。每个阶段首次成功同步时记录本阶段并追加一条观测（`block.number`、`block.timestamp`）。在同阶段重复调用直接返回 `(false, currentPhaseBlocks)`，保持已有状态。
+任何地址都可调用 `Phase.sync()`。第 1 阶段开始前调用会回滚。每个阶段首次成功同步时记录本阶段并追加一条观测（`block.number`、`block.timestamp`）。在同阶段重复调用直接返回 `(false, currentPhaseBlocks)`，保持已有状态。
 
 判断本阶段是否已同步，读 `lastSyncPhase() == currentPhase()`。不能用 `PhaseSynchronized` 的事件条数推断，因为重复调用静默返回、不发事件。
 

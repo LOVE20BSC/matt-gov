@@ -160,7 +160,7 @@
 | core | `PairCreationFailed(address)` | `0x90fa4b05` | `ILaunchErrors` | 1 |
 | core | `PairMissing(address)` | `0xeabd8816` | `IStakeErrors` | 1 |
 | core | `ParentTokenNotRegistered(address)` | `0x7201021d` | `ILaunchErrors` | 1 |
-| core | `PhaseNotStarted()` | `0xf2469089` | `IPhaseErrors` | 1 |
+| core | `PhaseNotStarted(uint256,uint256)` | `0xbea26bb5` | `IPhaseErrors` | 1 |
 | core | `PromisedWaitingPhasesDecreased(uint256,uint256)` | `0x80336ded` | `IStakeErrors` | 1 |
 | core | `PromisedWaitingPhasesRewritten(address,uint256,uint256,uint256)` | `0xf2be37f2` | `IStakeErrors` | 1 |
 | core | `ProposalAlreadySubmitted(address,uint256,uint256)` | `0x9dcaa584` | `ISubmitErrors` | 1 |
@@ -210,6 +210,7 @@
 | core | `ZeroLpFeeRatio()` | `0x7d3a91cd` | `IStakeErrors` | 1 |
 | core | `ZeroMerkleRoot()` | `0x9266ee62` | `IAirdropDistributorErrors` | 1 |
 | core | `ZeroParentTokenAmount()` | `0xe6e1b13a` | `IStakeErrors` | 1 |
+| core | `ZeroPhaseNumber()` | `0x6f27204f` | `IPhaseErrors` | 1 |
 | core | `ZeroRecipientAddress()` | `0xceef9857` | `IMintErrors` | 1 |
 | core | `ZeroTokenAmount()` | `0x82c4a8c9` | `IStakeErrors` | 1 |
 | core | `ZeroTotalGovPower(address)` | `0xff732877` | `ISubmitErrors` | 1 |
@@ -289,4 +290,4 @@
 | tools | `ZeroGasLimit()` | `0x3e267f95` | `IBatchTransferErrors` | 1 |
 | tools | `ZeroRecipient(uint256)` | `0xef28bd44` | `IBatchTransferErrors` | 1 |
 
-合计：313 条声明，263 个唯一签名。
+合计：314 条声明，263 个唯一签名。

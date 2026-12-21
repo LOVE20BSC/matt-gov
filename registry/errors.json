@@ -1875,8 +1875,8 @@
         "IPhaseErrors"
       ],
       "repo": "core",
-      "selector": "0xf2469089",
-      "signature": "PhaseNotStarted()"
+      "selector": "0xbea26bb5",
+      "signature": "PhaseNotStarted(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -2473,6 +2473,18 @@
       "repo": "core",
       "selector": "0xe6e1b13a",
       "signature": "ZeroParentTokenAmount()"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "core/src/interfaces/IPhase.sol"
+      ],
+      "interfaces": [
+        "IPhaseErrors"
+      ],
+      "repo": "core",
+      "selector": "0x6f27204f",
+      "signature": "ZeroPhaseNumber()"
     },
     {
       "declarations": 1,
@@ -3514,6 +3526,7 @@
     {
       "declarations": [
         "action:IGroupManagerErrors",
+        "core:IPhaseErrors",
         "group-chat:IGroupChatErrors"
       ],
       "signature": "PhaseNotStarted(uint256,uint256)"
@@ -3562,16 +3575,16 @@
     }
   ],
   "summary": {
-    "declarations": 313,
+    "declarations": 314,
     "repos": {
       "action": 120,
-      "core": 106,
+      "core": 107,
       "group-chat": 46,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 281,
+    "signatures": 282,
     "unique_signatures": 263
   }
 }
