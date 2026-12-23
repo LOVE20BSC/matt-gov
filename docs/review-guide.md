@@ -109,10 +109,10 @@ rg -n 'core\.md|action\.md|group-chat\.md|launchFirstToken|initializeGenesis|TOD
 - [ ] 在工作区运行 `python3 matt-gov/script/check_doc_payloads.py`，确认 Matt-Gov 标准及 Core、Action、Group Chat 开发规格引用的错误名称和载荷与 `src` 声明一致。修改错误形参名时同步更新规格，ABI 的 `inputs[].name` 也会变更。
 - [ ] 每个声明的错误至少被一处测试引用（selector 或载荷断言）；`python3 matt-gov/script/check_error_tests.py` 输出 `untested errors: 0`
 - [ ] 只读查询说明空值、越界、未开始和不存在对象的行为
-- [ ] 集合读取符合[集合读取函数的设计原则](dev-standards.md#43-集合读取函数)：集合有界才提供全量读取，分页只回定长数据，函数名体现载荷（`Ids`/`Infos`）与筛选条件（`By<Key>`/`By<Key>Ids`）
+- [ ] 只有规模有界的集合才提供全量读取。分页只回定长数据，函数名区分记录、属性和查询方向，参数表给出完整范围。见[集合读取规范](dev-standards.md#43-集合读取函数)
 - [ ] 函数名、参数名与状态变量名符合[命名标准](naming-standards.md)：`By<Key>` 与入参同名、单 bool 返回是谓词、冻结值全大写且零参、`get*`/`Of`/`Data`/`Num` 无新增；`python3 matt-gov/script/check_naming.py --check` 无新增
 - [ ] 按键取单值的新增函数能说出保留理由（新键 / 该键上无其他入口 / 旧接口保留成员），不是已有入口的投影；按显式 ID 数组批量读的函数写明下标对齐、无效即回滚不补空
-- [ ] 数组、批量参数和分页参数默认有最大边界。只读、无状态写、按显式 ID 取详情的批量查询可以不设上限，但规格必须写明理由；Action 的 `joinedActionIdsByMemberId` / `memberIdsByActionId` 是只读定长分页，`limit` 由调用方按请求和区块状态自定，协议不设固定上限，结果长度为 `min(limit, remaining)`，见[参与索引](https://github.com/LOVE20BSC/action/blob/main/docs/specs/01-executor-base.md)。Provider 额度写批量例外仅覆盖 [`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md)。这两个授权外层入口保留调用方自定的批次大小，任一项失败时整笔交易回滚，调用者可缩小输入后重试。该批次长度不构成第三方必须完整遍历或完成的后续流程，Core 与其他模块的写批量规则另行适用
+- [ ] 核对批量写入的规模上限。只读定长分页按实际剩余条数与 `limit` 的较小值返回，按显式 ID 批量读取的边界见[集合读取规范](dev-standards.md#43-集合读取函数)。提供、取回和撤销额度的批次大小由调用方决定，须核对任一项失败时整批回滚，后续操作可独立完成。
 
 #### 5. 数学和单位
 
@@ -283,9 +283,9 @@ LOVE20TKM/<repo>/<path>[#<function-or-symbol>]
 
 ### Gas 与可运维性
 
-- [ ] 用户可控数组和集合有写入上限；[`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md) 是以调用方批次为边界的具名例外
+- [ ] 用户可控数组和集合有写入上限。`addProviderQuotas`、`withdrawProviderQuotas` 和 `removeProviderQuotas` 以调用方批次为边界。见[额度管理](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md)
 - [ ] 历史扫描、Proposal 聚合和索引清理有界
-- [ ] 批量接口仅在声明固定最大值时记录最大成功规模、首次失败规模及 N/N+1 边界。[`GroupActionExecutor.addProviderQuota` / `removeProviderQuota`](https://github.com/LOVE20BSC/action/blob/main/docs/specs/05-group-action-executor.md) 的两个调用方自定批次入口不使用这些最大值断言，33 项与失败整笔回滚是批次和原子性证据，不表示协议最大值；其他上限和边界要求不变
+- [ ] 批量接口声明固定最大值时记录最大成功规模、首次失败规模及 N/N+1 边界。调用方自定批次的额度管理入口核对多项操作和整批回滚
 - [ ] 单轮当选不可替换、失联验证者、成员奖励 4 项上限与服务奖励 32 项上限等不可逆或可执行取舍有运维说明
 
 ## 八、问题分级与放行门槛

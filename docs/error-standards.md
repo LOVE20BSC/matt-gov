@@ -54,23 +54,12 @@
 
 ## 五、失败契约
 
-每个外部写入口在模块规格里写明**校验顺序与错误集合**：按 层 → 条件 → 错误 逐条读出即可，编号列表是首选形态，长叙述里分句列出同样成立；不需要另建矩阵，载荷与测试覆盖都不在规格里重复登记（见本节末两条）。
-
-```text
-1. 鉴权  调用者不是 member owner   → NotMemberOwner(memberId)
-2. 参数  amount == 0               → ZeroTokenAmount()
-3. 存在  token 未注册              → TokenNotRegistered(tokenAddress)
-4. 状态  已申请解锁                 → UnstakeAlreadyRequested(tokenAddress, memberId)
-5. 资格  新总额超过上限             → GroupCapacityExceeded(groupId, actual, limit)
-6. 外部  转账失败                   → SafeERC20FailedOperation(token)
-```
-
-顺序固定为：**鉴权 → 参数 → 存在性 → 状态/资格 → 账本/交互 → 不变量**；先命中先回滚，同一入口内不重排。
+外部写入口默认按**鉴权 → 参数 → 存在性 → 状态/资格 → 账本/交互 → 不变量**的顺序校验，遇到首个错误即回滚。模块规格说明失败条件、边界行为和影响调用方处理的优先级。多个入口可共用一段说明。
 
 - 身份解析属于鉴权：函数主体就是鉴权键时，先解析主体；不存在回 `*NotExist`/标准 ERC721 错误，存在但非持有人回 `Not<Role>Owner`。这不是泄露，身份存在性公开。
-- 模块规格可定义不同顺序，但必须写明理由并写进该入口的校验顺序；未写明的按上序执行。
-- 载荷以 `I<Name>Errors` 的声明为唯一来源。规格里引用错误时可以写出类型与参数名（`<Error>(<type> <name>, …)`），此时 `script/check_doc_payloads.py` 校验它与声明逐字段一致；不写也不影响完整性。
-- 测试覆盖由 `script/check_error_tests.py` 保证：每个错误至少被一处测试引用（`<Error>.selector` 或同一 `expectRevert` 载荷）。规格不登记测试名——测试名会改，写进规格只会腐烂。
+- 调整默认顺序时，规格须写明适用入口、优先关系和理由。
+- 错误名和载荷以 `I<Name>Errors` 为准。规格按需引用，`script/check_doc_payloads.py` 核对其中的完整签名。
+- 测试验证错误、载荷和校验优先级（§九）。`script/check_error_tests.py` 检查每个错误是否有测试引用。
 - 依赖校验：必填合约依赖统一用 `*NotContract(address)`；零地址不单独成错误，部署脚本需要区分“漏配”时按 payload `0` 处理，不增加链上 selector。
 - 标准错误透传不进本模块 Errors：每个模块用一张“透传来源”表登记 selector 与来源接口/合约 ABI，不要求每个入口重复；测试直接断言来源 selector，不要求本模块 ABI 自带。
 
@@ -126,7 +115,7 @@
 - [ ] 一条件一错误；无别名/重载/通用多义名。
 - [ ] 载荷含主体键/实际值与上限；批量错误能定位元素；无字符串/动态数组。
 - [ ] 无裸 `require`/`revert`；`assert` 仅不可达不变量。
-- [ ] 写入口写明校验顺序与错误集合（编号列表或逐条叙述，可按 层 → 条件 → 错误 读出）；鉴权最先；无 no-op 先于校验。
+- [ ] 写入口先鉴权，校验通过后才判定 no-op。规格写明必要的优先级和偏离默认顺序的理由，测试覆盖多条件失败。
 - [ ] 外部边界分类明确；catch 只转译预期 selector；事件错误数据有界。
 - [ ] 标准错误由产生者拥有；调用方未重复继承透传错误，失败契约登记来源与白名单例外；无死声明；目录与检查器通过。
 - [ ] 合约内必填依赖（含 `init`）只声明 `*NotContract(address)`，没有并行的 `Zero*Address`；`Zero<Field>` 只用于非合约参数。

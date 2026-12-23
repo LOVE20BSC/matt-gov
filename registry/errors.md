@@ -28,7 +28,7 @@
 | action | `GroupVerificationAlreadyComplete(uint256,uint256)` | `0xec3ddd72` | `IGroupActionVerifyErrors` | 1 |
 | action | `InexactJoinTokenTransfer(uint256,uint256)` | `0x783aa4d5` | `IGroupActionJoinErrors` | 1 |
 | action | `InexactStakeTransfer(uint256,uint256)` | `0xde542e3d` | `IGroupManagerErrors` | 1 |
-| action | `InsufficientProviderQuota(uint256,uint256,uint256)` | `0xca9ef3f9` | `IGroupActionJoinErrors` | 1 |
+| action | `InsufficientProviderQuota(uint256,uint256,uint256,uint256)` | `0x868bf413` | `IGroupActionJoinErrors` | 1 |
 | action | `InsufficientStakeReserve(address,uint256,uint256)` | `0xcb0c249f` | `IGroupManagerErrors` | 1 |
 | action | `InvalidCreationDataEncoding()` | `0x4cfe97aa` | `ILpExecutorErrors` | 1 |
 | action | `InvalidCreationDataLength(uint256,uint256)` | `0xcae1c43e` | `IGroupServiceExecutorErrors`, `ILpExecutorErrors` | 2 |
@@ -37,6 +37,7 @@
 | action | `InvalidJoinTokenFactory(address,address)` | `0x17318f81` | `ILpExecutorErrors` | 1 |
 | action | `InvalidMaxJoinAmountRatio(uint256)` | `0x1b42d872` | `IGroupActionExecutorErrors` | 1 |
 | action | `InvalidProposalExecutor(address,uint256)` | `0xf48fa9ec` | `IGroupManagerErrors` | 1 |
+| action | `InvalidQuotaTokenAddress(address)` | `0xbfa39896` | `IGroupActionJoinErrors` | 1 |
 | action | `InvalidRatioForPublicVerifier(uint256)` | `0x790182dd` | `IGroupServiceExecutorErrors` | 1 |
 | action | `InvalidVerifierPunishmentRatio(uint256)` | `0x85b55622` | `IGroupActionExecutorErrors` | 1 |
 | action | `InvalidVoteDataLength(uint256,uint256)` | `0x29a6cba7` | `IGroupActionExecutorErrors` | 1 |
@@ -61,10 +62,11 @@
 | action | `ProposalRewardStillClaimable(address,uint256,uint256)` | `0x51db46f5` | `IActionExecutorErrors` | 1 |
 | action | `ProviderIncentiveRatioExceeded(uint256,uint256,uint256)` | `0xb17f46ff` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ProviderNotInGroup(uint256,uint256,uint256)` | `0x6dde364d` | `IGroupActionJoinErrors` | 1 |
+| action | `ProviderQuotaInUse(uint256,address,uint256)` | `0xbb755222` | `IGroupActionJoinErrors` | 1 |
 | action | `ProviderRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0xdd14d516` | `IGroupServiceExecutorErrors` | 1 |
+| action | `ProviderSourceConflict(uint256,uint256,uint256)` | `0xf950fa72` | `IGroupActionJoinErrors` | 1 |
 | action | `ProviderTraceDepthExceeded(uint256,uint256)` | `0x7eb39ba5` | `IGroupActionExecutorErrors` | 1 |
 | action | `QuotaArrayLengthMismatch(uint256,uint256)` | `0x4a0b0bf7` | `IGroupActionJoinErrors` | 1 |
-| action | `QuotaBelowMinJoinAmount(uint256,uint256,uint256)` | `0xe0e17247` | `IGroupActionJoinErrors` | 1 |
 | action | `QuotaMemberIsGroupOwner(uint256)` | `0x1c797969` | `IGroupActionJoinErrors` | 1 |
 | action | `QuotaMemberIsProvider(uint256)` | `0x3791977c` | `IGroupActionJoinErrors` | 1 |
 | action | `QuotaNotGranted(uint256,uint256,uint256)` | `0x6ce01173` | `IGroupActionJoinErrors` | 1 |
@@ -115,6 +117,7 @@
 | action | `ZeroPartnerReward(uint256,uint256,uint256)` | `0x7b35b55e` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ZeroProviderReward(uint256,uint256,uint256)` | `0x0b279307` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ZeroQuotaAmount(uint256)` | `0xb88ef067` | `IGroupActionJoinErrors` | 1 |
+| action | `ZeroQuotaTokenAddress()` | `0xa28ad690` | `IGroupActionJoinErrors` | 1 |
 | action | `ZeroRewardWeight(address,uint256,uint256)` | `0x7a448f07` | `IActionExecutorErrors` | 1 |
 | core | `AirdropAlreadyClaimed(address,address)` | `0x3349f079` | `IAirdropDistributorErrors` | 1 |
 | core | `BoostCapExceeded(address,uint256,uint256,uint256)` | `0x837ed964` | `IStakeErrors` | 1 |
@@ -290,4 +293,4 @@
 | tools | `ZeroGasLimit()` | `0x3e267f95` | `IBatchTransferErrors` | 1 |
 | tools | `ZeroRecipient(uint256)` | `0xef28bd44` | `IBatchTransferErrors` | 1 |
 
-合计：314 条声明，263 个唯一签名。
+合计：317 条声明，266 个唯一签名。

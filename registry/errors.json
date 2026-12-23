@@ -267,8 +267,8 @@
         "IGroupActionJoinErrors"
       ],
       "repo": "action",
-      "selector": "0xca9ef3f9",
-      "signature": "InsufficientProviderQuota(uint256,uint256,uint256)"
+      "selector": "0x868bf413",
+      "signature": "InsufficientProviderQuota(uint256,uint256,uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -367,6 +367,18 @@
       "repo": "action",
       "selector": "0xf48fa9ec",
       "signature": "InvalidProposalExecutor(address,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupActionJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0xbfa39896",
+      "signature": "InvalidQuotaTokenAddress(address)"
     },
     {
       "declarations": 1,
@@ -665,6 +677,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupActionJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupActionJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0xbb755222",
+      "signature": "ProviderQuotaInUse(uint256,address,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupServiceExecutor.sol"
       ],
       "interfaces": [
@@ -673,6 +697,18 @@
       "repo": "action",
       "selector": "0xdd14d516",
       "signature": "ProviderRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupActionJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0xf950fa72",
+      "signature": "ProviderSourceConflict(uint256,uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -697,18 +733,6 @@
       "repo": "action",
       "selector": "0x4a0b0bf7",
       "signature": "QuotaArrayLengthMismatch(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
-      ],
-      "interfaces": [
-        "IGroupActionJoinErrors"
-      ],
-      "repo": "action",
-      "selector": "0xe0e17247",
-      "signature": "QuotaBelowMinJoinAmount(uint256,uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -1317,6 +1341,18 @@
       "repo": "action",
       "selector": "0xb88ef067",
       "signature": "ZeroQuotaAmount(uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupActionJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupActionJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0xa28ad690",
+      "signature": "ZeroQuotaTokenAddress()"
     },
     {
       "declarations": 1,
@@ -3575,16 +3611,16 @@
     }
   ],
   "summary": {
-    "declarations": 314,
+    "declarations": 317,
     "repos": {
-      "action": 120,
+      "action": 123,
       "core": 107,
       "group-chat": 46,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 282,
-    "unique_signatures": 263
+    "signatures": 285,
+    "unique_signatures": 266
   }
 }

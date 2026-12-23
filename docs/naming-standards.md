@@ -6,16 +6,16 @@
 
 ## 一、为什么单独立标准
 
-合约没有升级路径，ABI 里的每个名字都是永久成本；§5.3 又禁止注释，名字是唯一的就地文档；同一概念横跨三个仓出现，命名漂移会变成每个集成方（SDK、索引器、前端）各自的映射表。
+合约部署后，集成方会长期依赖 ABI。跨仓库统一术语，能让 SDK、索引器和前端用同一套名称理解协议。
 
-本标准只回答一个问题：**不看实现，能否从名字确定"做什么、作用于谁、单位、会不会变"**。四个问题里任何一个要靠读代码才能回答，名字就不合格。
+**调用方通过函数名、参数名和返回值，应当能够准确理解接口的用途、操作对象和数据含义。**
 
 ## 二、五条判据
 
 | # | 判据 | 反例 |
 | --- | --- | --- |
 | P1 | 词性即读写：动词开头是写，名词是读，`is/has/can/should` 是判断 | core 旧名 `sync()` 写、`syncObservations()` 读，同词根不同词性（已改为 `observations()`） |
-| P2 | 键在名里：`By<Key>` 的 Key 与入参或结构体入参字段同名 | `voteBySenderId(groupId, targetSenderId, …)` |
+| P2 | 函数名区分查询方向，`By<Key>` 的 Key 与入参或结构体入参字段同名 | `voteBySenderId(groupId, targetSenderId, …)` |
 | P3 | 量纲入名：`Amount`/`Shares`/`GovPower`/`VoteAmount`/`Ratio`/`Blocks`/`Round` | `value`、`num`、`amt` |
 | P4 | 冻结可见：全大写 = 部署后不变 | `LpExecutor.MINT_ADDRESS`（构造后冻结）与 `GroupChat.scopeSource`（可 set）同形 |
 | P5 | 一词一义：同一概念全仓一个词根 | `Num`/`Count`、`Account`/`MemberId` 混用，或在公开查询中混用 `Of` 和 `By` |
@@ -118,9 +118,9 @@
 | --- | --- | --- |
 | 带参数的 bool 函数（判断别的主体） | 谓词 | `isJoined`、`hasActiveGroups`、`canVote` |
 | 零参 bool getter / bool 状态变量 | 形容词或过去分词 | `activated`、`paused` |
-| 结构体字段 / 返回值 / 参数 | 形容词或过去分词 | `postingAllowed`、`mentionAll` |
+| 结构体字段 / 返回值 / 参数 | 优先用形容词或过去分词 | `postingAllowed`、`mentionAll` |
 
-谓词用于判断**别的主体**是否满足条件，判断对象在参数里；读取合约自身状态时，名字与声明同处一处，再加 `is` 是重复。
+增加布尔字段前，先看已有字段能否直接表达该状态。若有明确的特殊值，优先在字段旁说明其含义。
 
 禁止否定式：`isNotActive` → `isActive`，`notPaused` → `isPaused`。
 
@@ -145,7 +145,7 @@
 
 | 元素 | 后缀 |
 | --- | --- |
-| 记录 | `Infos` |
+| 完整记录 | 用业务名词的单复数。需要消歧时可加 `Info` / `Infos` |
 | 整数 id | `Ids` |
 | 数值 | `Amounts` |
 | 地址 | `Addresses`；元素本身就是实体地址时用裸集合名（`tokens`、`holders`） |
@@ -155,10 +155,9 @@
 - Key 必须与某个入参或结构体入参的直接字段同名（首字母大写）。结构体形参按字段展开参与匹配（检查器按类型和声明作用域匹配本文件结构体，不使用无关结构体的字段），所以形参是分页结构体时，`round` 字段即可满足 `ByRound`。`voteBySenderId(groupId, targetSenderId, …)` 不合格：键是 `SenderId`，入参是 `targetSenderId`。
 - **Key 必须与入参名或字段名全等匹配**：`messagesBySenderId(groupId, senderId, …)`、`proposalIdBySubmitterId(…, submitterId)`、`voteWeightsBySenderIdsByVoterId(…, voterId)`、`votesByMemberIdByProposalId(…, memberId, proposalId)`。`Id`/`Ids` 是类型标记，不是可省后缀——写成 `BySender` 只省四个字符，却让读者无法判断 Key 是 id 还是 address（旧仓的 address 主体路径恰叫 `sender`）。匹配是单向的：`BySenderId` 配入参 `targetSenderId` 不合格（`SenderId` 不是 `targetSenderId`），反过来 `ByTargetSenderId` 合格。
 - **筛选条件没有入参时不能用 `By`**：`messagesByMentionAll(groupId, …)` 的 mention-all 是固定条件、不对应任何入参，改形容词前缀 `mentionAllMessages` / `mentionAllMessageIds`。
-- 多键按入参顺序书写：`votesByMemberIdByProposalId(tokenAddress, round, memberId, proposalId)`。
+- 只写区分查询方向或范围所需的键。多个键按入参顺序书写，如 `votesByMemberIdByProposalId(tokenAddress, round, memberId, proposalId)`。
 - `By<Key>Ids` 表示该键是 id 数组：`proposalInfosByProposalIds`、`voteAmountsByMemberIdByProposalIds`、`chatInfosByGroupIds`。**不设无键的 `ByIds`**——它不指名 Key，违反 P2。试探两端都不成立：若主键真的不言自明，那连 `Ids` 都不必写；可函数名又必须区分「按 id 批量」与「分页」两种读法，不写就看不出入参是数组。
-- 作用域键（`tokenAddress`、`groupId`、`chatId`）是定位不是筛选，不进名字（`messages(groupId, offset, limit, reverse)`、`actions(tokenAddress, offset, limit, reverse)`）。
-- **双向索引成对出现时，两侧都是键，都要写进名字**：`tokenAddressByGroupId` / `groupIdByTokenAddress`、`actionByGroupId` / `groupIdByActionId`。它们不是「始终存在的上下文」——每一侧都是唯一能定位结果的那把键，省略任一侧都会让读者无法预测反向查询叫什么。
+- 作用域由参数表达，如 `messages(groupId, offset, limit, reverse)`。双向查询各自写明起点，如 `providerQuotasByMemberId` 和 `providerQuotasByProviderId`。两侧都按代币和链群定位，`quotaTokenAddress`、`groupId` 只写在参数表中。
 - **入参与同名读取函数冲突时**（`adminIds()`、`memberIds()`、`groupIds()`、`phases()` 这类集合 getter 占用了最自然的名字），按 §3 硬约束 4 改参数而不是函数名；改写形态是**封闭集合**：写方向用 `<noun>List`、判断用 `checked`、读入参用 `requested`。例：`addAdmins(…, adminIdList)`、`removeMemberIds(…, memberIdList)`、`isMemberIdBatch(…, checkedMemberIds)`、`chatInfosByGroupIds(requestedGroupIds)`。
   - 写方向不用 `added` / `removed`：方向已由函数名给出，`addAdmins(addedAdminIds)` 读作「把已加的管理员 id 加进去」，既重复又没说明是数组。`List` 只声明「这是数组」，且与内部双向辅助同名（`_setMemberIds(…, memberIdList, listed)`），内外一套词。`adminIdList` / `memberIdList` 与集合 getter（`adminIds` / `memberIds`）不同名，不触发同名声明。
 - Key 取入参名去掉用途前缀后的词干：`phaseInfosByPhases(…, requestedPhases)`、`chatInfosByGroupIds(…, requestedGroupIds)`、`proposalInfosByProposalIds(…, requestedProposalIds)`。`Ids` 只在载荷确实是 id 数组时使用：阶段是阶段键不是 id，`phaseInfosByPhaseIds` 不合格。
@@ -175,8 +174,8 @@
 
 ### 7.6 单条与集合
 
-- 单数名词 = 单条（`message`），复数 = 集合（`messages`）。
-- 不得用只差一个字母的两个名字返回**不同种类**的东西。`proposal()` 返回记录、`proposals()` 返回 id 数组是反例；同种类时，单复数对是合法的系统区分。
+- 同一种记录的单查与集合用同一词根，如 `providerQuota` 和 `providerQuotasByMemberId`。返回结构体可以叫 `ProviderQuotaInfo`。
+- 只读某个属性时写明属性，如 `proposalIds` 返回编号集合。业务名词与写入口冲突时可用 `Info` 消歧，如 `join` 写入参与记录，`joinInfo` 读取记录。
 
 ### 7.7 不用 Of
 
@@ -296,7 +295,7 @@
 - 参数名 = 结构体字段名 = 事件字段名 = getter 参数名，四处同源。改名必须四处同改（[`event-standards.md`](event-standards.md) §6.1 已强制键名）。
 - 接口与实现参数都不带 `_`。实现侧若与状态变量同名，改参数名；冻结值按 §八 大写、可变状态在 `_` 命名空间，正常不会冲突。
 - **轮次在提案 ID、行动 ID 和人员 ID 之前。** 常见签名为 `(tokenAddress, round, proposalId, voterId, ...)`、`(tokenAddress, round, actionId, memberId)` 和 `(tokenAddress, round, memberId)`。批量结算使用 `(tokenAddress, rounds, actionIds, memberId)`，`rounds` 与 `actionIds` 按下标配对。
-- 实现、库转发与内部辅助函数采用同一顺序。`self`、协议依赖和作用域键在业务参数之前。单独用 `groupId` 定位链群时，写作 `messagesByPhase(groupId, phase, ...)`。荷载与标志在主体之后，分页参数 `(offset, limit, reverse)` 和 `recipient` 放在各自签名的末尾。重排时逐个核对实参，同为 `uint256` 的值传反仍可通过编译。
+- 接口、实现、库转发与内部辅助的业务参数顺序一致。`self` 和协议依赖放在最前。定位键通常按作用域从大到小排列，分层查询从各自的起点开始，按层级追加定位键。载荷与标志在主体之后，分页参数 `(offset, limit, reverse)` 和 `recipient` 放在各自签名的末尾。重排时逐个核对实参，同为 `uint256` 的值传反仍可通过编译。
 - 返回值应具名，使 SDK 能按字段名提供访问方式。数组用复数，与函数同名时用 `<noun>List`。单结构体返回也应具名，例如 `returns (JoinInfo memory info)`。冻结接口已使用匿名返回值时，实现沿用接口的命名形态，使生成的 ABI 与该接口一致。
 - **返回值不用裸泛名**：`ids`、`list`、`items` 读不出是哪类东西，按 §7.2 的载荷记号取名（`adminIdList`、`voteAmounts`）。`List` 在这里取「数组」义，与 §7.5 分页禁 `List` 不冲突。
 - **登记例外：四个配置槽位的入参带 `Address`、字段与事件保留角色名**（§3 硬约束 4 例外二）：入参写作 `scopeSourceAddress` / `banSourceAddress` / `beforePostPluginAddress` / `afterPostPluginAddress`（`activateChat` 与四个单槽 setter 一致），而 `ChatConfig.scopeSource`、`ChatInfo.scopeSource`、`GroupChatActivated.scopeSource` 等字段与事件字段保持角色名。同槽位的内部辅助（`_setSource` 的 `sourceAddress`、`_setPostPlugin` 的 `pluginAddress`）服务增删两个方向，保留通用名，同 §7.3 的 `<noun>List` 逃生口。
@@ -312,7 +311,7 @@
 | # | 既有条款 | 变更 | 理由 |
 | --- | --- | --- | --- |
 | 1 | §5.2「init 固定的配置常量用大写」 | 扩展为「部署后冻结的值一律大写」，新增「带参数不得大写」 | §3.1 |
-| 2 | §4.3 命名表 | 由 §七 取代：`Count` 末尾、`By<Key>` 同名、`By<Key>Ids`、数值数组 `Amounts`、裸集合名限定 | 键与名必须能机械对账 |
+| 2 | §4.3 命名表 | 由 §七 统一规定查询方向、记录单复数、属性后缀和计数 | 按签名识别查询范围和返回内容 |
 | 3 | `Of` 词段 | 自有公开函数禁用，标准接口名保留（§7.7） | 公开接口需要明确查询键 |
 | 4 | `get*` 前缀 | 禁止 | 读函数的名词本身就是载荷 |
 | 5 | 接口参数 `_` 后缀 | 禁止 | ABI 参数名是集成方 API |
@@ -369,7 +368,8 @@
 
 - [ ] 新函数名符合 §四 的文法。内部读函数按 §4.2 和 §7.7 核对。
 - [ ] 聚合量的 `total` 前缀准确表达求和结果，且可与 `By<Key>` 筛选维度并用。
-- [ ] `By<Key>` 的 Key 与入参同名。
+- [ ] 单查与集合的词根一致，属性名能区分完整记录、编号和数值。
+- [ ] 双向查询各自标明起点，`By<Key>` 的 Key 与入参或结构体入参字段同名。
 - [ ] 单 bool 返回是谓词；tuple 内的 bool 不受限。
 - [ ] 冻结值全大写、零参、只有一个写入口。
 - [ ] 可变状态带 `_` 前缀且 `internal`。
