@@ -306,10 +306,11 @@ def check(files):
                 if UPPER.match(name) and fn["params"]:
                     add("N03", name, f, line, "冻结值命名不得带参数（返回值随入参变化）")
                 if fn["vis"] in ("external", "public"):
-                    # A single bool return is a predicate whether or not the return value is named.
+                    # Writes can report a state change while keeping their action verb (§4.1, §5).
                     single_bool = re.fullmatch(r"bool(?:\s+\w+)?", fn["returns"].strip()) is not None
-                    if single_bool and fn["params"] and not PREDICATE.match(name) and name not in STD_EXEMPT:
-                        add("N04", name, f, line, "带参数的单个 bool 返回必须是 is/has/can/should 谓词")
+                    bool_query = single_bool and fn["mut"] in ("view", "pure")
+                    if bool_query and fn["params"] and not PREDICATE.match(name) and name not in STD_EXEMPT:
+                        add("N04", name, f, line, "带参数且只返回一个 bool 的公开查询必须用 is/has/can/should 开头")
                     params = fn["params"] + [field for ty, _ in fn["params"] for field in struct_fields.get(ty, [])]
                     for key in by_keys(name):
                         keys = {p[1][:1].upper() + p[1][1:] for p in params}

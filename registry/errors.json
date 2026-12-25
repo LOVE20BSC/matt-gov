@@ -3,10 +3,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x2de9248d",
@@ -51,10 +51,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x246d0493",
@@ -75,10 +75,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x21bb7f42",
@@ -137,10 +137,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x55317718",
@@ -201,10 +201,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xa3e7b03c",
@@ -237,10 +237,22 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupActionVerify.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0xbb078e34",
+      "signature": "GroupVerificationNotRequired(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x783aa4d5",
@@ -259,12 +271,26 @@
       "signature": "InexactStakeTransfer(uint256,uint256)"
     },
     {
-      "declarations": 1,
+      "declarations": 2,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol",
+        "action/src/interfaces/IGroupManager.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors",
+        "IGroupManagerErrors"
+      ],
+      "repo": "action",
+      "selector": "0x588700c7",
+      "signature": "InsufficientCallbackGas(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x868bf413",
@@ -323,10 +349,34 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionExecutor.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionExecutorErrors"
+        "IGroupJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0x94fe246e",
+      "signature": "InvalidGroupJoinCallbackFlags(uint8)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0x71836aba",
+      "signature": "InvalidGroupJoinExecutor(address,uint256,address)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x214e6bbd",
@@ -371,10 +421,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xbfa39896",
@@ -419,11 +469,11 @@
     {
       "declarations": 2,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol",
+        "action/src/interfaces/IGroupJoin.sol",
         "action/src/interfaces/ILpExecutor.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors",
+        "IGroupJoinErrors",
         "ILpExecutorErrors"
       ],
       "repo": "action",
@@ -481,6 +531,30 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0xff69c567",
+      "signature": "NoVerificationFields(address,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupJoinExecutor.sol"
+      ],
+      "interfaces": [
+        "IGroupJoinExecutorErrors"
+      ],
+      "repo": "action",
+      "selector": "0xa40754b9",
+      "signature": "NotGroupJoin(address)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupManagerExecutor.sol"
       ],
       "interfaces": [
@@ -507,11 +581,11 @@
     {
       "declarations": 2,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol",
+        "action/src/interfaces/IGroupJoin.sol",
         "action/src/interfaces/ILpExecutor.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors",
+        "IGroupJoinErrors",
         "ILpExecutorErrors"
       ],
       "repo": "action",
@@ -665,10 +739,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x6dde364d",
@@ -677,10 +751,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xbb755222",
@@ -701,10 +775,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xf950fa72",
@@ -725,10 +799,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x4a0b0bf7",
@@ -737,10 +811,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x1c797969",
@@ -749,10 +823,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x3791977c",
@@ -761,10 +835,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x6ce01173",
@@ -917,10 +991,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x60eec811",
@@ -929,10 +1003,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x4097cdca",
@@ -949,18 +1023,6 @@
       "repo": "action",
       "selector": "0x1db99144",
       "signature": "TotalProviderIncentiveRatioExceeded(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupMemberRelation.sol"
-      ],
-      "interfaces": [
-        "IGroupMemberRelationErrors"
-      ],
-      "repo": "action",
-      "selector": "0x89d3c18e",
-      "signature": "UnauthorizedExecutor(address,uint256)"
     },
     {
       "declarations": 2,
@@ -991,10 +1053,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xb9e185d5",
@@ -1003,10 +1065,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionExecutor.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionExecutorErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xe5b734dc",
@@ -1015,10 +1077,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x018dba2b",
@@ -1027,10 +1089,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionManager.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionManagerErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xcbe7d4ac",
@@ -1039,14 +1101,38 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0x05fe72ca",
+      "signature": "VerificationValueEmpty(uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x762fe301",
       "signature": "VerificationValueTooLong(uint256,uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
+        "action/src/interfaces/IGroupJoin.sol"
+      ],
+      "interfaces": [
+        "IGroupJoinErrors"
+      ],
+      "repo": "action",
+      "selector": "0x8868f271",
+      "signature": "VerificationValuesNotAllowedOnAppend()"
     },
     {
       "declarations": 1,
@@ -1159,11 +1245,11 @@
     {
       "declarations": 2,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol",
+        "action/src/interfaces/IGroupJoin.sol",
         "action/src/interfaces/ILpExecutor.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors",
+        "IGroupJoinErrors",
         "ILpExecutorErrors"
       ],
       "repo": "action",
@@ -1173,10 +1259,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xe8f123af",
@@ -1221,10 +1307,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0x32002782",
@@ -1233,11 +1319,11 @@
     {
       "declarations": 2,
       "files": [
-        "action/src/interfaces/IGroupActionExecutor.sol",
+        "action/src/interfaces/IGroupJoin.sol",
         "action/src/interfaces/ILpExecutor.sol"
       ],
       "interfaces": [
-        "IGroupActionExecutorErrors",
+        "IGroupJoinErrors",
         "ILpExecutorErrors"
       ],
       "repo": "action",
@@ -1283,11 +1369,11 @@
     {
       "declarations": 2,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol",
+        "action/src/interfaces/IGroupJoin.sol",
         "action/src/interfaces/ILpExecutor.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors",
+        "IGroupJoinErrors",
         "ILpExecutorErrors"
       ],
       "repo": "action",
@@ -1333,10 +1419,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xb88ef067",
@@ -1345,10 +1431,10 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionJoin.sol"
+        "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
-        "IGroupActionJoinErrors"
+        "IGroupJoinErrors"
       ],
       "repo": "action",
       "selector": "0xa28ad690",
@@ -3611,16 +3697,16 @@
     }
   ],
   "summary": {
-    "declarations": 317,
+    "declarations": 325,
     "repos": {
-      "action": 123,
+      "action": 131,
       "core": 107,
       "group-chat": 46,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 285,
-    "unique_signatures": 266
+    "signatures": 292,
+    "unique_signatures": 273
   }
 }

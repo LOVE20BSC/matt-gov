@@ -15,6 +15,22 @@ class NamingTest(unittest.TestCase):
             with patch.object(check_naming, "ROOT", root):
                 return check_naming.check([check_naming.File(path, repo)])
 
+    def test_predicate_prefix_applies_to_queries_only(self):
+        violations = self.violations("""
+            library Members {
+                function registerMembership(uint256 memberId) external returns (bool firstMember) {}
+                function clearMembership(uint256 memberId) public returns (bool) {}
+                function membership(uint256 memberId) external view returns (bool joined) {}
+                function eligible(uint256 memberId) public pure returns (bool) {}
+                function hasMembership(uint256 memberId) external view returns (bool) {}
+                function activated() external view returns (bool) {}
+            }
+        """)
+        self.assertEqual(
+            {(v["rule"], v["symbol"]) for v in violations},
+            {("N04", "membership"), ("N04", "eligible")},
+        )
+
     def test_by_key_accepts_parameter_struct_fields(self):
         self.assertEqual(self.violations("""
             struct GlobalPage { uint256 round; }

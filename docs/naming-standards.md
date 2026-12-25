@@ -106,7 +106,7 @@
 
 ### 4.4 判断
 
-返回**单个** bool 且**带参数**的函数必须是 `is/has/can/should` 开头：判断对象在参数里，名字要说明在判断什么。零参 bool getter 是状态读取，用形容词或过去分词（`activated`），不套 `is`。返回 tuple 的函数不算——`actionReward` 返回 `(amount, minted)`，是读，不是判断。
+带参数且只返回一个 bool 的公开查询用 `is`、`has`、`can` 或 `should` 开头。写函数返回布尔值表示状态变化时，仍按动作命名。零参 getter 用形容词或过去分词，如 `activated`。多返回值查询按整体结果命名。
 
 ### 4.5 禁止重载
 
@@ -116,7 +116,7 @@
 
 | 位置 | 形式 | 例 |
 | --- | --- | --- |
-| 带参数的 bool 函数（判断别的主体） | 谓词 | `isJoined`、`hasActiveGroups`、`canVote` |
+| 带参数且只返回一个 bool 的公开查询 | 谓词 | `isJoined`、`hasActiveGroups`、`canVote` |
 | 零参 bool getter / bool 状态变量 | 形容词或过去分词 | `activated`、`paused` |
 | 结构体字段 / 返回值 / 参数 | 优先用形容词或过去分词 | `postingAllowed`、`mentionAll` |
 
@@ -319,7 +319,7 @@
 | 7 | `g*` 全局索引前缀 | 禁止，改 `joined*` | 单字母无语义 |
 | 8 | `total*` | 用于表达求和汇总，不限于社区级，也可带 Action ID、成员或链群筛选维度 | 是否聚合由被加总对象决定，不由筛选维度决定 |
 | 9 | `Num` | 按语义改 `VoteAmount` 或 `Count` | 同一缩写承载两种量纲 |
-| 10 | 单 bool 返回 | 带参数必须是谓词；零参 getter 用形容词 | 判断别的主体才需要谓词 |
+| 10 | 单 bool 返回 | 带参公开查询用谓词，零参 getter 用形容词 | 写操作沿用动作名 |
 
 ## 十四、门禁与迁移
 
@@ -370,7 +370,7 @@
 - [ ] 聚合量的 `total` 前缀准确表达求和结果，且可与 `By<Key>` 筛选维度并用。
 - [ ] 单查与集合的词根一致，属性名能区分完整记录、编号和数值。
 - [ ] 双向查询各自标明起点，`By<Key>` 的 Key 与入参或结构体入参字段同名。
-- [ ] 单 bool 返回是谓词；tuple 内的 bool 不受限。
+- [ ] 带参数且只返回一个 bool 的公开查询用谓词。
 - [ ] 冻结值全大写、零参、只有一个写入口。
 - [ ] 可变状态带 `_` 前缀且 `internal`。
 - [ ] 参数名与事件字段、getter、结构体字段一致。
@@ -399,7 +399,7 @@
 | `N01` | 函数名 lowerCamelCase（冻结值 getter 除外） | 全部函数 |
 | `N02` | 禁用动词前缀 | 全部函数 |
 | `N03` | 带参数的函数不得全大写 | external/public |
-| `N04` | 带参数的单个 bool 返回必须是谓词（具名与否同判） | external/public |
+| `N04` | 带参数且只返回一个 bool 的公开查询必须用谓词（具名与否同判） | external/public view 或 pure |
 | `N05` | `By<Key>` 的 Key 必须与某个入参或结构体入参的直接字段同名（允许去掉 `added`/`removed`/`checked`/`requested` 用途前缀） | external/public |
 | `N06` | `Count` 必须在末尾 | external/public |
 | `N07` | 禁用词（`num`/`amt`/`addr`/`tmp` 等） | 全部标识符 |
