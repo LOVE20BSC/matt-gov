@@ -171,18 +171,6 @@
       "signature": "GroupNotActive(uint256)"
     },
     {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupManagerExecutor.sol"
-      ],
-      "interfaces": [
-        "IGroupManagerExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0xb47221c9",
-      "signature": "GroupNotCreated(address,uint256)"
-    },
-    {
       "declarations": 3,
       "files": [
         "action/src/interfaces/IGroupManager.sol",
@@ -373,6 +361,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupManager.sol"
+      ],
+      "interfaces": [
+        "IGroupManagerErrors"
+      ],
+      "repo": "action",
+      "selector": "0x0896f595",
+      "signature": "InvalidGroupManagerExecutor(address,uint256,address)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
@@ -405,18 +405,6 @@
       "repo": "action",
       "selector": "0x1b42d872",
       "signature": "InvalidMaxJoinAmountRatio(uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupManager.sol"
-      ],
-      "interfaces": [
-        "IGroupManagerErrors"
-      ],
-      "repo": "action",
-      "selector": "0xf48fa9ec",
-      "signature": "InvalidProposalExecutor(address,uint256)"
     },
     {
       "declarations": 1,
@@ -3697,16 +3685,16 @@
     }
   ],
   "summary": {
-    "declarations": 325,
+    "declarations": 324,
     "repos": {
-      "action": 131,
+      "action": 130,
       "core": 107,
       "group-chat": 46,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 292,
-    "unique_signatures": 273
+    "signatures": 291,
+    "unique_signatures": 272
   }
 }

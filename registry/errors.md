@@ -21,7 +21,6 @@
 | action | `DuplicateVerificationKey(uint256,uint256)` | `0x55317718` | `IGroupJoinErrors` | 1 |
 | action | `GroupAlreadyActivated(uint256)` | `0xe36ee043` | `IGroupManagerErrors` | 1 |
 | action | `GroupNotActive(uint256)` | `0xd28fa9ad` | `IGroupManagerErrors` | 1 |
-| action | `GroupNotCreated(address,uint256)` | `0xb47221c9` | `IGroupManagerExecutorErrors` | 1 |
 | action | `GroupNotExist(uint256)` | `0xfeddf96a` | `IGroupManagerErrors`, `IGroupMemberRelationErrors`, `IGroupServiceExecutorErrors` | 3 |
 | action | `GroupOwnerExternalQuotaRejected(uint256,uint256)` | `0xa3e7b03c` | `IGroupJoinErrors` | 1 |
 | action | `GroupOwnerParentAssignmentRejected(uint256)` | `0xa0bb5381` | `IGroupMemberRelationErrors` | 1 |
@@ -37,10 +36,10 @@
 | action | `InvalidGroupActionCreationData(uint256)` | `0xb1fbb483` | `IGroupActionExecutorErrors` | 1 |
 | action | `InvalidGroupJoinCallbackFlags(uint8)` | `0x94fe246e` | `IGroupJoinErrors` | 1 |
 | action | `InvalidGroupJoinExecutor(address,uint256,address)` | `0x71836aba` | `IGroupJoinErrors` | 1 |
+| action | `InvalidGroupManagerExecutor(address,uint256,address)` | `0x0896f595` | `IGroupManagerErrors` | 1 |
 | action | `InvalidJoinTokenAddress(address)` | `0x214e6bbd` | `IGroupJoinErrors` | 1 |
 | action | `InvalidJoinTokenFactory(address,address)` | `0x17318f81` | `ILpExecutorErrors` | 1 |
 | action | `InvalidMaxJoinAmountRatio(uint256)` | `0x1b42d872` | `IGroupActionExecutorErrors` | 1 |
-| action | `InvalidProposalExecutor(address,uint256)` | `0xf48fa9ec` | `IGroupManagerErrors` | 1 |
 | action | `InvalidQuotaTokenAddress(address)` | `0xbfa39896` | `IGroupJoinErrors` | 1 |
 | action | `InvalidRatioForPublicVerifier(uint256)` | `0x790182dd` | `IGroupServiceExecutorErrors` | 1 |
 | action | `InvalidVerifierPunishmentRatio(uint256)` | `0x85b55622` | `IGroupActionExecutorErrors` | 1 |
@@ -300,4 +299,4 @@
 | tools | `ZeroGasLimit()` | `0x3e267f95` | `IBatchTransferErrors` | 1 |
 | tools | `ZeroRecipient(uint256)` | `0xef28bd44` | `IBatchTransferErrors` | 1 |
 
-合计：325 条声明，273 个唯一签名。
+合计：324 条声明，272 个唯一签名。
