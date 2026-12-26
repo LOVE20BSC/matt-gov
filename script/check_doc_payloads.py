@@ -16,10 +16,10 @@ Rules from error-standards 3 (naming) and 4 (payload):
    deleted from the code. OZ/standard names, Solidity builtins, naming-pattern
    exemplars and explicitly historical (deleted) names are allowlisted below.
 
-Scope: payload refs that spell out `<type> <name>` pairs are checked everywhere;
-name-existence refs are checked in inline code spans only (fenced code blocks,
-`docs/specs/CHANGES-*.md` and `docs/adr/**` are historical records and are
-skipped).
+Scope: scan shared standards and peer module specs, excluding ADRs and
+historical change records. Full `<type> <name>` payloads are checked throughout
+each included file. Name-existence checks only apply to inline code outside
+fenced blocks.
 
 Usage:
     ./script/check_doc_payloads.py                 # Matt-Gov docs and peer contract specs

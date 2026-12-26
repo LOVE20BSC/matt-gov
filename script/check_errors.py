@@ -208,7 +208,7 @@ def collect() -> tuple[list[dict], list[str], dict]:
                 signature = canonical_signature(name, params)
                 if "?" in signature:
                     violations.append(
-                        f"{loc}:{line}: error {name} uses a payload type outside address/enum/bytes32/integer"
+                        f"{loc}:{line}: error {name} uses a payload type outside integers, address, bool, enums and bytes1 through bytes32"
                     )
                 declarations.append(
                     {
@@ -235,7 +235,7 @@ def collect() -> tuple[list[dict], list[str], dict]:
 
             for m in REQUIRED_BARE.finditer(clean):
                 violations.append(
-                    f"{rel}:{line_of(clean, m.start())}: bare require(...) in src"
+                    f"{rel}:{line_of(clean, m.start())}: require(...) in src"
                 )
             for m in BARE_REVERT.finditer(clean):
                 violations.append(
@@ -325,7 +325,7 @@ def collect() -> tuple[list[dict], list[str], dict]:
                 if token in text:
                     violations.append(f"{rel}: uses obsolete central error token {token}")
 
-    # Naming warnings (not failures): new names should not use these prefixes.
+    # Rule-style prefixes fail the same check as other declaration violations.
     for d in declarations:
         if re.match(r"(Only|Must|Cannot)", d["name"]):
             violations.append(f'{d["file"]}:{d["line"]}: error {d["name"]} uses a banned rule-style prefix')

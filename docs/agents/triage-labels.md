@@ -1,6 +1,6 @@
 # 分诊标签
 
-Matt 技能使用以下固定标签。本仓库保留英文字符串，说明使用中文。
+仅在 triage 时使用。每项选一个类别（`bug` 或 `enhancement`）和一个下列状态。
 
 | 标签 | 含义 |
 | --- | --- |
@@ -9,5 +9,3 @@ Matt 技能使用以下固定标签。本仓库保留英文字符串，说明使
 | `ready-for-agent` | 规格完整，可交给 AI agent |
 | `ready-for-human` | 需要人工实施或判断 |
 | `wontfix` | 本次不处理 |
-
-每个 triage 项目应同时有一个类别标签（`bug` 或 `enhancement`）和一个状态标签。

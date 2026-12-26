@@ -1,45 +1,38 @@
-# LOVE20BSC Matt Governance
+# LOVE20BSC Matt-Gov
 
-本仓库是 LOVE20BSC 迁移过程资料的唯一维护位置，并维护组织级协作与跨仓决策资料。
+Matt-Gov 是 LOVE20BSC 的跨仓协作 Home repo。单仓任务直接在目标仓开发。可能涉及多个仓时，打开 `LOVE20BSC/` 工作区，说明起点、预期行为和验收条件。
 
-旧组织到 BSC 组织的迁移地图、旧代码固定基线、仓库迁移矩阵、接口对账、迁移差异、工作票据和按提交绑定的跨仓审查记录都集中在本仓。业务代码仓只维护当前实现所需的开发、使用、测试与部署文档，不复制迁移过程记录。
+## 按任务查阅
 
-开始查找文档时先看[文档地图](docs/document-map.md)，它说明公开说明、开发规格、决策记录、评审证据和各代码仓资料的职责与入口。
+| 任务 | 入口 |
+| --- | --- |
+| 判断改哪个仓、谁会受影响 | [仓库职责与依赖](docs/repositories.md) |
+| 查术语、轮次、参与资格或结算 | [跨仓领域查询](CONTEXT.md) |
+| 前端缺少合约能力 | [从页面追到合约](#前端页面缺少函数时) |
+| 改 Solidity、依赖或部署脚本 | [合约开发](docs/dev-standards.md) · [命名](docs/naming-standards.md) · [事件](docs/event-standards.md) · [错误与回滚](docs/error-standards.md) |
+| 写规格、做评审或验收 | [规则归属与撰写](docs/specification-structure.md) · [评审与验收](docs/acceptance.md) |
+| 查架构取舍 | [按主题找 ADR](docs/agents/domain.md#架构决策) |
+| 拆票或分诊 | [本地问题跟踪](docs/agents/issue-tracker.md) · [分诊标签](docs/agents/triage-labels.md) |
 
-## 范围
+## 前端页面缺少函数时
 
-- 旧组织到新组织的仓库迁移、合并、删除和归档决策
-- 跨仓迁移流程、旧代码基线、接口对账、迁移差异与过程记录
-- 跨仓库协议设计、依赖关系、发布顺序和验收标准
-- Wayfinder 决策地图、票据和已确认结论
-- 组织级协作规范、CONTEXT 和 ADR
+1. 从 `interface-dev` 的页面和调用代码确认所需数据或动作、目标网络和合约地址。涉及链上数值时，按[三线校验](https://github.com/LOVE20BSC/interface-dev/blob/main/docs/product/three-line-verification.md)写出用例和期望值。
+2. 对照[前端 ABI 来源](https://github.com/LOVE20BSC/interface-dev/blob/main/src/config/abis/manifest.json)、目标部署及[所属仓](docs/repositories.md)的规格和接口，按缺口处理。
 
-## 不放在这里
+   | 缺口 | 操作 |
+   | --- | --- |
+   | 现有调用能组合出结果 | 复用前端逻辑，验证页面 |
+   | 已部署，前端尚未接入 | 从匹配的部署导出同步生成物，再接页面 |
+   | 源码已有，目标部署尚未包含 | 用含该变更的独立部署联调，目标环境按发布流程更新 |
+   | 需要新增函数或改语义 | 在所属仓同步改规格、接口、实现和测试，核对消费方与锁定依赖，再联调 |
 
-- Solidity、TypeScript 或前端业务代码
-- 各代码库自己的详细业务文档和测试
-- 只影响单个代码库的普通问题
+3. 需要本地部署时，在 `anvil` 选空闲端口运行 `make bootstrap PORT=8566`。8545 留给人工链，8555 由前端 E2E 管理。[本地链说明](https://github.com/LOVE20BSC/anvil/blob/main/README.md)
+4. 在 `interface-dev` 用同一次部署的导出同步并测试。下例适用于含未提交源码的联调。
 
-## 当前地图
+```sh
+ANVIL_EXPORT_DIR=../anvil/.anvil/8566/export pnpm sync:anvil
+ANVIL_EXPORT_DIR=../anvil/.anvil/8566/export pnpm abis:check --allow-working-tree
+E2E_ANVIL_RPC=http://127.0.0.1:8566 pnpm e2e
+```
 
-- [LOVE20BSC 文档地图](docs/document-map.md)
-- [LOVE20BSC 协议与组织迁移地图](.scratch/bsc-protocol-migration/map.md)
-- [LOVE20BSC 仓库清单](docs/repositories.md)
-- [LOVE20BSC 跨仓库验收标准](docs/acceptance.md)
-- [规格文档撰写指南](docs/spec-writing-guide.md)
-- [规格文档审查指南](docs/review-guide.md)
-- [合约开发规范](docs/dev-standards.md)
-- [代码迁移规范](docs/migration-standards.md)
-
-## 迁移资料入口
-
-旧组织到 BSC 的开发迁移档案集中在 Matt-Gov。旧链发行、销毁活动和首币份额的公众沿革由 Docs 维护。 [首币公平发射](https://github.com/LOVE20BSC/docs/blob/main/core/fair-launch.md)
-
-- [迁移地图与决策票据](.scratch/bsc-protocol-migration/map.md)记录迁移范围、仓库去向、已裁决方案与未决事项。
-- [旧代码固定基线与仓库矩阵](docs/repositories.md#旧代码基线)记录迁移来源版本和新仓库边界。
-- [接口迁移对账](.scratch/interface-diff/README.md)和各模块的 [CHANGES 差异清单](docs/specs/README.md)记录旧新 ABI 与协议行为的历史差异。
-- 迁出前的 Core、Action 与 Group Chat 接口声明可按原提交查阅。Anvil、Compatibility、Tools、前端和 Core 量测的原位置与档案入口已列入对照表。 [固定接口快照](interfaces/README.md) · [专项迁移记录](.scratch/interface-diff/README.md#专项迁移记录)
-- [迁移规范](docs/migration-standards.md)和[规格文档结构](docs/specification-structure.md)规定迁移流程、规格归属和迁入目标仓后的维护边界。
-- `.scratch/<feature>/` 保存工作票据与过程记录，`review/` 保存绑定具体仓库提交的跨仓审查证据。
-
-组织根目录 `LOVE20BSC` 只是工作区，不作为 Git 仓库维护。
+正式验收用已提交源码的导出，指定同一 `ANVIL_EXPORT_DIR` 运行 `pnpm abis:check`。导出目录缺失会跳过比对，须确认输出中已完成比对。[其他网络的同步方式](https://github.com/LOVE20BSC/interface-dev/blob/main/README.md#配置与合约同步) · [跨仓验收](docs/acceptance.md#跨仓验收)

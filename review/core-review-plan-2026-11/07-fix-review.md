@@ -49,7 +49,7 @@ LCH-02/03/04、STK-03/04/05、MNT-04/05、VOT-01、TOK-01/02 判为可接受或�
 
 `036b2ed` 改的是**加速激励的反资本约束口径**（`Mint` 输出侧截断 → `Stake` 入口本金限量），不是 STK-01 的修复：
 
-- 删的是 `MAX_GOV_BOOST_REWARD_MULTIPLIER`、`burnReward`、`BurnReason.BoostOverflow`（[CHANGES-core.md](../../docs/specs/CHANGES-core.md) §「加速激励改版」）；
+- 删的是 `MAX_GOV_BOOST_REWARD_MULTIPLIER`、`burnReward`、`BurnReason.BoostOverflow`（[CHANGES-core.md](../../archive/migration-records/CHANGES-core.md) §「加速激励改版」）；
 - 加的是 `BoostCapExceeded` 与单人加速**本金**上限；
 - 票权公式 `govVotes = liquidityShares × promisedWaitingPhases`（`Stake:986-987`）与 `Submit` 的活分母（`Submit:81-83`、`:86`）**一行未改**。
 
