@@ -8,31 +8,31 @@ jobs:
   governance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: LOVE20BSC/core
           path: core
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: LOVE20BSC/action
           path: action
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: LOVE20BSC/group-chat
           path: group-chat
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: LOVE20BSC/libs
           path: libs
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: LOVE20BSC/tools
           path: tools
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: LOVE20BSC/periphery
           path: periphery
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           path: matt-gov
       # check_errors.py resolves selectors with `cast`, so the toolchain has to be
