@@ -2145,12 +2145,16 @@
       "signature": "ProtocolFeeRatioNotBelowLpRatio(uint256,uint256)"
     },
     {
-      "declarations": 1,
+      "declarations": 3,
       "files": [
-        "core/src/interfaces/IMint.sol"
+        "core/src/interfaces/IMint.sol",
+        "core/src/interfaces/ISubmit.sol",
+        "core/src/interfaces/IVote.sol"
       ],
       "interfaces": [
-        "IMintErrors"
+        "IMintErrors",
+        "ISubmitErrors",
+        "IVoteErrors"
       ],
       "repo": "core",
       "selector": "0x1b1fc95c",
@@ -3685,10 +3689,10 @@
     }
   ],
   "summary": {
-    "declarations": 324,
+    "declarations": 326,
     "repos": {
       "action": 130,
-      "core": 107,
+      "core": 109,
       "group-chat": 46,
       "libs": 1,
       "periphery": 26,

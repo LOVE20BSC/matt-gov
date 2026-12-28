@@ -183,7 +183,7 @@
 | core | `ProposalRewardRoundedToZero(address,uint256,uint256)` | `0xf6f9f8c8` | `IMintErrors` | 1 |
 | core | `ProposalVoteAmountsLengthMismatch(uint256,uint256)` | `0xc1eadb2b` | `IVoteErrors` | 1 |
 | core | `ProtocolFeeRatioNotBelowLpRatio(uint256,uint256)` | `0x1444ba17` | `IStakeErrors` | 1 |
-| core | `RoundNotCurrent(uint256,uint256)` | `0x1b1fc95c` | `IMintErrors` | 1 |
+| core | `RoundNotCurrent(uint256,uint256)` | `0x1b1fc95c` | `IMintErrors`, `ISubmitErrors`, `IVoteErrors` | 3 |
 | core | `RoundNotEnded(uint256)` | `0x652d87c5` | `IMintErrors` | 1 |
 | core | `RoundNotStarted(uint256,uint256)` | `0xea74f32b` | `IStakeErrors` | 1 |
 | core | `ShareExceedsRemaining(uint256,uint256)` | `0x079c232c` | `IAirdropDistributorErrors` | 1 |
@@ -299,4 +299,4 @@
 | tools | `ZeroGasLimit()` | `0x3e267f95` | `IBatchTransferErrors` | 1 |
 | tools | `ZeroRecipient(uint256)` | `0xef28bd44` | `IBatchTransferErrors` | 1 |
 
-合计：324 条声明，272 个唯一签名。
+合计：326 条声明，272 个唯一签名。
