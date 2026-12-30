@@ -16,8 +16,8 @@ Matt-Gov 是 LOVE20BSC 的跨仓协作 Home repo。单仓任务直接在目标�
 
 ## 前端页面缺少函数时
 
-1. 从 `interface-dev` 的页面和调用代码确认所需数据或动作、目标网络和合约地址。涉及链上数值时，按[三线校验](https://github.com/LOVE20BSC/interface-dev/blob/main/docs/product/three-line-verification.md)写出用例和期望值。
-2. 对照[前端 ABI 来源](https://github.com/LOVE20BSC/interface-dev/blob/main/src/config/abis/manifest.json)、目标部署及[所属仓](docs/repositories.md)的规格和接口，按缺口处理。
+1. 从 `interface-dev` 的页面和调用代码确认所需数据或动作、目标网络和合约地址。涉及链上数值时，先按协议规则算出期望值，再分别核对合约和页面。[核验示例](https://github.com/LOVE20BSC/interface-dev/blob/main/docs/product/three-line/partner.md)
+2. 对照[前端部署清单与 ABI](https://github.com/LOVE20BSC/interface-dev/blob/main/README.md#构建与发布)、目标部署及[所属仓](docs/repositories.md)的规格和接口，按缺口处理。
 
    | 缺口 | 操作 |
    | --- | --- |
@@ -26,13 +26,5 @@ Matt-Gov 是 LOVE20BSC 的跨仓协作 Home repo。单仓任务直接在目标�
    | 源码已有，目标部署尚未包含 | 用含该变更的独立部署联调，目标环境按发布流程更新 |
    | 需要新增函数或改语义 | 在所属仓同步改规格、接口、实现和测试，核对消费方与锁定依赖，再联调 |
 
-3. 需要本地部署时，在 `anvil` 选空闲端口运行 `make bootstrap PORT=8566`。8545 留给人工链，8555 由前端 E2E 管理。[本地链说明](https://github.com/LOVE20BSC/anvil/blob/main/README.md)
-4. 在 `interface-dev` 用同一次部署的导出同步并测试。下例适用于含未提交源码的联调。
-
-```sh
-ANVIL_EXPORT_DIR=../anvil/.anvil/8566/export pnpm sync:anvil
-ANVIL_EXPORT_DIR=../anvil/.anvil/8566/export pnpm abis:check --allow-working-tree
-E2E_ANVIL_RPC=http://127.0.0.1:8566 pnpm e2e
-```
-
-正式验收用已提交源码的导出，指定同一 `ANVIL_EXPORT_DIR` 运行 `pnpm abis:check`。导出目录缺失会跳过比对，须确认输出中已完成比对。[其他网络的同步方式](https://github.com/LOVE20BSC/interface-dev/blob/main/README.md#配置与合约同步) · [跨仓验收](docs/acceptance.md#跨仓验收)
+3. 需要本地联调时，按 [Anvil 场景说明](https://github.com/LOVE20BSC/anvil/blob/main/README.md#链群行动与合伙分账)准备独立链，在前端仓[同步同一次部署的导出](https://github.com/LOVE20BSC/interface-dev/blob/main/README.md#在独立端口准备六种身份)。
+4. 正式验收使用已提交源码的导出，按[客户端验收说明](https://github.com/LOVE20BSC/interface-dev/blob/main/README.md#独立验收链)运行测试，按[跨仓验收](docs/acceptance.md#跨仓验收)核对结果。
