@@ -70,7 +70,6 @@
 | action | `ProviderQuotaInUse(uint256,address,uint256)` | `0xbb755222` | `IGroupJoinErrors` | 1 |
 | action | `ProviderRewardAlreadyMinted(address,uint256,uint256,uint256,uint256,uint256)` | `0xdd14d516` | `IGroupServiceExecutorErrors` | 1 |
 | action | `ProviderSourceConflict(uint256,uint256,uint256)` | `0xf950fa72` | `IGroupJoinErrors` | 1 |
-| action | `ProviderTraceDepthExceeded(uint256,uint256)` | `0x7eb39ba5` | `IGroupActionExecutorErrors` | 1 |
 | action | `QuotaArrayLengthMismatch(uint256,uint256)` | `0x4a0b0bf7` | `IGroupJoinErrors` | 1 |
 | action | `QuotaMemberIsGroupOwner(uint256)` | `0x1c797969` | `IGroupJoinErrors` | 1 |
 | action | `QuotaMemberIsProvider(uint256)` | `0x3791977c` | `IGroupJoinErrors` | 1 |
@@ -79,13 +78,13 @@
 | action | `RewardArraysLengthMismatch(uint256,uint256)` | `0xe91d3a16` | `IGroupServiceExecutorErrors` | 1 |
 | action | `RoundAfterMintWindow(uint256,uint256)` | `0x45297019` | `IActionExecutorErrors` | 1 |
 | action | `RoundBeforeActionCreated(uint256,uint256)` | `0x1edd1ded` | `IActionExecutorErrors` | 1 |
+| action | `RoundNotCurrent(uint256,uint256)` | `0x1b1fc95c` | `IGroupActionVerifyErrors` | 1 |
 | action | `RoundNotStarted(uint256,uint256)` | `0xea74f32b` | `IActionExecutorErrors` | 1 |
 | action | `ScoreCountExceeded(uint256,uint256,uint256)` | `0xc6f0561d` | `IGroupActionVerifyErrors` | 1 |
 | action | `ScoreLimitExceeded(uint256,uint256,uint256)` | `0x743bbb84` | `IGroupActionVerifyErrors` | 1 |
 | action | `StartIndexMismatch(uint256,uint256)` | `0xdadbe49c` | `IGroupActionVerifyErrors` | 1 |
 | action | `TooManyMemberRewardActions(uint256,uint256)` | `0xf14f9af4` | `IActionExecutorErrors` | 1 |
 | action | `TooManyPartners(uint256,uint256)` | `0x7965cd6f` | `IGroupPartnersErrors` | 1 |
-| action | `TooManyProviderIncentiveRatios(uint256,uint256)` | `0x3b8c85d9` | `IGroupServiceExecutorErrors` | 1 |
 | action | `TooManyRewards(uint256,uint256)` | `0xd4950650` | `IGroupServiceExecutorErrors` | 1 |
 | action | `TooManyVerificationEntries(uint256,uint256)` | `0x60eec811` | `IGroupJoinErrors` | 1 |
 | action | `TooManyVerificationValues(uint256,uint256)` | `0x4097cdca` | `IGroupJoinErrors` | 1 |
@@ -299,4 +298,4 @@
 | tools | `ZeroGasLimit()` | `0x3e267f95` | `IBatchTransferErrors` | 1 |
 | tools | `ZeroRecipient(uint256)` | `0xef28bd44` | `IBatchTransferErrors` | 1 |
 
-合计：326 条声明，272 个唯一签名。
+合计：325 条声明，270 个唯一签名。

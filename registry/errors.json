@@ -775,18 +775,6 @@
     {
       "declarations": 1,
       "files": [
-        "action/src/interfaces/IGroupActionExecutor.sol"
-      ],
-      "interfaces": [
-        "IGroupActionExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0x7eb39ba5",
-      "signature": "ProviderTraceDepthExceeded(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
         "action/src/interfaces/IGroupJoin.sol"
       ],
       "interfaces": [
@@ -883,6 +871,18 @@
     {
       "declarations": 1,
       "files": [
+        "action/src/interfaces/IGroupActionVerify.sol"
+      ],
+      "interfaces": [
+        "IGroupActionVerifyErrors"
+      ],
+      "repo": "action",
+      "selector": "0x1b1fc95c",
+      "signature": "RoundNotCurrent(uint256,uint256)"
+    },
+    {
+      "declarations": 1,
+      "files": [
         "action/src/interfaces/IActionExecutor.sol"
       ],
       "interfaces": [
@@ -951,18 +951,6 @@
       "repo": "action",
       "selector": "0x7965cd6f",
       "signature": "TooManyPartners(uint256,uint256)"
-    },
-    {
-      "declarations": 1,
-      "files": [
-        "action/src/interfaces/IGroupServiceExecutor.sol"
-      ],
-      "interfaces": [
-        "IGroupServiceExecutorErrors"
-      ],
-      "repo": "action",
-      "selector": "0x3b8c85d9",
-      "signature": "TooManyProviderIncentiveRatios(uint256,uint256)"
     },
     {
       "declarations": 1,
@@ -3654,6 +3642,13 @@
     },
     {
       "declarations": [
+        "action:IGroupActionVerifyErrors",
+        "core:IMintErrors,ISubmitErrors,IVoteErrors"
+      ],
+      "signature": "RoundNotCurrent(uint256,uint256)"
+    },
+    {
+      "declarations": [
         "action:IActionExecutorErrors",
         "core:IStakeErrors"
       ],
@@ -3689,16 +3684,16 @@
     }
   ],
   "summary": {
-    "declarations": 326,
+    "declarations": 325,
     "repos": {
-      "action": 130,
+      "action": 129,
       "core": 109,
       "group-chat": 46,
       "libs": 1,
       "periphery": 26,
       "tools": 14
     },
-    "signatures": 291,
-    "unique_signatures": 272
+    "signatures": 290,
+    "unique_signatures": 270
   }
 }
